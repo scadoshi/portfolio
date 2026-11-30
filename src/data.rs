@@ -101,7 +101,7 @@ const CAIRN: Project = Project {
         "Goals per day, week or year, with pace and a tag counting down the day's share",
         "Events are the source of truth; daily totals are derived and rebuilt",
     ],
-    impact_metric: "98,300 reps logged across 225 days",
+    impact_metric: "98,300 reps from nine months of imported history",
     objective: "Count the things I actually do, forever, without an account or a subscription. A lifetime total is only interesting next to the rates around it: this year, per day, where I stand against a goal, what today still owes. Everything lives on the phone.",
     tags: &["dioxus", "hexagonal"],
     media: &[
@@ -384,7 +384,7 @@ const ZWIPE: Project = Project {
         "Its own server and database, with fast search across 120,000+ card printings",
         "The build rejects any code that could crash on bad data",
     ],
-    impact_metric: "Live on the App Store, Google Play, and zwipe.net.",
+    impact_metric: "1,200+ users on the App Store, Google Play, and zwipe.net.",
     objective: "Build a full-stack MTG deck builder with swipe-based navigation as a single-language Rust project. Eight workspace crates: zwipe-core (shared domain), zerver (Axum API, plus a zervice background-sync binary), zwiper (Dioxus mobile app), zwiper-web (the web app at app.zwipe.net), zwipe-client (the typed API client every client calls), zwipe-ui (the screen logic, Dioxus-free so web, desktop and terminal clients draw the same screens), components (the Magic UI, over [Orangui](https://github.com/scadoshi/orangui), the UI kit in its own repo), zite (the public site: guides, changelog, shared deck pages). Full commander support: partners, backgrounds, oathbreaker. See the [architecture](https://zwipe.net/about/) and [demo](https://zwipe.net). Live on the App Store and Google Play.",
     tags: &["ios", "android", "hexagonal"],
     media: &[
@@ -1696,7 +1696,7 @@ let notes: String = match (&self.solver_verdict, &self.aoc_verdict) {
         "Swapping the session cookie silently invalidated every cached input. 2015 day 1 answered 280 one day and 138 the next, and only the changed answers gave it away. Inputs now carry a SHA-256 of the cookie that fetched them",
         "A local cache of confirmed answers was designed in detail and then dropped. The argument for it was that AOC grades each part exactly once, so a cache looked like the only durable record. The site is stateful and reports AlreadySolved, so the fact called irreplaceable was always one request away",
     ],
-    progress: "Feature complete. fetch, solve, --validate and --submit all work against both services, and both service contracts are recorded in context/references.md from live probing rather than guesswork. 44 days are solved across 2015 to 2025, and every answer re-validates after a full style pass.",
+    progress: "Feature complete. fetch, solve, --validate and --submit all work against both services, and both service contracts are recorded in context/references.md from live probing rather than guesswork. I've solved 90+ days across 2015 to 2025, and the 49 moved into rustmas so far all re-validate after a full style pass.",
     impact: "A finished tool with its reasoning written down, including the options that were rejected and why. The design notes are what made the C# rebuild (Sharpmas) a language exercise rather than a redesign.",
     site_url: None,
     store_url: None,
