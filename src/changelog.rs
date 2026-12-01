@@ -108,6 +108,8 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "Sheets are one color from the title bar down, split only by the line under the title",
         "When toasts stack or unstack, each eases to its new width, and older ones keep to one line",
         "In the Material and Matte Black dark themes, card borders stand out more against the page",
+        "Dialogs have a stronger border",
+        "On a wide window, the Themes sheet has a stronger border",
     ],
 }];
 
