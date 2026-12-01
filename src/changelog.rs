@@ -101,7 +101,15 @@ pub(crate) struct Release {
 
 /// Entries for the next version, not yet cut, newest first. Rendered at the
 /// top with an "Upcoming" badge instead of "Latest".
-pub(crate) const UPCOMING: &[Release] = &[];
+pub(crate) const UPCOMING: &[Release] = &[Release {
+    version: "1.5.1",
+    date: None,
+    entries: &[
+        "Sheets are one color from the title bar down, split only by the line under the title",
+        "When toasts stack or unstack, each eases to its new width, and older ones keep to one line",
+        "In the Material and Matte Black dark themes, card borders stand out more against the page",
+    ],
+}];
 
 /// Shipped releases, newest first by date.
 pub(crate) const RELEASES: &[Release] = &[
