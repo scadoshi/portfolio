@@ -384,7 +384,7 @@ const ZWIPE: Project = Project {
         "Its own server and database, with fast search across 120,000+ card printings",
         "The build rejects any code that could crash on bad data",
     ],
-    impact_metric: "1,200+ users on the App Store, Google Play, and zwipe.net.",
+    impact_metric: "1,200+ users on the App Store, Google Play, and zwipe.net",
     objective: "Build a full-stack MTG deck builder with swipe-based navigation as a single-language Rust project. Eight workspace crates: zwipe-core (shared domain), zerver (Axum API, plus a zervice background-sync binary), zwiper (Dioxus mobile app), zwiper-web (the web app at app.zwipe.net), zwipe-client (the typed API client every client calls), zwipe-ui (the screen logic, Dioxus-free so web, desktop and terminal clients draw the same screens), components (the Magic UI, over [Orangui](https://github.com/scadoshi/orangui), the UI kit in its own repo), zite (the public site: guides, changelog, shared deck pages). Full commander support: partners, backgrounds, oathbreaker. See the [architecture](https://zwipe.net/about/) and [demo](https://zwipe.net). Live on the App Store and Google Play.",
     tags: &["ios", "android", "hexagonal"],
     media: &[
@@ -568,7 +568,7 @@ const HALO_ACTION_IMPORTER: Project = Project {
         "Per-failure handling: one token refresh on a 401, bounded report retries, posts never sent twice",
         "Two-tier cache survives restarts and concurrent writes via fs2 file locks",
     ],
-    impact_metric: "Weeks of manual work, automated.",
+    impact_metric: "Weeks of manual work, automated",
     objective: "Bulk-import millions of records into Halo Software from CSV and Excel against a production API. Must survive every real failure mode: network errors, token expiry, missing tickets, partial batch failures, inconsistent data formats across client exports.",
     tags: &["cli", "csv", "excel"],
     media: &[
@@ -695,7 +695,7 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
         "OAuth 2.0 with cached tokens; 30-second expiry buffer prevents edge-case 401s",
         "Cross-platform binaries via GitHub Actions matrix (Windows, macOS Intel + ARM, Linux)",
     ],
-    impact_metric: "Hours to minutes, used in real client implementations.",
+    impact_metric: "Hours to minutes, used in real client implementations",
     objective: "Read custom field definitions from CSV and create them across Halo Software products via the API. Must support all 8 field types, handle auth, respect rate limits, ship as cross-platform binaries.",
     tags: &["oauth2", "csv"],
     media: &[

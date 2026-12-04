@@ -63,13 +63,13 @@ pub fn ProjectCard(
                     }
                 }
             },
+            div { class: "card-impact", "{impact_metric}" }
             p { class: "card-summary", "{summary}" }
             ul { class: "card-bullets",
                 for bullet in bullets {
                     li { "{bullet}" }
                 }
             }
-            div { class: "card-impact", "{impact_metric}" }
             Measured { repo_url }
         }
     }

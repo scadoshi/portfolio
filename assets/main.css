@@ -596,17 +596,17 @@ a.panel-action:visited {
     color: var(--accent-primary);
 }
 
+/* The impact line leads the card's body, set in the accent as a sub-headline
+   under the title: plain text, no box. */
 .card-impact {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.4;
     color: var(--palette-5);
-    margin-bottom: 1rem;
-    padding: var(--panel-pad);
-    background: var(--bg-sink);
-    border-left: 2px solid var(--palette-5);
-    border-radius: var(--panel-radius);
+    margin-bottom: 0.75rem;
 }
 
-/* Measured numbers under a card's impact line, and under a detail page's
+/* Measured numbers at the foot of a card's body, and under a detail page's
    headline. Tighter than a tag row so they read as one strip. */
 .measured {
     gap: 0.4rem;

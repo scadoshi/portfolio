@@ -108,14 +108,19 @@ fn no_rule_sets_a_radius_of_its_own() {
 }
 
 #[test]
-fn a_project_card_s_impact_box_is_a_container_inside_it() {
+fn a_project_card_s_impact_line_is_plain_text_with_no_box() {
     let impact = rule(".card-impact");
-    assert_eq!(
-        value(&impact, "border-radius").as_deref(),
-        Some("var(--panel-radius)")
-    );
-    assert_eq!(
-        value(&impact, "padding").as_deref(),
-        Some("var(--panel-pad)")
-    );
+    for property in [
+        "background",
+        "border",
+        "border-left",
+        "border-radius",
+        "padding",
+    ] {
+        assert_eq!(
+            value(&impact, property),
+            None,
+            ".card-impact sets {property}, which boxes the line"
+        );
+    }
 }
