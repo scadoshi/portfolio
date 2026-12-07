@@ -271,8 +271,11 @@ a.panel-action:visited {
     color: var(--text-primary);
 }
 
+/* The :not() lifts the unvisited rule to the specificity of the generic
+   a[class]:hover brighten above, which it would otherwise lose to, leaving
+   the text on that mix while the border goes to the accent. */
 @media (hover: hover) {
-    a.panel-action:hover,
+    a.panel-action:not(.tag):hover,
     a.panel-action:visited:hover {
         color: var(--accent-primary);
     }
