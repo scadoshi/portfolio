@@ -81,6 +81,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
             if !project.media.is_empty() {
                 ProjectGallery { items: project.media }
             }
+            div { class: "excerpts",
             for snippet in project.snippets {
                 section { key: "{project.slug}-{snippet.title}", class: "excerpt",
                     h2 { "{snippet.title}" }
@@ -92,6 +93,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -114,4 +116,19 @@ pub fn ProjectDetail(slug: String) -> Element {
         };
     };
     detail_view(project, format!("/projects/{}/", project.slug))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_visual_belongs_to_a_project_and_the_rest_have_none() {
+        let mut with: Vec<&str> = data::all_projects()
+            .filter(|project| visual(project).is_some())
+            .map(|project| project.slug)
+            .collect();
+        with.sort_unstable();
+        assert_eq!(with, ["heron", "steller", "zwipe"]);
+    }
 }

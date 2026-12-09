@@ -37,6 +37,11 @@ pub fn Footer() -> Element {
                 a { href: "https://github.com/scadoshi/heron", "Heron" }
                 ", counted from each repository after every push, with Heron's last answer built in as a fallback."
             }
+            p { class: "site-footer-note",
+                "The card art is unofficial Fan Content permitted under the "
+                a { href: "https://company.wizards.com/en/legal/fancontentpolicy", "Fan Content Policy" }
+                ". Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \u{00a9}Wizards of the Coast LLC."
+            }
         }
     }
 }

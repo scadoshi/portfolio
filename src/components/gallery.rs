@@ -19,7 +19,7 @@ pub fn ProjectGallery(items: &'static [MediaItem]) -> Element {
     // pins to the bottom edge: `.panel-card` is a flex column and
     // `.panel-body` takes the slack, which only works when the footer is a
     // sibling of the body. Inside the body it sits under the image with dead
-    // space below and stops bottom-aligning with its `.detail-band` neighbor.
+    // space below.
     rsx! {
         figure { class: "project-gallery",
             Panel {

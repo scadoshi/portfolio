@@ -17,26 +17,6 @@ use serde::Deserialize;
 
 const SNAPSHOT: &str = include_str!("stats.json");
 
-/// Commits in one week.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub(crate) struct WeekCommits {
-    /// The Sunday the week starts on, `YYYY-MM-DD`.
-    pub week: String,
-    pub commits: u32,
-}
-
-/// Sums across every repository in the snapshot.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub(crate) struct Totals {
-    pub repos: u32,
-    pub commits: u64,
-    pub stars: u64,
-    /// Commits per week across the repositories, oldest first. Empty in an
-    /// answer from before heron served it.
-    #[serde(default)]
-    pub weekly_commits: Vec<WeekCommits>,
-}
-
 /// What heron counted in a repository's source. `language` is the name as heron
 /// prints it, `Rust` or `C#`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -52,8 +32,6 @@ pub(crate) struct Counts {
     pub measured_at: String,
 }
 
-impl Counts {}
-
 /// What heron reports for one repository. Only the fields the site shows.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub(crate) struct RepoStats {
@@ -61,8 +39,6 @@ pub(crate) struct RepoStats {
     pub repo: String,
     /// Commits reachable from the default branch.
     pub commits: u64,
-    /// RFC 3339 in UTC. `None` for a repository never pushed to.
-    pub pushed_at: Option<String>,
     /// `None` until heron's sweep has measured the repository, and in a snapshot
     /// from before heron measured anything.
     #[serde(default)]
@@ -74,7 +50,6 @@ pub(crate) struct RepoStats {
 pub(crate) struct Day {
     /// `YYYY-MM-DD`.
     pub date: String,
-    pub count: u32,
     /// 0 for none through 4 for the top quartile, GitHub's own shading.
     pub level: u8,
 }
@@ -83,7 +58,6 @@ pub(crate) struct Day {
 /// page draws it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub(crate) struct Calendar {
-    pub login: String,
     pub total: u32,
     /// Oldest first, without gaps.
     pub days: Vec<Day>,
@@ -94,7 +68,6 @@ pub(crate) struct Calendar {
 pub(crate) struct Snapshot {
     /// RFC 3339 in UTC.
     pub generated_at: String,
-    pub totals: Totals,
     pub repos: Vec<RepoStats>,
     /// `None` in an answer from before heron served it, or when heron could
     /// not read it.
@@ -197,20 +170,9 @@ mod tests {
     }
 
     #[test]
-    fn totals_agree_with_the_repositories() {
-        let snapshot = baked();
-        let commits: u64 = snapshot.repos.iter().map(|repo| repo.commits).sum();
-        assert_eq!(snapshot.totals.commits, commits);
-        assert_eq!(
-            Some(snapshot.totals.repos),
-            u32::try_from(snapshot.repos.len()).ok()
-        );
-    }
-
-    #[test]
     fn without_a_live_answer_the_baked_numbers_and_their_day_are_used() {
         let (snapshot, source) = current(None).expect("the baked snapshot");
-        assert_eq!(snapshot.totals, baked().totals);
+        assert_eq!(snapshot.generated_at, baked().generated_at);
         assert_eq!(source, Source::AsOf(baked().day().to_string()));
         assert_eq!(baked().day().len(), 10, "{:?}", baked().generated_at);
     }
@@ -219,16 +181,9 @@ mod tests {
     fn a_live_answer_replaces_the_baked_numbers() {
         let live = Snapshot {
             generated_at: "2026-10-01T09:00:00Z".to_string(),
-            totals: Totals {
-                repos: 1,
-                commits: 4242,
-                stars: 7,
-                weekly_commits: Vec::new(),
-            },
             repos: vec![RepoStats {
                 repo: "scadoshi/steller".to_string(),
                 commits: 4242,
-                pushed_at: Some("2026-10-01T08:59:00Z".to_string()),
                 counts: Some(Counts {
                     language: "Rust".to_string(),
                     lines: 6200,
@@ -240,7 +195,7 @@ mod tests {
             calendar: None,
         };
         let (snapshot, source) = current(Some(&live)).expect("the live snapshot");
-        assert_eq!(snapshot.totals.commits, 4242);
+        assert_eq!(snapshot.repos.first().map(|repo| repo.commits), Some(4242));
         assert_eq!(source, Source::Live);
     }
 

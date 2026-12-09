@@ -161,8 +161,9 @@ body {
     flex-direction: column;
 }
 
-a,
-a:visited {
+/* The kit's link buttons keep their own colors, visited or not. */
+a:where(:not(.link-btn)),
+a:where(:not(.link-btn)):visited {
     color: var(--palette-1);
     text-decoration: none;
     transition: color 0.2s;
@@ -195,7 +196,7 @@ a:visited {
 }
 
 @media (hover: hover) {
-    a[class]:not(.tag, .footer-built-repo):hover {
+    a[class]:not(.tag, .footer-built-repo, .link-btn):hover {
         /* 30% keeps a trace of the accent hue but reads as a clear
            brighten; the earlier 55% mix was too close to the resting
            color to register as a hover at all. */
@@ -320,27 +321,9 @@ a.panel-action:visited {
     margin-top: 1rem;
 }
 
-/* === Lateral bands === */
-
-/* Two-column bands, zite-style: panel stacks fill each other's dead
-   side-space instead of renting another screen below. Stack on narrow
-   viewports. */
-
-.detail-band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--panel-gap);
-    align-items: stretch;
-}
+/* === Gallery on narrow screens === */
 
 @media (max-width: 56rem) {
-    
-    .detail-band {
-        /* minmax(0, ...) matches the wide-screen tracks: a bare 1fr floors
-           at the content's min-width, and a demo video's intrinsic width
-           (1560px) would push the whole column past the viewport. */
-        grid-template-columns: minmax(0, 1fr);
-    }
 
     /* Phone-scale media: the desktop 70vh floor makes the demo panel swallow
        a small screen, so let the body collapse to the video and cap its height. */
@@ -1268,7 +1251,11 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 /* The words first, then the logo squares, one gap apart. */
 .link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
-.excerpt { max-width: 60rem; margin-top: 2.5rem; }
+.excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem var(--panel-gap); margin-top: 2.5rem; }
+@media (min-width: 56rem) {
+    .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.excerpt h2 { margin-top: 0; }
 .excerpt .flow-note { margin: .5rem 0 0; }
 
 /* === The hand of three === */
@@ -1283,25 +1270,32 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     --ks: 1;
     --kr: 1;
 }
-.hand-card {
+/* The slot holds still so the pointer's area does not move with the lift. */
+.hand-slot {
     position: absolute;
     bottom: 0;
     left: 50%;
     width: 210px;
     margin-left: -105px;
     aspect-ratio: 488 / 680;
-    transform-origin: 50% 135%;
-    transform: translate(calc(var(--x) * var(--ks)), 10px) rotate(calc(var(--r) * var(--kr)));
-    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+    translate: calc(var(--x) * var(--ks)) 0;
     cursor: grab;
-    /* A sideways drag pulls the card; a vertical swipe still scrolls the page. */
-    touch-action: pan-y;
+    /* A sideways drag pulls the card; a vertical swipe still scrolls the page
+       and a pinch still zooms it. */
+    touch-action: pan-y pinch-zoom;
     user-select: none;
 }
-.hand-card:nth-child(2) {
-    z-index: 2;
-    transform: translate(calc(var(--x) * var(--ks)), -12px) rotate(calc(var(--r) * var(--kr)));
+.hand-slot:nth-child(2) { z-index: 2; }
+.hand-slot.lit { z-index: 5; }
+.hand-slot.held { z-index: 6; cursor: grabbing; }
+.hand-card {
+    position: relative;
+    height: 100%;
+    transform-origin: 50% 135%;
+    transform: translateY(10px) rotate(calc(var(--r) * var(--kr)));
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
+.hand-slot:nth-child(2) .hand-card { transform: translateY(-12px) rotate(0deg); }
 .hand-card img {
     display: block;
     width: 100%;
@@ -1310,26 +1304,38 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%));
     pointer-events: none;
 }
-.hand-card.lit {
-    z-index: 5;
-    transform: translate(calc(var(--x) * var(--ks)), -40px) rotate(calc(var(--r) * var(--kr)))
-        scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
+/* A shine that follows the pointer across the card. */
+.hand-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 round 4.6% / 3.3%);
+    background: radial-gradient(circle at var(--sx) var(--sy), rgb(255 255 255 / 30%), transparent 55%);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
 }
-.hand-card.held {
-    z-index: 6;
-    cursor: grabbing;
+.hand-slot.lit .hand-card::after,
+.hand-slot.held .hand-card::after { opacity: 1; }
+.hand-slot.lit .hand-card {
+    transform: translateY(-40px) rotate(calc(var(--r) * var(--kr))) scale(1.07)
+        rotateX(var(--rx)) rotateY(var(--ry));
+}
+.hand-slot.held .hand-card {
     transition: none;
-    transform: translate(calc(var(--x) * var(--ks) + var(--dx)), calc(-40px + var(--dy)))
-        rotate(calc(var(--r) * var(--kr))) scale(1.1);
+    transform: translate(var(--dx), calc(-40px + var(--dy))) rotate(calc(var(--r) * var(--kr))) scale(1.1);
 }
+/* Reduced motion lifts the card and nothing more: no tilt, no shine, no spring. */
 @media (prefers-reduced-motion: reduce) {
-    .hand-card.lit {
-        transform: translate(calc(var(--x) * var(--ks)), -40px) rotate(calc(var(--r) * var(--kr))) scale(1.07);
+    .hand-card { transition: none; }
+    .hand-slot.lit .hand-card {
+        transform: translateY(-40px) rotate(calc(var(--r) * var(--kr))) scale(1.07);
     }
+    .hand-card::after { display: none; }
 }
 @media (max-width: 40rem) {
     .hand { height: 270px; --ks: 0.775; --kr: 0.92; }
-    .hand-card { width: 150px; margin-left: -75px; }
+    .hand-slot { width: 150px; margin-left: -75px; }
 }
 
 /* === Not Found === */
@@ -1755,21 +1761,6 @@ rect.fleet-bar {
     }
 }
 
-/* The entrance, also replayed by a click on the S: the line draws left to
-   right as the kit's .chart-line, the fill rises behind it, the dots pop in along it, and the grid
-   sweeps in column by column on the shared sheet's own animation. Each delay
-   is set inline per dot. `backwards` holds the start state through the delay
-   and lets the resting style take over after, so the hover rules still apply. */
-.heat-grid .commits-area {
-    animation: chart-fade 0.7s ease-out 0.4s backwards;
-}
-
-.heat-grid .commits-dot {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: chart-pop 0.3s cubic-bezier(0.33, 1, 0.68, 1) backwards;
-}
-
 @keyframes chart-pop {
     from {
         opacity: 0;
@@ -1781,16 +1772,9 @@ rect.fleet-bar {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .heat-grid .commits-dot {
-        animation: none;
-    }
-}
+/* === Orangui: the ChartTip demo === */
 
-/* === Heron: commits week by week === */
-
-/* The same draw, fade and pop as the home chart, with the delays per dot
-   set inline. */
+/* The line's fade and pop, with the delays per dot set inline. */
 .commits-chart .commits-area {
     animation: chart-fade 0.7s ease-out 0.4s backwards;
 }
@@ -1803,7 +1787,7 @@ rect.fleet-bar {
 
 /* A chart the scroll reveal has not reached yet holds its first frame and
    runs when it arrives on screen, so the motion is never spent below the
-   fold. The reveal observes the panels and the home chart; anything already
+   fold. The reveal observes the panels; anything already
    on screen at load is left alone and animates at once. The pause lifts the
    moment the reveal starts, so the chart draws as its panel rises rather
    than after it. The kit's site sheet pauses the lines and the heat cells;

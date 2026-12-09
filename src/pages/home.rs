@@ -74,3 +74,15 @@ pub fn Home() -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_shown_project_exists() {
+        for slug in SHOWN {
+            assert!(data::find_project(slug).is_some(), "no project {slug}");
+        }
+    }
+}

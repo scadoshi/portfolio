@@ -36,6 +36,8 @@ server = ["dioxus/server"]
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Asks heron for live numbers after the page loads.
 gloo-net = { version = "0.7", default-features = false, features = ["http", "json"] }
+# Pointer capture and the card's laid-out size for the hand of cards.
+web-sys = { version = "0.3", features = ["Element", "Event", "EventTarget", "PointerEvent"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

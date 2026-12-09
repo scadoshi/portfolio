@@ -72,7 +72,7 @@ struct Month {
 /// weekdays, like GitHub's own grid. A month label marks the first column
 /// whose first day falls in a new month, unless the next month starts within
 /// `LABEL_SPAN` columns, which is how a year's partial first month goes unlabeled.
-fn layout(days: &[Day]) -> (Vec<(HeatCell, u32)>, Vec<Month>) {
+fn layout(days: &[Day]) -> (Vec<HeatCell>, Vec<Month>) {
     let Some(first) = days.first().and_then(|day| days_from_civil(&day.date)) else {
         return (Vec::new(), Vec::new());
     };
@@ -106,7 +106,7 @@ fn layout(days: &[Day]) -> (Vec<(HeatCell, u32)>, Vec<Month>) {
             peak: false,
             key: day.date.clone(),
         };
-        cells.push((cell, day.count));
+        cells.push(cell);
     }
     (cells, months)
 }
@@ -123,21 +123,13 @@ pub fn Heatmap() -> Element {
     let Some((calendar, source)) = stats::calendar(live.as_ref()) else {
         return rsx! {};
     };
-    let (counted, months) = layout(&calendar.days);
-    let Some(columns) = counted
-        .iter()
-        .map(|(cell, _)| cell.column.saturating_add(1))
-        .max()
-    else {
+    let (grid, months) = layout(&calendar.days);
+    let Some(columns) = grid.iter().map(|cell| cell.column.saturating_add(1)).max() else {
         return rsx! {};
     };
     let width = LEFT + heat_span(columns);
     let height = TOP + heat_span(HEAT_ROWS);
-    let dates: Vec<String> = counted
-        .iter()
-        .map(|(cell, _)| short_date(&cell.key))
-        .collect();
-    let grid: Vec<HeatCell> = counted.into_iter().map(|(cell, _)| cell).collect();
+    let dates: Vec<String> = grid.iter().map(|cell| short_date(&cell.key)).collect();
     let total = contributions(calendar.total);
     let caption = match &source {
         stats::Source::Live => format!("{total} in the last year across all of GitHub"),
@@ -232,7 +224,6 @@ mod tests {
     fn the_grid_starts_on_the_first_days_sunday_and_marks_months() {
         let day = |date: &str, level| Day {
             date: date.to_string(),
-            count: u32::from(level),
             level,
         };
         // 2026-09-30 is a Wednesday, so the first column starts on Sunday the
@@ -247,7 +238,7 @@ mod tests {
         let (cells, months) = layout(&days);
         let placed: Vec<(usize, usize, u8)> = cells
             .iter()
-            .map(|(cell, _)| (cell.column, cell.row, cell.level))
+            .map(|cell| (cell.column, cell.row, cell.level))
             .collect();
         assert_eq!(placed, [(0, 3, 1), (0, 4, 2), (1, 0, 3), (2, 0, 0)]);
         let labels: Vec<(usize, &str)> = months
@@ -265,7 +256,6 @@ mod tests {
     fn a_partial_first_month_gives_its_label_up_to_the_next() {
         let day = |date: &str| Day {
             date: date.to_string(),
-            count: 0,
             level: 0,
         };
         // Sunday 2026-09-27 opens September's only column; October starts the
@@ -299,10 +289,9 @@ mod tests {
     fn a_level_past_four_is_drawn_as_four() {
         let days = [Day {
             date: "2026-10-04".to_string(),
-            count: 99,
             level: 9,
         }];
         let (cells, _) = layout(&days);
-        assert_eq!(cells[0].0.level, 4);
+        assert_eq!(cells[0].level, 4);
     }
 }

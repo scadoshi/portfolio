@@ -13,14 +13,11 @@ pub(crate) struct Project {
     pub site: Option<Link>,
     /// Play Store listing, when the app is out there.
     pub play_url: Option<&'static str>,
-    /// App Store listing, when the app is out (rendered as an action pill
-    /// after the repo).
+    /// App Store listing, when the app is out.
     pub store_url: Option<&'static str>,
-    /// An on-site privacy policy page, when a store listing needs one
-    /// (rendered as an action pill next to the repo).
+    /// An on-site privacy policy page, when a store listing needs one.
     pub privacy_path: Option<&'static str>,
-    /// An on-site release history, for an app with nothing to serve one to
-    /// (rendered as an action pill after the privacy policy).
+    /// An on-site release history, for an app with nothing else to serve one.
     pub changelog_path: Option<&'static str>,
 }
 
@@ -34,7 +31,7 @@ pub(crate) struct MediaItem {
     /// A video's frame size in pixels, which reserves its box before the
     /// first frame arrives.
     pub width: u32,
-    /// See `width`.
+    /// A video's frame height in pixels.
     pub height: u32,
 }
 
@@ -214,7 +211,6 @@ pub(crate) const MOVED: &[Moved] = &[
     // Renames.
     moved("/side-quests/diprotodon/", "/projects/steller/"),
     moved("/side-quests/nighthawk/", "/projects/chickadee/"),
-    // Side quests folded into the sections, October 2026.
     // Section pages folded into the one Projects page.
     moved("/projects/products/", "/projects/"),
     moved("/projects/systems/", "/projects/"),
@@ -1374,13 +1370,6 @@ mod tests {
         assert_eq!(checked, 28, "every video on the site");
     }
 
-    /// public/sitemap.xml is hand-maintained, so it drifts. It already has:
-    /// cairn landed in 3c17f1c and never made it into the file. Compare it
-    /// against the routes SSG actually renders.
-    ///
-    /// `/404` is the one route SSG renders that belongs nowhere near here: it
-    /// is prerendered for deploy.yml to ship as 404.html, and it carries
-    /// noindex. `static_routes()` in main.rs appends it, this does not.
     /// A project's headline is its page's meta description, which a search
     /// result cuts off past 160 characters.
     #[test]
@@ -1391,6 +1380,12 @@ mod tests {
         }
     }
 
+    /// public/sitemap.xml is hand-maintained, so it drifts: compare it against
+    /// the routes SSG actually renders.
+    ///
+    /// `/404` is the one route SSG renders that belongs nowhere near here: it
+    /// is prerendered for deploy.yml to ship as 404.html, and it carries
+    /// noindex. `static_routes()` in main.rs appends it, this does not.
     #[test]
     fn sitemap_lists_every_prerendered_route() {
         let sitemap = include_str!("../public/sitemap.xml");
