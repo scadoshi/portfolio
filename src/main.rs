@@ -101,9 +101,6 @@ fn App() -> Element {
     // The hero's entrance runs again whenever this moves; the nav S bumps it.
     let replay = orangui::Replay(use_signal(|| 0u32));
     use_context_provider(|| replay);
-    // Closed until the splash starts to fade, so the hero's entrances run as
-    // it leaves. A load with no splash opens it at once (NavbarLayout).
-    use_context_provider(|| orangui::SplashGate(Signal::new(false)));
     use_effect(move || {
         spawn(async move {
             if let Some(snapshot) = stats::fetch_live().await {
@@ -173,10 +170,6 @@ fn NavbarLayout() -> Element {
         let _theme = theme.read();
         document::eval(ROOT_SCROLLBAR_JS);
     });
-    // The opening, on the first landing on the home page in a session.
-    // index.html decides before first paint and marks the document
-    // `splash-skip` otherwise, which hides the prerendered overlay; the app
-    // reads the same mark here and opens the gate for the entrances at once.
     // The keys every page answers on a computer: gg and Shift+G to the ends, j and k a step,
     // t the theme sheet and Shift+H the list of them.
     let shortcuts = use_signal(|| false);
@@ -190,20 +183,6 @@ fn NavbarLayout() -> Element {
         },
         steps.into(),
     );
-    let route = use_route::<Route>();
-    let mut splash = use_signal(|| route == Route::Home {});
-    let mut gate = use_context::<orangui::SplashGate>().0;
-    use_effect(move || {
-        spawn(async move {
-            let mut eval = document::eval(
-                "const root = document.documentElement; root.classList.add('splash-live'); dioxus.send(root.classList.contains('splash-skip'));",
-            );
-            if eval.recv::<bool>().await.unwrap_or(true) {
-                splash.set(false);
-                gate.set(true);
-            }
-        });
-    });
     rsx! {
         div { class: "theme-wrapper {css_class}",
             // Hidden until focused: the first Tab stop, past the nav.
@@ -215,11 +194,6 @@ fn NavbarLayout() -> Element {
             components::footer::Footer {}
             orangui::ShortcutsSheet { open: shortcuts,
                 orangui::PageShortcuts { steps: true }
-            }
-            if splash() {
-                orangui::Splash { pace: 67, prerendered: true,
-                    pre { class: "logo", orangui::Decode { text: pages::home::LOGO_ASCII } }
-                }
             }
         }
     }

@@ -6,7 +6,7 @@ use crate::components::page_meta::PageMeta;
 use crate::components::project_row::{Level, ProjectRow};
 use crate::{Route, data, stats};
 
-pub(crate) const LOGO_ASCII: &str = include_str!("../../assets/scotty.txt");
+const LOGO_ASCII: &str = include_str!("../../assets/scotty.txt");
 
 /// JSON-LD `Person` markup emitted into `<head>` on the home page. Ties the
 /// domain to the GitHub/LinkedIn profiles for rich person results in search.
