@@ -367,9 +367,9 @@ const HALO_ACTION_IMPORTER: Project = Project {
         },
     ],
     facts: &[
-        "Each failure gets its own recovery. A 401 refreshes the token once, a timed-out report is retried a minute later, and a bad row is set aside without taking its batch down.",
-        "A post is never resent, since Halo may have stored it anyway. A failed batch is regrouped by ticket and retried per group, which names exactly which tickets don't exist.",
-        "Deduplication went from a Halo report, to a split across resources, to a local cache of about 8M existing action IDs. Each stage was the last one falling over.",
+        "Recovery is per failure mode rather than blanket retry. A 401 refreshes the token once. A report that times out is tried again a minute later, up to three times. A post is never resent, since Halo may have stored it anyway, so its batch goes to retry.csv. A missing ticket is skipped for the rest of the run, and a bad row is set aside without taking the batch with it",
+        "When a batch fails, actions are regrouped by ticket and retried per group. That salvages the most imports and names exactly which tickets do not exist",
+        "Deduplication moved from a Halo report, to a split across resources, to a local cache of roughly 8M existing action IDs pulled straight from the database. Each stage was the previous one falling over",
     ],
     snippets: &[
         Snippet {
@@ -572,9 +572,9 @@ const MARVIN: Project = Project {
         },
     ],
     facts: &[
-        "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model names had gone stale and were 404ing the API. I filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR. Marvin asks Anthropic for the model list at startup instead.",
-        "Each slash command is a method on Chat in its own file, routed through one ChatInput enum.",
-        "schemars derives each tool's JSON schema from its Rust type, so the definitions can't drift from the code.",
+        "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model constants had gone stale and were 404ing the API. Filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR, and argued in the thread that constants pinned to someone else's source of truth are the wrong primitive. Marvin fetches the model list at runtime instead",
+        "Each slash command is a method on Chat in its own file, routed through one ChatInput enum. It started as one file and grew module boundaries as it earned them",
+        "schemars derives the JSON schema for each tool from the Rust types, so the definitions cannot drift from the code",
     ],
     snippets: &[
         Snippet {
@@ -710,9 +710,10 @@ const CHICKADEE: Project = Project {
         },
     ],
     facts: &[
-        "Built phase by phase from the Bitcask paper up to an LSM tree: WAL, memtable, SSTables, bloom filters, compaction, then a TCP server on top.",
-        "Every entry has a 10-byte header with magic bytes and a CRC32. When a checksum fails, the reader scans to the next magic marker, so corruption costs one entry instead of the file.",
-        "Each SSTable ends in a bloom filter, about 1% false positives, which keeps lookups for missing keys off the disk.",
+        "Built phase by phase from the Bitcask paper up to a full LSM-tree: WAL, memtable, SSTables, bloom filters, k-way compaction, then a TCP server on top",
+        "Every entry carries a 10-byte header with magic bytes and a CRC32. When a checksum fails the reader scans byte-by-byte to the next magic marker, so corruption costs one entry instead of the file",
+        "Bloom filters sit in each SSTable as a footer. Kirsch-Mitzenmacher double hashing, two xxh3 seeds, about 1% false positives, which keeps negative lookups off the disk",
+        "Compaction merges every SSTable at once rather than pairwise, and drops tombstones that have outlived what they were hiding",
     ],
     snippets: &[
         Snippet {
@@ -1050,9 +1051,9 @@ const GOTCHA: Project = Project {
         height: 736,
     }],
     facts: &[
-        "The same feature needs different system APIs on Linux and macOS. cfg(target_os) picks the module, and each platform's dependencies are scoped in Cargo.toml so neither build pulls the other's crates.",
-        "Linux polls /dev/input devices. macOS installs a Core Graphics event tap on its own thread and drops every keyboard and mouse event while the camera shoots on the main thread.",
-        "The decisions live in domain.rs and take the key or the time as an argument, so the tests never touch a device or a camera.",
+        "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates",
+        "Linux enumerates /dev/input/event*, filters by capability, grabs each device and polls with nix::poll. macOS installs a Core Graphics event tap on its own thread and run loop and answers Drop for every keyboard and mouse event, while the camera shoots on the main thread",
+        "The decisions live in domain.rs: Unlock matches key presses against a secret sequence, Shutter allows one shot per second, file_name stamps the photo. Each takes the key or the time as an argument, so the tests never touch a device or a camera",
     ],
     snippets: &[
         Snippet {
@@ -1162,9 +1163,9 @@ const RUSTMAS: Project = Project {
         },
     ],
     facts: &[
-        "Two clients, named for who they talk to. AocClient carries the session cookie and grades each part once. SolverClient needs no account and always answers the same, which makes it a regression check.",
-        "Dispatch hands back a function pointer instead of calling it, so a run over every year skips unwritten days before downloading anything for them.",
-        "Year and Day are newtypes with private fields, so a day can't exist without a validated year behind it.",
+        "The two clients are named for who they talk to, not which one is official. AocClient carries the session cookie and grades each part exactly once. SolverClient needs no account and answers the same question every time, which is what makes it a regression check rather than a one-shot",
+        "Dispatch hands back a function pointer instead of calling it. The registry can be asked whether a day exists without holding its input, so a run over every year skips unwritten days before downloading anything for them",
+        "Year and Day are newtypes with private fields, and Day::new takes a built Year rather than a raw number, so a day cannot exist without a validated year behind it",
     ],
     snippets: &[
         Snippet {
@@ -1260,9 +1261,9 @@ const SHARPMAS: Project = Project {
         },
     ],
     facts: &[
-        "ISolution<TSelf> has a static abstract Parse, the nearest C# gets to Rust's associated function returning Self. A static member has nothing to dispatch on, so the runner is generic for that reason alone.",
-        "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, so nothing outside can add a case.",
-        "AnswerResult stands in for Result. A failure is held rather than thrown, so one broken part doesn't hide the other's answer.",
+        "ISolution<TSelf> with a static abstract Parse. Rust's trait has an associated function returning Self, and C#'s static abstract interface members are the nearest thing. A static member has nothing to dispatch on, so the runner is generic for that reason alone",
+        "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend",
+        "AnswerResult stands in for Result. A failure is held rather than thrown out of the run, so one broken part does not hide the other's answer",
     ],
     snippets: &[
         Snippet {

@@ -1270,32 +1270,38 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     --ks: 1;
     --kr: 1;
 }
-/* The slot holds still so the pointer's area does not move with the lift. */
+/* The slot is the hit box and carries the resting fan: the card's place and
+   tilt, so the area under the pointer is where the card sits at rest. Only
+   the card inside lifts, tilts toward the pointer or is pulled, so nothing
+   moves out from under the pointer. */
 .hand-slot {
+    --a: calc(var(--r) * var(--kr));
     position: absolute;
     bottom: 0;
     left: 50%;
     width: 210px;
     margin-left: -105px;
     aspect-ratio: 488 / 680;
-    translate: calc(var(--x) * var(--ks)) 0;
+    translate: calc(var(--x) * var(--ks)) 10px;
+    rotate: var(--a);
+    transform-origin: 50% 135%;
     cursor: grab;
     /* A sideways drag pulls the card; a vertical swipe still scrolls the page
        and a pinch still zooms it. */
     touch-action: pan-y pinch-zoom;
     user-select: none;
 }
-.hand-slot:nth-child(2) { z-index: 2; }
+.hand-slot:nth-child(2) {
+    z-index: 2;
+    translate: calc(var(--x) * var(--ks)) -12px;
+}
 .hand-slot.lit { z-index: 5; }
 .hand-slot.held { z-index: 6; cursor: grabbing; }
 .hand-card {
     position: relative;
     height: 100%;
-    transform-origin: 50% 135%;
-    transform: translateY(10px) rotate(calc(var(--r) * var(--kr)));
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.hand-slot:nth-child(2) .hand-card { transform: translateY(-12px) rotate(0deg); }
 .hand-card img {
     display: block;
     width: 100%;
@@ -1318,19 +1324,29 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .hand-slot.lit .hand-card::after,
 .hand-slot.held .hand-card::after { opacity: 1; }
 .hand-slot.lit .hand-card {
-    transform: translateY(-40px) rotate(calc(var(--r) * var(--kr))) scale(1.07)
-        rotateX(var(--rx)) rotateY(var(--ry));
+    transform: translateY(-50px) scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
 }
+.hand-slot:nth-child(2).lit .hand-card {
+    transform: translateY(-28px) scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
+}
+/* A pull is measured on the screen, so it is turned back through the slot's
+   fan angle to move the card where the pointer went. */
 .hand-slot.held .hand-card {
+    --vx: var(--dx);
+    --vy: calc(var(--dy) - 50px);
     transition: none;
-    transform: translate(var(--dx), calc(-40px + var(--dy))) rotate(calc(var(--r) * var(--kr))) scale(1.1);
+    transform:
+        translate(
+            calc(var(--vx) * cos(var(--a)) + var(--vy) * sin(var(--a))),
+            calc(var(--vy) * cos(var(--a)) - var(--vx) * sin(var(--a)))
+        )
+        scale(1.1);
 }
 /* Reduced motion lifts the card and nothing more: no tilt, no shine, no spring. */
 @media (prefers-reduced-motion: reduce) {
     .hand-card { transition: none; }
-    .hand-slot.lit .hand-card {
-        transform: translateY(-40px) rotate(calc(var(--r) * var(--kr))) scale(1.07);
-    }
+    .hand-slot.lit .hand-card,
+    .hand-slot:nth-child(2).lit .hand-card { transform: translateY(-40px) scale(1.07); }
     .hand-card::after { display: none; }
 }
 @media (max-width: 40rem) {
