@@ -9,7 +9,7 @@ use crate::components::fleet::Fleet;
 use crate::components::gallery::ProjectGallery;
 use crate::components::hand::Hand;
 use crate::components::linked_text::LinkedText;
-use crate::components::orangui_showcase::{OranguiShowcase, OrangutanShowcase};
+use crate::components::orangui_showcase::OranguiShowcase;
 use crate::components::page_meta::PageMeta;
 use crate::data::{self, Project};
 use crate::pages::moved::Moved;
@@ -106,7 +106,6 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                 }
             }
             if project.slug == "orangui" {
-                OrangutanShowcase {}
                 OranguiShowcase {}
             }
             if !project.media.is_empty() {

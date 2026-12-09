@@ -13,12 +13,12 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use orangui::{
     ActionBar, AlertDialog, BottomSheet, Button, ButtonVariant, Chip, DarkModeButton, DialogAction,
-    DialogHostView, HintKey, IconButton, InfoButton, ModeIcon, PageHeader, Panel, TOAST_NORMAL,
+    DialogHostView, HintKey, IconButton, InfoButton, ModeIcon, PageHeader, TOAST_NORMAL,
     ThemeConfig, ThemeSheet, ToastStack, display_theme_name, icons, use_dialog_host,
 };
 
 use super::navbar::ThemeWipe;
-use super::orangui_showcase::Source;
+use super::orangui_showcase::{KitSection, Source};
 
 /// A hint's title and body, as the apps' settings hints have them.
 type Hint = (&'static str, Element);
@@ -161,14 +161,14 @@ enum Kind {
 #[component]
 pub fn OranguiPhone() -> Element {
     rsx! {
-        Panel {
+        KitSection {
             title: "App kit",
             actions: rsx! {
                 for path in SOURCES {
                     Source { key: "{path}", path }
                 }
             },
-            div { class: "kit-phone-panel",
+            div { class: "kit-phone-body",
                 div { class: "kit-phone-copy project-section",
                     ul {
                         li { "Sheet slides a panel up from the bottom." }

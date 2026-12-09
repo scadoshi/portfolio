@@ -515,18 +515,28 @@ a.panel-action:visited {
 
 /* === Orangui's showcase === */
 
-/* A panel per piece, two to a row. Each panel opens on a line saying when
-   to use the piece, and its actions row links the source. */
-.kit-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--panel-gap);
+/* A feed section per piece. Each opens on a line saying when to use the
+   piece, and its actions row links the source. */
+.flow .kit-part h2 {
+    margin: 0 0 0.5rem;
 }
 
-@media (max-width: 56rem) {
-    .kit-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
+.kit-part-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+}
+
+.kit-part-eyebrow .feed-eyebrow {
+    margin: 0;
+}
+
+.kit-part-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: 1rem;
 }
 
 .kit-use {
@@ -565,26 +575,9 @@ p.kit-label {
 }
 
 /* Chips are buttons, which do not inherit the page's font on their own. */
-.theme-wrapper .kit-grid .chip,
+.theme-wrapper .kit-part .chip,
 .theme-wrapper .phone-screen .chip {
     font-family: inherit;
-}
-
-/* Two short panels share the left column beside a tall one; the lower one
-   grows so both columns end level. */
-.kit-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.kit-stack > .panel-card:last-child {
-    flex: 1;
-}
-
-/* A panel left over at the end takes the whole row. */
-.kit-grid > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
 }
 
 .kit-panel-copy {
@@ -638,12 +631,10 @@ p.kit-label {
     right: 0;
 }
 
-/* An open menu's panel holds still: the hover lift's transform would trap
-   the click-away layer inside the panel. */
-.theme-wrapper .panel-card:has(.nav-dropdown-open) {
+/* A section with an open menu rises over the ones below it. */
+.kit-part:has(.nav-dropdown-open) {
     position: relative;
     z-index: 5;
-    transform: none;
 }
 
 .kit-dialog-input {
@@ -753,7 +744,7 @@ p.kit-label {
 
 /* == the phone == */
 
-.kit-phone-panel {
+.kit-phone-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -766,7 +757,7 @@ p.kit-label {
 }
 
 @media (max-width: 56rem) {
-    .kit-phone-panel {
+    .kit-phone-body {
         grid-template-columns: minmax(0, 1fr);
         justify-items: center;
     }
@@ -1091,12 +1082,11 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 /* The orangutan's band: a fixed-height window, in rows of the art's own
-   type size, onto the 166 by 91 art, framed on the face and bleeding to the
-   panel's edges so the rest runs off. The size follows the panel's width. */
+   type size, onto the 166 by 91 art, framed on the face so the rest runs off.
+   The size follows the window's width. */
 .orangutan-frame {
     font-size: clamp(0.28rem, 0.74vw, 0.68rem);
     height: 68em;
-    margin: 0 calc(-1 * var(--panel-pad));
     overflow: hidden;
     display: flex;
     justify-content: center;

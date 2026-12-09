@@ -8,10 +8,10 @@ use gloo_timers::future::TimeoutFuture;
 use orangui::icons::ExternalArrow;
 use orangui::{
     APP_CSS, ActionButton, AlertDialog, Banner, BannerStatus, Button, ButtonVariant, ChartTip,
-    Chip, DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, DialogAction, DialogHostView,
+    Chip, DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, DialogAction, DialogHostView, Feed,
     GalleryFooter, GalleryFrame, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGrid, HeatHit, HeatReadout,
-    HintBullet, HintBullets, HintKey, HintLine, InfoButton, NavDropdown, Panel, PasswordInput,
-    Replay, StatsStrip, TOAST_CSS, ThemeConfig, area, curve, display_theme_name, heat_span,
+    HintBullet, HintBullets, HintKey, HintLine, InfoButton, NavDropdown, PasswordInput, Replay,
+    StatsStrip, TOAST_CSS, ThemeConfig, area, curve, display_theme_name, heat_span,
     use_dialog_host, use_heat_pick, use_overlay_back_stack,
 };
 
@@ -121,11 +121,10 @@ pub fn OranguiShowcase() -> Element {
         // the phone. None of their class names appear elsewhere on the site.
         document::Style { {APP_CSS} }
         document::Style { {TOAST_CSS} }
-        div { class: "kit-grid",
-            div { class: "kit-stack",
-                PanelShowcase {}
-                DropdownShowcase {}
-            }
+        Feed {
+            OrangutanShowcase {}
+            PanelShowcase {}
+            DropdownShowcase {}
             ButtonShowcase {}
             ChipShowcase {}
             BannerShowcase { banners }
@@ -138,9 +137,9 @@ pub fn OranguiShowcase() -> Element {
             GalleryShowcase {}
             ChartShowcase {}
             DiagramShowcase {}
+            HeatShowcase {}
+            OranguiPhone {}
         }
-        HeatShowcase {}
-        OranguiPhone {}
         div { class: "banner-stack kit-banners",
             for id in banners() {
                 Banner {
@@ -157,15 +156,49 @@ pub fn OranguiShowcase() -> Element {
     }
 }
 
-// == the panels ==
+// == the sections ==
+
+/// One piece of the kit as a feed section: an optional eyebrow and status
+/// pill, the title, the body, then a row of actions linking the source.
+#[component]
+pub(super) fn KitSection(
+    #[props(default)] eyebrow: Option<String>,
+    #[props(default)] status_done: Option<bool>,
+    #[props(default)] status_label: Option<String>,
+    title: String,
+    #[props(default)] actions: Option<Element>,
+    children: Element,
+) -> Element {
+    rsx! {
+        section { class: "feed-section kit-part",
+            if eyebrow.is_some() || status_done.is_some() {
+                div { class: "kit-part-eyebrow",
+                    if let Some(eyebrow) = eyebrow {
+                        span { class: "feed-eyebrow", "{eyebrow}" }
+                    }
+                    if let Some(done) = status_done {
+                        span { class: if done { "status-tag status-done" } else { "status-tag status-doing" },
+                            {status_label.unwrap_or_default()}
+                        }
+                    }
+                }
+            }
+            h2 { "{title}" }
+            {children}
+            if let Some(actions) = actions {
+                div { class: "kit-part-actions", {actions} }
+            }
+        }
+    }
+}
 
 #[component]
 fn PanelShowcase() -> Element {
     let mut saved = use_signal(|| false);
     rsx! {
-        Panel {
+        KitSection {
             eyebrow: "Eyebrow",
-            status: if saved() { BannerStatus::Done } else { BannerStatus::Doing },
+            status_done: saved(),
             status_label: if saved() { "Saved" } else { "Unsaved" },
             title: "Panel",
             actions: rsx! {
@@ -195,9 +228,9 @@ fn PanelShowcase() -> Element {
 fn ButtonShowcase() -> Element {
     let mut pressed = use_signal(|| None::<&'static str>);
     rsx! {
-        Panel {
+        KitSection {
             title: "Button",
-            status: if pressed().is_some() { BannerStatus::Done } else { BannerStatus::Doing },
+            status_done: pressed().is_some(),
             status_label: pressed().unwrap_or("None yet").to_string(),
             actions: rsx! {
                 Source { path: "src/button.rs" }
@@ -264,7 +297,7 @@ const CHIPS: [(&str, bool); 4] = [
 fn ChipShowcase() -> Element {
     let mut on = use_signal(|| CHIPS.map(|(_, selected)| selected));
     rsx! {
-        Panel {
+        KitSection {
             title: "Chip and tag",
             actions: rsx! {
                 Source { path: "src/chip.rs" }
@@ -313,7 +346,7 @@ fn ChipShowcase() -> Element {
 fn BannerShowcase(banners: Signal<Vec<u32>>) -> Element {
     let mut raised = use_signal(|| 0u32);
     rsx! {
-        Panel {
+        KitSection {
             title: "Banner",
             actions: rsx! {
                 button {
@@ -374,7 +407,7 @@ fn DropdownShowcase() -> Element {
     });
     let [sections, sort, view] = menus;
     rsx! {
-        Panel {
+        KitSection {
             title: "NavDropdown",
             actions: rsx! {
                 Source { path: "src/nav_dropdown.rs" }
@@ -435,7 +468,7 @@ fn DialogShowcase() -> Element {
         });
 
     rsx! {
-        Panel {
+        KitSection {
             title: "AlertDialog",
             actions: rsx! {
                 button {
@@ -492,7 +525,7 @@ fn DialogShowcase() -> Element {
 fn PasswordShowcase() -> Element {
     let value = use_signal(|| "orangutan".to_string());
     rsx! {
-        Panel {
+        KitSection {
             title: "PasswordInput",
             actions: rsx! {
                 Source { path: "src/password_input.rs" }
@@ -516,7 +549,7 @@ fn PasswordShowcase() -> Element {
 fn HintShowcase() -> Element {
     let mut open = use_signal(|| false);
     rsx! {
-        Panel {
+        KitSection {
             title: "InfoButton and HintKey",
             actions: rsx! {
                 Source { path: "src/hint.rs" }
@@ -560,7 +593,7 @@ fn StatsShowcase() -> Element {
     let replay = use_signal(|| 0u32);
     use_context_provider(|| Replay(replay));
     rsx! {
-        Panel {
+        KitSection {
             title: "StatsStrip",
             actions: rsx! {
                 ReplayButton { replay }
@@ -584,7 +617,7 @@ fn PaletteShowcase() -> Element {
     let name = display_theme_name(&theme.name);
     let mode = if theme.is_dark { "dark" } else { "light" };
     rsx! {
-        Panel {
+        KitSection {
             title: "Theme palette",
             actions: rsx! {
                 Source { path: "assets/themes.css" }
@@ -612,9 +645,9 @@ fn PaletteShowcase() -> Element {
 /// and shown as it is: at this size a decode would be noise for most of a
 /// second, so there is no Replay.
 #[component]
-pub(crate) fn OrangutanShowcase() -> Element {
+fn OrangutanShowcase() -> Element {
     rsx! {
-        Panel {
+        KitSection {
             title: "The orangutan",
             actions: rsx! {
                 Source { path: "README.md" }
@@ -636,7 +669,7 @@ fn DecodeShowcase() -> Element {
     let mut mark = use_signal(|| 0usize);
     let (name, art) = MARKS.get(mark()).copied().unwrap_or(MARKS[0]);
     rsx! {
-        Panel {
+        KitSection {
             title: "Decode",
             actions: rsx! {
                 ReplayButton { replay }
@@ -683,7 +716,7 @@ fn GalleryShowcase() -> Element {
     let total = SLIDES.len();
     let (name, line) = SLIDES.get(index()).copied().unwrap_or(("", ""));
     rsx! {
-        Panel {
+        KitSection {
             title: "GalleryFrame",
             actions: rsx! {
                 Source { path: "src/gallery.rs" }
@@ -755,7 +788,7 @@ fn ChartShowcase() -> Element {
         .collect();
     let slot = span_x / px(last);
     rsx! {
-        Panel {
+        KitSection {
             title: "ChartTip",
             actions: rsx! {
                 ReplayButton { replay }
@@ -834,7 +867,7 @@ fn ChartShowcase() -> Element {
 #[component]
 fn DiagramShowcase() -> Element {
     rsx! {
-        Panel {
+        KitSection {
             title: "Diagram",
             actions: rsx! {
                 Source { path: "src/diagram.rs" }
@@ -903,7 +936,7 @@ fn HeatShowcase() -> Element {
         format!("{PEAKS} peaks"),
     ];
     rsx! {
-        Panel {
+        KitSection {
             title: "HeatGrid and HeatReadout",
             actions: rsx! {
                 ReplayButton { replay }
