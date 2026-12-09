@@ -1,5 +1,5 @@
-//! The site footer: the copyright and the calls to action (the icon pills
-//! and Contribute) in one centered row, as zwipe.net's footer has them, then
+//! The site footer: the copyright and the calls to action (the icon squares
+//! and the Contribute link) in one centered row, as zwipe.net's footer has them, then
 //! the note on how the site is built, whose links stay links.
 
 use dioxus::prelude::*;
@@ -11,6 +11,8 @@ use crate::components::cta::CTAS;
 /// The site footer, drawn under every page.
 #[component]
 pub fn Footer() -> Element {
+    // Contribute is not offered on its own page.
+    let on_contribute = matches!(use_route::<Route>(), Route::Contribute {});
     rsx! {
         footer { class: "site-footer",
             div { class: "footer-row",
@@ -24,7 +26,9 @@ pub fn Footer() -> Element {
                         path: cta.path,
                     }
                 }
-                Link { to: Route::Contribute {}, class: "nav-cta", "Contribute" }
+                if !on_contribute {
+                    Link { to: Route::Contribute {}, "Contribute" }
+                }
                 }
             }
             p { class: "site-footer-note",
