@@ -145,7 +145,7 @@ html:has(.theme-wrapper[class$="-light"]) {
 body {
     font-family: "JetBrains Mono", monospace;
     line-height: 1.6;
-    font-size: 16px;
+    font-size: 14px;
     margin: 0;
     touch-action: manipulation;
     overscroll-behavior-y: none;
@@ -1250,7 +1250,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     align-items: flex-start;
 }
 .project-visual { flex: 1 1 30rem; min-width: 0; }
-.project-text { flex: 1 1 22rem; min-width: 0; }
+.project-text { flex: 1 1 22rem; min-width: 0; max-width: 46rem; }
 
 /* Facts: plain list items with a small square bullet in the muted color. */
 .flow ul.facts { list-style: none; margin: 0 0 1rem; padding: 0; }
@@ -1265,8 +1265,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     background: var(--text-muted);
 }
 
-/* The words first, then the logo squares, 8px apart. */
-.link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* The words first, then the logo squares, one gap apart. */
+.link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
 .excerpt { max-width: 60rem; margin-top: 2.5rem; }
 .excerpt .flow-note { margin: .5rem 0 0; }
@@ -1294,7 +1294,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     transform: translate(calc(var(--x) * var(--ks)), 10px) rotate(calc(var(--r) * var(--kr)));
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
     cursor: grab;
-    touch-action: none;
+    /* A sideways drag pulls the card; a vertical swipe still scrolls the page. */
+    touch-action: pan-y;
     user-select: none;
 }
 .hand-card:nth-child(2) {
@@ -1412,7 +1413,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .index-page.flow {
     display: block;
     max-width: 46rem;
-    font-size: 0.875rem;
 }
 .flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: 2.5rem 0 .5rem; }
@@ -1430,7 +1430,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin: 0 -.75rem;
     padding: .7rem .75rem;
     border-radius: var(--chip-radius);
-    corner-shape: squircle;
     color: var(--accent-primary);
 }
 .project-row h2,
