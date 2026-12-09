@@ -35,7 +35,7 @@ pub(crate) struct Snippet {
 }
 
 /// A link with the words it shows: a snippet's permalink, a project's site.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Link {
     pub label: &'static str,
     pub url: &'static str,

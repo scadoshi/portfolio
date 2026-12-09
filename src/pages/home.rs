@@ -1,9 +1,14 @@
 use dioxus::prelude::*;
-use orangui::{Decode, Replay};
+use orangui::icons::ExternalArrow;
+use orangui::{Decode, Feed, FeedSection, Replay};
 
+use crate::components::benchmark::Benchmark;
+use crate::components::code_block;
+use crate::components::hand::Hand;
 use crate::components::heatmap::Heatmap;
 use crate::components::page_meta::PageMeta;
 use crate::components::project_row::{Level, ProjectRow};
+use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data, stats};
 
 const LOGO_ASCII: &str = include_str!("../../assets/scotty.txt");
@@ -25,8 +30,66 @@ const JSON_LD: &str = r#"{
   "knowsAbout": ["Rust", "Full-stack development", "Mobile apps", "Servers", "Key-value stores"]
 }"#;
 
-/// The three projects that carry the page, by slug.
-const SHOWN: [&str; 3] = ["zwipe", "steller", "heron"];
+/// One row's proof, set beside its project.
+fn proof(proof: &'static Proof) -> Element {
+    match proof {
+        Proof::Hand => rsx! { Hand {} },
+        Proof::Benchmark => rsx! { Benchmark {} },
+        Proof::Fix {
+            caption,
+            function,
+            excerpt,
+        } => rsx! { Fix { caption: *caption, function: *function, excerpt } },
+    }
+}
+
+/// A fix as a flat code excerpt: the sentence that sets it up, the lines in
+/// the site's own code block with a sign column, and the commit they are from.
+#[component]
+fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt) -> Element {
+    let html = code_block::highlighted(excerpt.code.trim());
+    let marks = excerpt.marks.iter().copied();
+    let lines: Vec<(Mark, Option<&'static str>, &'static str)> = match html {
+        Some(html) => marks
+            .zip(html.split('\n'))
+            .map(|(mark, line)| (mark, Some(line), ""))
+            .collect(),
+        None => marks
+            .zip(excerpt.code.lines())
+            .map(|(mark, line)| (mark, None, line))
+            .collect(),
+    };
+    rsx! {
+        p { class: "fix-caption",
+            "{caption} "
+            code { "{function}" }
+            ":"
+        }
+        div { class: "code-block",
+            pre { class: "code-content",
+                code { class: "language-{excerpt.lang}",
+                    for (i, (mark, html, plain)) in lines.into_iter().enumerate() {
+                        span { key: "{i}", class: "code-line",
+                            span { class: mark.class(), "{mark.sign()}" }
+                            if let Some(html) = html {
+                                span { dangerous_inner_html: html }
+                            } else {
+                                span { "{plain}" }
+                            }
+                            "\n"
+                        }
+                    }
+                }
+            }
+        }
+        p { class: "fix-caption",
+            a { href: excerpt.source.url,
+                "{excerpt.source.label}"
+                ExternalArrow {}
+            }
+        }
+    }
+}
 
 #[component]
 pub fn Home() -> Element {
@@ -43,46 +106,43 @@ pub fn Home() -> Element {
         }
         document::Script { r#type: "application/ld+json", "{JSON_LD}" }
         div { class: "index-page flow home content-enter",
-            // Keyed on the replay count so the decode runs again on a click.
-            for run in [replay] {
-                // The name for crawlers and screen readers, which would
-                // otherwise read the block glyphs.
-                h1 { key: "logo{run}", class: "logo",
-                    span { class: "sr-only", "Scotty Fermo" }
-                    span { "aria-hidden": "true", Decode { text: LOGO_ASCII } }
+            Feed {
+                FeedSection {
+                    // Keyed on the replay count so the decode runs again on a click.
+                    for run in [replay] {
+                        // The name for crawlers and screen readers, which would
+                        // otherwise read the block glyphs.
+                        h1 { key: "logo{run}", class: "logo",
+                            span { class: "sr-only", "Scotty Fermo" }
+                            span { "aria-hidden": "true", Decode { text: LOGO_ASCII } }
+                        }
+                    }
+                    p { class: "intro", "{home_rows::ROLE} {home_rows::ABOUT}" }
+                }
+                for row in home_rows::ROWS.iter() {
+                    if let Some(project) = data::find_project(row.slug) {
+                        FeedSection { key: "{row.slug}",
+                            div { class: "prow",
+                                ProjectRow {
+                                    slug: project.slug,
+                                    name: project.name,
+                                    summary: project.summary,
+                                    level: Level::H2,
+                                }
+                                div { class: "proof", {proof(&row.proof)} }
+                            }
+                        }
+                    }
+                }
+                FeedSection {
+                    p {
+                        Link { to: Route::Projects {}, "All projects" }
+                    }
+                    if has_year {
+                        Heatmap {}
+                    }
                 }
             }
-            p { "Software engineer at Halo Software. C# at work, Rust on my own time." }
-            if has_year {
-                Heatmap {}
-            }
-            for project in SHOWN.iter().filter_map(|slug| data::find_project(slug)) {
-                ProjectRow {
-                    key: "{project.slug}",
-                    slug: project.slug,
-                    name: project.name,
-                    summary: project.summary,
-                    level: Level::H2,
-                }
-            }
-            p {
-                Link { to: Route::Projects {}, "All projects" }
-            }
-            p {
-                "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. On my own time I build storage and protocol code in Rust."
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_shown_project_exists() {
-        for slug in SHOWN {
-            assert!(data::find_project(slug).is_some(), "no project {slug}");
         }
     }
 }

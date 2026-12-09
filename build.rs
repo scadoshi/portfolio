@@ -1,4 +1,5 @@
-//! Highlights the code snippets in `src/data.rs` and writes them to
+//! Highlights the code snippets in `src/data.rs` and the Home page's excerpt
+//! in `src/home_rows.rs` and writes them to
 //! `$OUT_DIR/highlighted.rs`, which `CodeBlock` includes.
 
 use std::fmt::Write;
@@ -8,11 +9,14 @@ mod highlight;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo::rerun-if-changed=src/data.rs");
+    println!("cargo::rerun-if-changed=src/home_rows.rs");
     println!("cargo::rerun-if-changed=build/highlight.rs");
 
-    let source =
-        std::fs::read_to_string("src/data.rs").map_err(|e| format!("read src/data.rs: {e}"))?;
-    let snippets = highlight::snippets(&source).map_err(|e| format!("parse src/data.rs: {e}"))?;
+    let mut snippets = Vec::new();
+    for path in ["src/data.rs", "src/home_rows.rs"] {
+        let source = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
+        snippets.extend(highlight::snippets(&source).map_err(|e| format!("parse {path}: {e}"))?);
+    }
 
     let mut out = String::from(
         "/// Each snippet's trimmed code and its highlighted HTML.\npub(crate) static HIGHLIGHTED: &[(&str, &str)] = &[\n",

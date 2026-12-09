@@ -1331,6 +1331,191 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .project-row h3 { margin: 0; }
 .project-row p { margin: .15rem 0 0; color: var(--text-muted); }
 
+/* === Home: one feed of full-bleed bands === */
+
+/* The header gets a full-bleed line under it. Local until the kit's NavBar
+   draws its own; this rule goes then. */
+.nav-wrapper {
+    border-bottom: 1px solid var(--border-secondary);
+    margin-bottom: 0;
+}
+
+/* Wide, so the media take the extra: 80rem, 96rem on a big screen. */
+.index-page.flow.home {
+    max-width: min(80rem, 100%);
+}
+
+@media (min-width: 1800px) {
+    .index-page.flow.home {
+        max-width: 96rem;
+    }
+}
+
+/* The feed's own column, type size and spacing are soft defaults; the page
+   takes the whole width and 3.5rem above and below every rule. */
+.home .feed {
+    max-width: none;
+    font-size: 1rem;
+}
+
+.home .feed-section {
+    padding-block: 3.5rem;
+}
+
+/* The intro starts under the header line, not under another rule. */
+.home .feed-section:first-child {
+    padding-top: 1.5rem;
+}
+
+.home .logo {
+    margin: 0 0 1.25rem;
+}
+
+/* The role and the about text, one paragraph at one size and color. */
+.home .intro {
+    max-width: 46rem;
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+
+/* Text on the left at a 34rem measure, the proof taking the rest. */
+.home .prow {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    gap: 1.5rem 4.5rem;
+    align-items: center;
+}
+
+.home .prow .project-row {
+    margin: 0;
+    padding: 0;
+    max-width: 34rem;
+}
+
+.home .prow .project-row h2 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    margin-bottom: 0.6rem;
+}
+
+.home .prow .project-row p {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+}
+
+.home .proof {
+    min-width: 0;
+}
+
+/* The project pages' hand and chart, at the column's left edge. The chart
+   fills the column instead of sitting a tenth narrow; the command chips and
+   the caption are the project page's, not the home page's. */
+.home .proof .hand {
+    margin: 0;
+}
+
+.home .proof .chart-plot,
+.home .proof .chart-scroll {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+
+.home .proof .bench-commands,
+.home .proof p.bench-caption {
+    display: none;
+}
+
+.home .proof .chart-scroll {
+    padding-top: 0;
+    margin-top: 0;
+}
+
+/* The fix: the caption and the commit link in body type at full text color,
+   the lines in the site's own code block with a sign column. */
+.home .fix-caption {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+
+.home .fix-caption code {
+    font-family: "JetBrains Mono", monospace;
+}
+
+.home .proof .code-block {
+    margin: 0.9rem 0;
+}
+
+.home .proof .code-content {
+    font-size: 0.9rem;
+    padding: 1.1rem 1.25rem;
+}
+
+/* The sign column keeps its width on a line with no sign, then three spaces
+   of gap, so the code lines up. */
+.code-line .mark {
+    display: inline-block;
+    width: 1.2ch;
+    margin-right: 3ch;
+}
+
+.code-line .mark-removed {
+    color: var(--ink-color-error, var(--color-error));
+}
+
+.code-line .mark-added {
+    color: var(--ink-color-success, var(--color-success));
+}
+
+.home .fix-caption a {
+    display: inline-block;
+    margin-top: 0.25rem;
+}
+
+/* The all-projects link, then the heatmap under it. */
+.home .feed-section:last-child p {
+    margin: 0 0 1.25rem;
+}
+
+.home .heatmap {
+    margin: 0;
+}
+
+/* The footer's rule on the home page, full bleed like the feed's, so the
+   page's last band ends on a line. */
+.content:has(.home) + .site-footer {
+    position: relative;
+    margin-top: 0;
+}
+
+.content:has(.home) + .site-footer::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--border-secondary);
+}
+
+@media (max-width: 760px) {
+    .home .feed-section {
+        padding-block: 2.5rem;
+    }
+
+    .home .prow {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home .intro {
+        font-size: 1.125rem;
+    }
+}
+
 /* === Not Found === */
 
 .not-found {

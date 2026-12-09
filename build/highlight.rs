@@ -1,7 +1,7 @@
 //! Syntax highlighting for the project pages' code snippets, run at build time.
 //!
 //! `build.rs` reads every `Snippet { lang, code, .. }` literal out of
-//! `src/data.rs` and highlights it with lumis, which parses the code with
+//! `src/data.rs` and every `Excerpt` one out of `src/home_rows.rs` and highlights it with lumis, which parses the code with
 //! tree-sitter and tags it with Neovim's highlight captures, the way an editor
 //! does. The output is HTML spans with `l-*` classes (`l-function-call`,
 //! `l-variable-parameter`, ...) that `assets/main.css` maps onto the theme's
@@ -17,14 +17,14 @@ pub(crate) struct Snippet {
     pub code: String,
 }
 
-/// Every `Snippet { .. }` struct literal in `source` that has a string `lang`
+/// Every `Snippet { .. }` or `Excerpt { .. }` struct literal in `source` that has a string `lang`
 /// and a string `code`, in file order.
 pub(crate) fn snippets(source: &str) -> syn::Result<Vec<Snippet>> {
     struct Finder(Vec<Snippet>);
 
     impl<'ast> Visit<'ast> for Finder {
         fn visit_expr_struct(&mut self, node: &'ast syn::ExprStruct) {
-            if node.path.is_ident("Snippet") {
+            if node.path.is_ident("Snippet") || node.path.is_ident("Excerpt") {
                 let field = |name: &str| {
                     node.fields.iter().find_map(|f| match (&f.member, &f.expr) {
                         (
