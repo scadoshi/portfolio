@@ -78,14 +78,8 @@
    the moment the SplashGate lets the figures roll, so the grid sweeps in
    as the overlay leaves rather than underneath it. */
 
-html.js:not(.hydrated) .heat-grid .commits-line,
-html.js:not(.hydrated) .heat-grid .commits-area,
-html.js:not(.hydrated) .heat-grid .commits-dot,
 html.js:not(.hydrated) .heat-cell,
 html.js:not(.hydrated) .heat-halo,
-html.js:not(.splash-skip):not(.splash-fading) .heat-grid .commits-line,
-html.js:not(.splash-skip):not(.splash-fading) .heat-grid .commits-area,
-html.js:not(.splash-skip):not(.splash-fading) .heat-grid .commits-dot,
 html.js:not(.splash-skip):not(.splash-fading) .heat-cell,
 html.js:not(.splash-skip):not(.splash-fading) .heat-halo {
     animation-play-state: paused;
@@ -237,11 +231,6 @@ a:visited {
             transform: none;
         }
     }
-
-    .hero-panel,
-    .home-band {
-        animation: none;
-    }
 }
 
 /* === Navbar === */
@@ -322,79 +311,6 @@ a.panel-action:visited {
     overflow-wrap: anywhere;
 }
 
-/* === Hero === */
-
-.hero {
-    text-align: center;
-    /* Bottom gap is the panel margin below. */
-    padding: 0 1.5rem 0;
-}
-
-/* Sizing wrapper only. The card chrome comes from the shared Panel inside.
-   Width is the band's column minus its 1.5rem side padding, so the hero's
-   edges align with the band below. The card enters a
-   beat after the wordmark so the hero lands in two steps. */
-.hero-panel {
-    max-width: calc(var(--page-max) - 3rem);
-    margin: 0 auto var(--panel-gap);
-    animation: content-enter 0.5s ease-out 0.15s backwards;
-}
-
-/* The mark and the opening sentence share the panel's first row: the name,
-   then what it makes. They stack on a narrow screen. */
-.hero-head {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    text-align: left;
-}
-
-.hero-head .logo {
-    flex-shrink: 0;
-    margin: 0;
-}
-
-/* The numbers take the rest of the row, centered in what the mark leaves. */
-.stats-figures {
-    flex: 1;
-    min-width: 0;
-}
-
-@media (max-width: 62rem) {
-    .hero-head {
-        flex-direction: column;
-        text-align: center;
-        gap: 1rem;
-    }
-}
-
-.hero-tagline {
-    font-size: 1rem;
-    color: var(--text-primary);
-    margin: 1.25rem 0 0;
-}
-
-/* Keyword highlights cycle the palette, zite-tagline-style. */
-.hl-p3 {
-    color: var(--palette-3);
-    font-weight: 700;
-}
-
-.hl-p2 {
-    color: var(--palette-2);
-    font-weight: 700;
-}
-
-.hl-p5 {
-    color: var(--palette-5);
-    font-weight: 700;
-}
-
-.hl-tertiary {
-    color: var(--accent-tertiary);
-    font-weight: 700;
-}
-
 /* === Project Tags === */
 
 .tag-row {
@@ -409,7 +325,7 @@ a.panel-action:visited {
 /* Two-column bands, zite-style: panel stacks fill each other's dead
    side-space instead of renting another screen below. Stack on narrow
    viewports. */
-.home-band,
+
 .detail-band {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -417,44 +333,8 @@ a.panel-action:visited {
     align-items: stretch;
 }
 
-.home-band {
-    max-width: var(--page-max);
-    margin: 0 auto;
-    /* The same 1rem off the footer as the nav's margin leaves at the top. */
-    padding: 0 1.5rem 1rem;
-    /* Third beat of the home entrance: wordmark (0s), hero card (0.15s),
-       then the band. */
-    animation: content-enter 0.5s ease-out 0.3s backwards;
-}
-
-.band-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-/* Panels in a column grow from their content to absorb the band's extra
-   height, so the two sides of a band bottom-align without any one panel
-   ballooning. */
-.band-col > .panel-card {
-    flex: 1 1 auto;
-}
-
-/* Except on the home page, where the columns hold different panels: stretched
-   to match, About was mostly empty space. Every panel keeps its own height,
-   and the shorter column ends early. */
-.home-band .panel-card {
-    flex: 0 0 auto;
-}
-
-/* Featured products in the left column: the wrapper adds no box, so each
-   card is a panel of the column like the rest. */
-.band-featured {
-    display: contents;
-}
-
 @media (max-width: 56rem) {
-    .home-band,
+    
     .detail-band {
         /* minmax(0, ...) matches the wide-screen tracks: a bare 1fr floors
            at the content's min-width, and a demo video's intrinsic width
@@ -475,43 +355,6 @@ a.panel-action:visited {
     .project-gallery .gallery-video {
         --media-max-h: 55vh;
     }
-
-    /* Single-stack order is about -> every featured card -> how I use AI,
-       which no DOM order can give both columns at once.
-       display:contents dissolves the two column wrappers (and the left
-       column's featured wrapper) so every panel becomes a flex item of the
-       band itself, then order interleaves them. Both columns' cards share one
-       order, the left's first in the DOM, so they read left then right; How
-       I Use AI, last in the right column, goes after them. The .sr-only
-       headings are position:absolute, so they never become flex items. An
-       aside panel without a place here would default to order 0 and jump to
-       the top, which is how contribute ended up first on phones; the
-       catch-all sends any new one to the bottom. */
-    .band-aside > * {
-        order: 9;
-    }
-
-    .home-band {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .home-band .band-col {
-        display: contents;
-    }
-
-    .band-aside > :nth-child(2) {
-        order: 1;
-    }
-
-    .band-main > *,
-    .band-featured > * {
-        order: 2;
-    }
-
-    .band-main > :last-child {
-        order: 3;
-    }
 }
 
 /* Headings kept for document outline while the panel eyebrows do the
@@ -528,12 +371,6 @@ a.panel-action:visited {
     border: 0;
 }
 
-.about-text {
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.6;
-}
-
 /* === Project Cards === */
 
 /* Card chrome (panel, eyebrow, title, status pills, actions) is the shared
@@ -546,79 +383,12 @@ a.panel-action:visited {
     line-height: 1.5;
 }
 
-.card-bullets {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1rem 0;
-}
-
-.card-bullets li {
-    font-size: 0.82rem;
-    color: var(--text-subtle);
-    line-height: 1.45;
-    padding-left: 1rem;
-    position: relative;
-    margin-bottom: 0.25rem;
-    overflow-wrap: anywhere;
-}
-
-.card-bullets li::before {
-    content: "\203A";
-    position: absolute;
-    left: 0;
-    color: var(--accent-primary);
-}
-
-/* The impact line leads the card's body, set in the accent as a sub-headline
-   under the title: plain text, no box. */
-.card-impact {
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.4;
-    color: var(--palette-5);
-    margin-bottom: 0.75rem;
-}
-
 /* Measured numbers at the foot of a card's body, and under a detail page's
    headline. Tighter than a tag row so they read as one strip. */
 .measured {
     gap: 0.4rem;
     margin-top: 0.75rem;
     margin-bottom: 1rem;
-}
-
-/* The source chips sit under the strip, centered with it, in the primary
-   accent, laid out like a .tag-row. The linked ones lift on hover like zite's
-   chips; hover only on devices that have one, since a WebView hover can stick
-   after a tap. */
-.stats-source {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-}
-
-/* The live or as-of chip stretches to the buttons' height beside it, with
-   its label centered in that height. */
-.stats-source .tag {
-    display: inline-flex;
-    align-items: center;
-}
-
-/* On a phone the hero panel's inner width is about 295px, and two chips at
-   the desktop size come to about 320px, so every chip took its own row.
-   Tighter chips and gap put two on the first row. */
-@media (max-width: 30rem) {
-    .stats-source {
-        gap: 0.35rem;
-    }
-    .stats-source .tag,
-    .stats-source .panel-action {
-        padding: 0.2rem 0.5rem;
-        font-size: 0.72rem;
-        letter-spacing: 0;
-    }
 }
 
 /* === Project Detail === */
@@ -1607,7 +1377,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     max-width: 46rem;
     font-size: 0.875rem;
 }
-.flow h1 { font-size: 1.3125rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
+.flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: 2.5rem 0 .5rem; }
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .flow p { margin: 0 0 .75rem; }
@@ -1626,6 +1396,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     corner-shape: squircle;
     color: var(--accent-primary);
 }
+.project-row h2,
+.project-row h3 { margin: 0; }
 .project-row p { margin: .15rem 0 0; color: var(--text-muted); }
 
 /* A filled neutral button that leaves the page, label then arrow. */
@@ -1722,13 +1494,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 /* === Responsive === */
-
-/* 60rem matches zite's nav breakpoint; also wide enough to catch
-   landscape phones (≤932px CSS width even on the largest models) */
-@media (max-width: 60rem) {
-    /* Hamburger, collapsing panel, in-panel sizing, and the banner-stack
-       slide-out-of-the-open-menu behavior all come from orangui. */
-}
 
 /* === Heron: the fleet chart (the flow diagram uses the shared .diagram styles) === */
 
@@ -1917,7 +1682,15 @@ rect.fleet-bar {
 /* === Home: the contribution heatmap === */
 
 .heatmap {
-    margin-top: 1.25rem;
+    margin: 1.25rem 0;
+}
+
+/* A quiet figure at the column's left, small enough to fit a phone. */
+.heatmap .chart-plot {
+    width: 100%;
+    min-width: 0;
+    max-width: 34rem;
+    margin: 0;
 }
 
 /* Holds a chart and its hover chip, and nothing else, so the chip's
@@ -1930,53 +1703,6 @@ rect.fleet-bar {
        sideways instead of the chart shrinking. */
     min-width: 36rem;
     margin-inline: auto;
-}
-
-/* The heatmap's row: the axis strip and the plot, a tenth narrower than the
-   panel as one figure, never narrower than 44rem. The strip is
-   `--axis-share` of the row (set inline), the plot the rest, so both draw
-   at one scale and the labels line up with the rows they name. */
-.heatmap .chart-row {
-    display: flex;
-    width: 90%;
-    min-width: 44rem;
-    margin-inline: auto;
-}
-
-.heatmap .chart-row > .chart-plot {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    margin: 0;
-}
-
-/* The strip stays at the left while the plot scrolls under it, on the
-   panel's own color so the plot is hidden behind it. */
-.chart-axis {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    flex: none;
-    display: block;
-    width: calc(100% * var(--axis-share));
-    height: auto;
-    background-color: var(--bg-primary);
-    font-family: inherit;
-}
-
-/* The scroller's left fade starts where the strip ends, so the plot fades
-   in beside the labels instead of the labels fading. */
-.axis-scroll.scroll-fade-x {
-    --axis-width: calc(max(90%, 44rem) * var(--axis-share));
-    -webkit-mask-image: linear-gradient(to right, #000 var(--axis-width), transparent var(--axis-width), #000 calc(var(--axis-width) + var(--fade-left)), #000 calc(100% - var(--fade-right)), transparent);
-    mask-image: linear-gradient(to right, #000 var(--axis-width), transparent var(--axis-width), #000 calc(var(--axis-width) + var(--fade-left)), #000 calc(100% - var(--fade-right)), transparent);
-}
-
-/* Room inside the scroll box for a halo that hangs past the last column or
-   bottom row, which the box would otherwise clip. */
-.heatmap .chart-scroll {
-    padding-right: 3px;
-    padding-bottom: 3px;
 }
 
 .fleet-chart {
@@ -2018,14 +1744,7 @@ rect.fleet-bar {
     margin-inline: auto;
 }
 
-.heatmap-month {
-    cursor: default;
-}
-
 @media (hover: hover) {
-    .heatmap-month:hover {
-        fill: var(--text-primary);
-    }
 
     .heat-cell:hover {
         stroke: var(--text-primary);
@@ -2060,7 +1779,6 @@ rect.fleet-bar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .heat-grid .commits-area,
     .heat-grid .commits-dot {
         animation: none;
     }

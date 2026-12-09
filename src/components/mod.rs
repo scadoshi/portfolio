@@ -16,5 +16,5 @@ pub(crate) mod navbar;
 pub(crate) mod orangui_phone;
 pub(crate) mod orangui_showcase;
 pub(crate) mod page_meta;
-pub(crate) mod project_card;
+pub(crate) mod project_row;
 pub(crate) mod zwipe_architecture;

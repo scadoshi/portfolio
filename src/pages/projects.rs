@@ -1,11 +1,9 @@
 use dioxus::prelude::*;
 
-use crate::Route;
 use crate::components::page_meta::PageMeta;
+use crate::components::project_row::{Level, ProjectRow};
 use crate::data::Section;
 
-/// Every project, grouped under plain section headings: the name on its own
-/// line, then what it is.
 #[component]
 pub fn Projects() -> Element {
     rsx! {
@@ -20,12 +18,12 @@ pub fn Projects() -> Element {
                 section { key: "{section.name()}",
                     h2 { "{section.name()}" }
                     for project in section.projects() {
-                        Link {
+                        ProjectRow {
                             key: "{project.slug}",
-                            to: Route::ProjectDetail { slug: project.slug.to_string() },
-                            class: "project-row",
-                            h3 { "{project.name}" }
-                            p { "{project.summary}" }
+                            slug: project.slug,
+                            name: project.name,
+                            summary: project.summary,
+                            level: Level::H3,
                         }
                     }
                 }

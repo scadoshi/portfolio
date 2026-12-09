@@ -82,14 +82,6 @@ fn value(body: &str, property: &str) -> Option<String> {
     })
 }
 
-/// The declarations of the first rule whose selector is exactly `selector`.
-fn rule(selector: &str) -> String {
-    rules(CSS)
-        .into_iter()
-        .find(|(head, _)| head == selector)
-        .map_or_else(|| panic!("a rule for {selector}"), |(_, body)| body)
-}
-
 #[test]
 fn no_rule_sets_a_radius_of_its_own() {
     let own: Vec<String> = rules(CSS)
@@ -105,22 +97,4 @@ fn no_rule_sets_a_radius_of_its_own() {
         "radii outside the rule:\n{}",
         own.join("\n")
     );
-}
-
-#[test]
-fn a_project_card_s_impact_line_is_plain_text_with_no_box() {
-    let impact = rule(".card-impact");
-    for property in [
-        "background",
-        "border",
-        "border-left",
-        "border-radius",
-        "padding",
-    ] {
-        assert_eq!(
-            value(&impact, property),
-            None,
-            ".card-impact sets {property}, which boxes the line"
-        );
-    }
 }

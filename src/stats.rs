@@ -153,34 +153,6 @@ pub(crate) enum Source {
     AsOf(String),
 }
 
-impl Source {
-    /// The tag naming it wherever a number shows: `Live`, or "as of" the
-    /// build's day, as `as of Oct 27`.
-    #[must_use]
-    pub(crate) fn label(&self) -> String {
-        match self {
-            Self::Live => "Live".to_string(),
-            Self::AsOf(day) => format!("as of {}", short_day(day).unwrap_or_else(|| day.clone())),
-        }
-    }
-}
-
-/// The months' short names, January first.
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/// A `YYYY-MM-DD` day as its month's short name and the day of the month,
-/// as `Oct 27`; `None` when `iso` is not such a day.
-fn short_day(iso: &str) -> Option<String> {
-    let mut parts = iso.splitn(3, '-');
-    let (_, month, day) = (parts.next()?, parts.next()?, parts.next()?);
-    let month: usize = month.parse().ok()?;
-    let day: u8 = day.parse().ok()?;
-    let name = MONTHS.get(month.checked_sub(1)?)?;
-    (1..=31).contains(&day).then(|| format!("{name} {day}"))
-}
-
 /// The live snapshot when there is one, else the baked one.
 pub(crate) fn current(live: Option<&Snapshot>) -> Option<(&Snapshot, Source)> {
     if let Some(snapshot) = live {
@@ -195,11 +167,6 @@ pub(crate) fn current(live: Option<&Snapshot>) -> Option<(&Snapshot, Source)> {
 pub(crate) fn chips_for(live: Option<&Snapshot>, repo_url: &str) -> Option<Vec<String>> {
     let (snapshot, _) = current(live)?;
     snapshot.repo(repo_url).map(RepoStats::chips)
-}
-
-/// The totals and where they came from.
-pub(crate) fn totals(live: Option<&Snapshot>) -> Option<(Totals, Source)> {
-    current(live).map(|(snapshot, source)| (snapshot.totals.clone(), source))
 }
 
 /// Commits per week across every repository, oldest first, and where they came
@@ -279,25 +246,6 @@ impl RepoStats {
 #[cfg(test)]
 mod tests {
 
-    #[test]
-    fn a_source_reads_the_same_wherever_it_shows() {
-        assert_eq!(Source::Live.label(), "Live");
-        assert_eq!(
-            Source::AsOf("2026-10-27".to_string()).label(),
-            "as of Oct 27"
-        );
-    }
-
-    #[test]
-    fn a_day_reads_as_its_month_and_day_and_anything_else_as_itself() {
-        assert_eq!(short_day("2026-01-05").as_deref(), Some("Jan 5"));
-        assert_eq!(short_day("2026-11-07").as_deref(), Some("Nov 7"));
-        assert_eq!(short_day("2026-13-01"), None);
-        assert_eq!(short_day("2026-00-10"), None);
-        assert_eq!(short_day("soon"), None);
-        assert_eq!(Source::AsOf("soon".to_string()).label(), "as of soon");
-    }
-
     use super::*;
     use crate::data;
 
@@ -355,8 +303,8 @@ mod tests {
 
     #[test]
     fn without_a_live_answer_the_baked_numbers_and_their_day_are_used() {
-        let (totals, source) = totals(None).expect("baked totals");
-        assert_eq!(totals, baked().totals);
+        let (snapshot, source) = current(None).expect("the baked snapshot");
+        assert_eq!(snapshot.totals, baked().totals);
         assert_eq!(source, Source::AsOf(baked().day().to_string()));
         assert_eq!(baked().day().len(), 10, "{:?}", baked().generated_at);
         assert_eq!(
@@ -391,8 +339,8 @@ mod tests {
             }],
             calendar: None,
         };
-        let (totals, source) = totals(Some(&live)).expect("live totals");
-        assert_eq!(totals.commits, 4242);
+        let (snapshot, source) = current(Some(&live)).expect("the live snapshot");
+        assert_eq!(snapshot.totals.commits, 4242);
         assert_eq!(source, Source::Live);
         assert_eq!(
             chips_for(Some(&live), "https://github.com/scadoshi/steller"),
@@ -505,7 +453,6 @@ mod tests {
             let fields = [
                 ("headline", project.headline),
                 ("summary", project.summary),
-                ("impact_metric", project.impact_metric),
                 ("objective", project.objective),
                 ("progress", project.progress),
                 ("impact", project.impact),
@@ -515,7 +462,7 @@ mod tests {
                     typed.push(format!("{}.{field}", project.slug));
                 }
             }
-            for bullet in project.card_bullets.iter().chain(project.approach) {
+            for bullet in project.approach {
                 if is_count(bullet) {
                     typed.push(format!("{}: {bullet}", project.slug));
                 }

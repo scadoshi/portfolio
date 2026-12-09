@@ -16,17 +16,17 @@ fn rule<'a>(selector: &str) -> Option<&'a str> {
 fn every_page_shares_one_1400px_column() {
     let root = rule(":root").expect("the root rule");
     assert!(root.contains("--page-max: 87.5rem"), "{root}");
-    for page in [".home-band", ".project-detail", ".index-page"] {
+    for page in [".project-detail", ".index-page"] {
         let body = rule(page).expect("the page's rule");
         assert!(
             body.contains("max-width: var(--page-max)"),
             "{page}: {body}"
         );
     }
-    let hero = rule(".hero-panel").expect("the hero rule");
+    let flow = rule(".index-page.flow").expect("the reading column's rule");
     assert!(
-        hero.contains("max-width: calc(var(--page-max) - 3rem)"),
-        "the hero's edges align with the band's content: {hero}"
+        flow.contains("max-width: 46rem"),
+        "the plain pages sit in one reading column: {flow}"
     );
 }
 

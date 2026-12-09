@@ -6,8 +6,6 @@ pub(crate) struct Project {
     pub category: &'static str,
     pub repo_url: &'static str,
     pub summary: &'static str,
-    pub card_bullets: &'static [&'static str],
-    pub impact_metric: &'static str,
     pub objective: &'static str,
     pub tags: &'static [&'static str],
     pub media: &'static [MediaItem],
@@ -88,13 +86,6 @@ const CAIRN: Project = Project {
     category: "Mobile App",
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
-    card_bullets: &[
-        "Rust + Dioxus 0.7, single crate, hexagonal: the domain has no UI, no SQLite, no clock",
-        "Local SQLite with a seven-step migration ladder; no server and nothing to sign into",
-        "Goals per day, week or year, with pace and a tag counting down the day's share",
-        "Events are the source of truth; daily totals are derived and rebuilt",
-    ],
-    impact_metric: "98,300 reps from nine months of imported history",
     objective: "Count the things I actually do, forever, without an account or a subscription. A lifetime total is only interesting next to the rates around it: this year, per day, where I stand against a goal, what today still owes. Everything lives on the phone.",
     tags: &["dioxus", "hexagonal"],
     media: &[
@@ -232,18 +223,6 @@ impl Section {
     }
 }
 
-/// The home page's cards for the left column, under About, picked by hand
-/// from any section, in this order.
-pub(crate) fn featured_left() -> &'static [Project] {
-    &[ZWIPE, CHICKADEE]
-}
-
-/// The home page's cards for the right column, above How I Use AI. Steller and
-/// heron sit together; they are one story.
-pub(crate) fn featured_right() -> &'static [Project] {
-    &[STELLER, HERON]
-}
-
 /// Every project on the site, section by section.
 pub(crate) fn all_projects() -> impl Iterator<Item = &'static Project> {
     Section::ALL.into_iter().flat_map(Section::projects)
@@ -310,12 +289,6 @@ const ZWIPE: Project = Project {
     category: "Full-Stack Application",
     repo_url: "https://github.com/scadoshi/zwipe",
     summary: "Magic: The Gathering deck builder, live on the App Store and Google Play. One Rust codebase, server to app.",
-    card_bullets: &[
-        "iOS and Android apps from one Rust codebase",
-        "Its own server and database, with fast search across 120,000+ card printings",
-        "The build rejects any code that could crash on bad data",
-    ],
-    impact_metric: "1,200+ users on the App Store, Google Play, and zwipe.net",
     objective: "Build a full-stack MTG deck builder with swipe-based navigation as a single-language Rust project. Eight workspace crates: zwipe-core (shared domain), zerver (Axum API, plus a zervice background-sync binary), zwiper (Dioxus mobile app), zwiper-web (the web app at app.zwipe.net), zwipe-client (the typed API client every client calls), zwipe-ui (the screen logic, Dioxus-free so web, desktop and terminal clients draw the same screens), components (the Magic UI, over [Orangui](https://github.com/scadoshi/orangui), the UI kit in its own repo), zite (the public site: guides, changelog, shared deck pages). Full commander support: partners, backgrounds, oathbreaker. See the [architecture](https://zwipe.net/about/) and [demo](https://zwipe.net). Live on the App Store and Google Play.",
     tags: &["ios", "android", "hexagonal"],
     media: &[
@@ -455,12 +428,6 @@ const ORANGUI: Project = Project {
     category: "UI Kit",
     repo_url: "https://github.com/scadoshi/orangui",
     summary: "The UI kit my apps and this site share.",
-    card_bullets: &[
-        "One Dioxus crate that knows none of the apps using it",
-        "50 themes, dark and light, each color tested for contrast",
-        "A test keeps the success, warning and error colors for outcomes",
-    ],
-    impact_metric: "Swapped under this site, no visible change",
     objective: "This site and Cairn already used Zwipe's components, but they lived in Zwipe's repo, so a style fix here meant a Zwipe deploy and a re-pin. One corner radius took five. Give the kit its own repo.",
     tags: &["dioxus", "css", "themes"],
     media: &[],
@@ -484,12 +451,6 @@ const HALO_ACTION_IMPORTER: Project = Project {
     category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_action_importer",
     summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
-    card_bullets: &[
-        "Runs unattended for hours against an unreliable API, handling various failures",
-        "Per-failure handling: one token refresh on a 401, bounded report retries, posts never sent twice",
-        "Two-tier cache survives restarts and concurrent writes via fs2 file locks",
-    ],
-    impact_metric: "Weeks of manual work, automated",
     objective: "Bulk-import millions of records into Halo Software from CSV and Excel against a production API. Must survive every real failure mode: network errors, token expiry, missing tickets, partial batch failures, inconsistent data formats across client exports.",
     tags: &["cli", "csv", "excel"],
     media: &[
@@ -605,12 +566,6 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
     summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
-    card_bullets: &[
-        "Type-safe domain modeling: invalid data rejected before any API call",
-        "OAuth 2.0 with cached tokens; 30-second expiry buffer prevents edge-case 401s",
-        "Cross-platform binaries via GitHub Actions matrix (Windows, macOS Intel + ARM, Linux)",
-    ],
-    impact_metric: "Hours to minutes, used in real client implementations",
     objective: "Read custom field definitions from CSV and create them across Halo Software products via the API. Must support all 8 field types, handle auth, respect rate limits, ship as cross-platform binaries.",
     tags: &["oauth2", "csv"],
     media: &[
@@ -704,13 +659,6 @@ const MARVIN: Project = Project {
     category: "AI Tooling",
     repo_url: "https://github.com/scadoshi/marvin",
     summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
-    card_bullets: &[
-        "Streaming responses; 4 Tavily web tools with Arc-shared client; math tools",
-        "Chat persistence with session IDs; token tracking; context compaction",
-        "Dynamic model discovery from Anthropic's API",
-        "Found deprecated model constants in Rig and sent a PR across 17 files",
-    ],
-    impact_metric: "Found and reported an upstream bug, with a proposed fix",
     objective: "Learn the [Rig](https://github.com/0xPlaygrounds/rig) AI framework by building a real CLI chatbot on [Anthropic's Claude](https://www.anthropic.com/claude). Each feature should teach something new about Rig or Rust, prioritizing learning over shipping.",
     tags: &["rig", "claude"],
     media: &[
@@ -855,13 +803,6 @@ const CHICKADEE: Project = Project {
     category: "Database Internals",
     repo_url: "https://github.com/scadoshi/chickadee",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
-    card_bullets: &[
-        "A network server: each client gets its own thread, and one lock guards the store",
-        "Every write is logged and synced to disk before it lands, so a crash loses nothing",
-        "Sorted files on disk with bloom filters, so looking up a missing key rarely touches the disk",
-        "Merges old files to reclaim space, and survives a corrupted byte by skipping just that entry",
-    ],
-    impact_metric: "6 phases, from paper to a server clients connect to",
     objective: "Build a key-value database incrementally from the Bitcask paper (https://riak.com/assets/bitcask-intro.pdf) toward the LSM-tree architecture that powers LevelDB, RocksDB, and Cassandra. Each phase adds a real layer: durability, sorted storage, probabilistic search, compaction, crash recovery, networking, concurrency.",
     tags: &["bitcask", "crc32"],
     media: &[
@@ -1015,13 +956,6 @@ const HERON: Project = Project {
     category: "Live Service",
     repo_url: "https://github.com/scadoshi/heron",
     summary: "The service behind this site's numbers, running on Steller. It found a bug in Steller on its first day.",
-    card_bullets: &[
-        "Rust web service (Axum) whose core logic runs without HTTP, GitHub or the clock, so it tests in isolation",
-        "Counts lines, tests and lints in each repository after every push",
-        "Caches in Steller, and falls back to memory when Steller is down",
-        "Talks to Steller through a Redis protocol client written by hand",
-    ],
-    impact_metric: "Found a bug in Steller on its first day live",
     objective: "Give Steller a real job. Thirteen small JSON values would fit in a HashMap, and Heron runs on one if asked. It runs on Steller because Steller's best bugs were found by running it, never by its tests.",
     tags: &["axum", "resp", "systemd"],
     media: &[],
@@ -1119,13 +1053,6 @@ const STELLER: Project = Project {
     category: "Network Protocols & Systems",
     repo_url: "https://github.com/scadoshi/steller",
     summary: "A key-value store in Rust that speaks Redis's protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
-    card_bullets: &[
-        "Speaks Redis's wire protocol through a parser written by hand: no protocol library, no async runtime",
-        "Survives restarts by replaying a log of the exact commands clients sent",
-        "Publish/subscribe messaging, delivered on each client's own thread",
-        "Faster than Redis 8 under 32 clients, slower past it, both measured",
-    ],
-    impact_metric: "Benchmarked against Redis 8",
     objective: "Build a Redis-compatible KV server by hand, layer by layer, so the muscle survives the project. TCP, RESP framing, command dispatch, in-memory KV with TTL, durable persistence (snapshot + AOF) behind a hexagonal port, graceful shutdown, pub/sub fan-out. All written without reaching for a protocol crate.",
     tags: &["no-async", "aof", "pub-sub"],
     media: &[
@@ -1272,13 +1199,6 @@ const UPSEE: Project = Project {
     category: "ML Inference",
     repo_url: "https://github.com/scadoshi/upsee",
     summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
-    card_bullets: &[
-        "tract ONNX runtime for inference; no cloud dependency",
-        "Counter, milestones and crop bounds are pure functions with tests",
-        "Skips low-confidence frames and leaves a dead zone between up and down, so jitter doesn't add false reps",
-        "Webcam frame to rep count, no Python",
-    ],
-    impact_metric: "On-device ML, no cloud",
     objective: "Build an end-to-end ML inference pipeline in Rust that counts pullups in real time from a webcam, using the MoveNet pose estimation model (https://huggingface.co/qualcomm/Movenet). No cloud inference: everything runs on-device via the tract ONNX runtime (https://github.com/sonos/tract).",
     tags: &["on-device", "nokhwa"],
     media: &[MediaItem {
@@ -1371,13 +1291,6 @@ const GOTCHA: Project = Project {
     category: "Systems Programming",
     repo_url: "https://github.com/scadoshi/gotcha",
     summary: "Locks the keyboard and mouse and photographs whoever touches them.",
-    card_bullets: &[
-        "Linux: raw evdev with nix::poll for selective device grabbing",
-        "macOS: a Core Graphics event tap that drops every keyboard and mouse event",
-        "The secret matcher and the shutter are pure and tested; the platforms feed them",
-        "One binary, two platforms",
-    ],
-    impact_metric: "2 platforms, one binary",
     objective: "A desk lock that takes over the keyboard and mouse, photographs anyone who touches them, and unlocks only with a secret key sequence. Same goal on macOS and Linux, through two very different ways of reading input.",
     tags: &["evdev", "core-graphics"],
     media: &[MediaItem {
@@ -1469,13 +1382,6 @@ const RUSTMAS: Project = Project {
     category: "Developer Tooling",
     repo_url: "https://github.com/scadoshi/rustmas",
     summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
-    card_bullets: &[
-        "The core logic has no network, file or command-line code in it, so it tests on its own",
-        "Two HTTP clients, since only one of them needs your session cookie",
-        "An invalid year or day can't be constructed, so it can't reach the website",
-        "Checks each answer against an independent solver before submitting, since a wrong answer costs a cooldown",
-    ],
-    impact_metric: "Never submits an answer the solver rejected",
     objective: "Build the tooling around Advent of Code rather than just the puzzles: fetch an input, run a day, and know whether the answer is right before spending a submission. Wrong answers to adventofcode.com cost an escalating cooldown, so the tool checks every answer against an independent solver (https://github.com/fornwall/advent-of-code) first and only sends what that solver agrees with.",
     tags: &["cli", "http"],
     media: &[
@@ -1582,13 +1488,6 @@ const SHARPMAS: Project = Project {
     category: "Cross-Language Port",
     repo_url: "https://github.com/scadoshi/sharpmas",
     summary: "The same tooling rebuilt in C#.",
-    card_bullets: &[
-        "Static abstract interface members where Rust has associated functions",
-        "Closed record hierarchies stand in for Rust enums",
-        "AnswerResult carries a failure, since C# has no Result",
-        "Same design as Rustmas, in C#",
-    ],
-    impact_metric: "One design across two languages",
     objective: "Learn C# by rebuilding a finished Rust tool rather than by reading about it. Rustmas (https://github.com/scadoshi/rustmas) already settled what the tool should do and recorded why, so nothing here is a design question. Every open question is a language question: what is the C# idiom for this, and where is there honestly no analogue.",
     tags: &["dotnet", "cli"],
     media: &[
@@ -1834,17 +1733,6 @@ mod tests {
         slugs.dedup();
         assert_eq!(slugs.len(), total, "a project is on two sections");
         assert!(Section::ALL.iter().all(|s| !s.projects().is_empty()));
-    }
-
-    #[test]
-    fn every_featured_project_is_on_a_section() {
-        for project in featured_left().iter().chain(featured_right()) {
-            assert!(
-                all_projects().any(|p| p.slug == project.slug),
-                "{} is featured but on no section",
-                project.slug
-            );
-        }
     }
 
     #[test]

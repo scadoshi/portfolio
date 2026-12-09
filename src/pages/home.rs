@@ -1,9 +1,9 @@
 use dioxus::prelude::*;
-use orangui::{Decode, Panel, Replay, StatsStrip};
+use orangui::{Decode, Replay};
 
 use crate::components::heatmap::Heatmap;
 use crate::components::page_meta::PageMeta;
-use crate::components::project_card;
+use crate::components::project_row::{Level, ProjectRow};
 use crate::{Route, data, stats};
 
 pub(crate) const LOGO_ASCII: &str = include_str!("../../assets/scotty.txt");
@@ -25,10 +25,13 @@ const JSON_LD: &str = r#"{
   "knowsAbout": ["Rust", "Full-stack development", "Mobile apps", "Servers", "Key-value stores"]
 }"#;
 
+/// The three projects that carry the page, by slug.
+const SHOWN: [&str; 3] = ["zwipe", "steller", "heron"];
+
 #[component]
 pub fn Home() -> Element {
     let live = use_context::<stats::Live>();
-    let totals = stats::totals(live.read().as_ref());
+    let has_year = stats::calendar(live.read().as_ref()).is_some();
     let replay = use_context::<Replay>().0();
     rsx! {
         // Title lands at 60 chars with PageMeta's " | Scotty Fermo" suffix;
@@ -39,113 +42,34 @@ pub fn Home() -> Element {
             path: "/",
         }
         document::Script { r#type: "application/ld+json", "{JSON_LD}" }
-        section { class: "hero content-enter",
-            // Keyed on the replay count so the spacing animation runs again
-            // with the decode.
-            // Sizing wrapper only; the card itself is the shared Panel.
-            div { class: "hero-panel",
-                Panel {
-                    // The name, then the numbers it stands for, then the
-                    // sentence under both.
-                    div { class: "hero-head",
-                        for run in [replay] {
-                            // The name for crawlers and screen readers, which would
-                            // otherwise read the block glyphs.
-                            h1 { key: "logo{run}", class: "logo",
-                                span { class: "sr-only", "Scotty Fermo" }
-                                span { "aria-hidden": "true", Decode { text: LOGO_ASCII } }
-                            }
-                        }
-                        if let Some((totals, source)) = totals.as_ref() {
-                            StatsStrip {
-                                figures: vec![
-                                    (Some(totals.commits), "Commits"),
-                                    (Some(u64::from(totals.repos)), "Repos"),
-                                    (Some(totals.stars), "Stars"),
-                                ],
-                                // Where the numbers come from, under the strip: buttons to
-                                // the two projects, then the live or as-of chip.
-                                source: rsx! {
-                                    Link {
-                                        class: "panel-action",
-                                        to: Route::ProjectDetail { slug: "heron".to_string() },
-                                        "Showcased repos, counted by Heron"
-                                    }
-                                    Link {
-                                        class: "panel-action",
-                                        to: Route::ProjectDetail { slug: "steller".to_string() },
-                                        "Cached in Steller"
-                                    }
-                                    // Keyed on its text, so the live chip arrives with the
-                                    // ease rather than the as-of chip changing its words.
-                                    {
-                                        let label = source.label();
-                                        rsx! { span { key: "{label}", class: "tag tag-p1 chip-in", "{label}" } }
-                                    }
-                                },
-                            }
-                        }
-                    }
-                    p { class: "hero-tagline",
-                        "Software engineer at Halo Software, writing production C#. On my own time, "
-                        span { class: "hl-p5", "Rust" }
-                        " that runs: an "
-                        span { class: "hl-p3", "app" }
-                        " on both stores, a live "
-                        span { class: "hl-p2", "server" }
-                        ", and two "
-                        span { class: "hl-tertiary", "key-value stores" }
-                        " built to learn how the real ones work."
-                    }
-                    // The year of contributions, from the same answer.
-                    if totals.is_some() {
-                        hr { class: "panel-rule" }
-                        Heatmap {}
-                    }
+        div { class: "index-page flow home content-enter",
+            // Keyed on the replay count so the decode runs again on a click.
+            for run in [replay] {
+                // The name for crawlers and screen readers, which would
+                // otherwise read the block glyphs.
+                h1 { key: "logo{run}", class: "logo",
+                    span { class: "sr-only", "Scotty Fermo" }
+                    span { "aria-hidden": "true", Decode { text: LOGO_ASCII } }
                 }
             }
-        }
-        // One lateral band below the hero, zite-style: About and two featured
-        // cards on the left, two more and How I Use AI on the right, so
-        // nothing renders as bare text on the grid and the page stays compact.
-        section { class: "home-band",
-            div { class: "band-col band-aside",
-                h2 { class: "sr-only", "About" }
-                Panel {
-                    eyebrow: "About",
-                    title: "Software Engineer | Systems | Rust",
-                    p { class: "about-text",
-                        "The day job is a large, mature enterprise codebase. "
-                        "Before moving into the core product, I spent four years designing request-management systems for clients from cities and counties to universities, financial firms and big tech, and wrote the CLI tools that turned multi-week data migrations into one-command jobs. "
-                        "What I enjoy most is what's on this page: storage, wire protocols, the parts of a system that have to be right."
-                    }
-                }
-                // The left column's featured cards, under About;
-                // display: contents, so each card is a panel of the column
-                // (main.css).
-                div { class: "band-featured",
-                    for project in data::featured_left() {
-                        {project_card::project_card(project)}
-                    }
+            p { "Software engineer at Halo Software. C# at work, Rust on my own time." }
+            if has_year {
+                Heatmap {}
+            }
+            for project in SHOWN.iter().filter_map(|slug| data::find_project(slug)) {
+                ProjectRow {
+                    key: "{project.slug}",
+                    slug: project.slug,
+                    name: project.name,
+                    summary: project.summary,
+                    level: Level::H2,
                 }
             }
-            div { class: "band-col band-main",
-                h2 { class: "sr-only", "Featured Projects" }
-                for project in data::featured_right() {
-                    {project_card::project_card(project)}
-                }
-                Panel {
-                    title: "How I Use AI",
-                    p { class: "card-summary",
-                        "Slow on purpose while learning. The pace picks up as I learn and build agent harnesses that produce strong code. The net gain is the freedom to choose what I study deeply, while still shipping good work."
-                    }
-                    ul { class: "card-bullets",
-                        li { "Handwrite learning projects. The reps are the point" }
-                        li { "Otherwise, I design the structure and agents write the code inside it" }
-                        li { "That's more than I could review line by line, so strict tests and lints decide what ships, the same way every time" }
-                        li { "All of it is open source. Read it; criticism is welcome" }
-                    }
-                }
+            p {
+                Link { to: Route::Projects {}, "All projects" }
+            }
+            p {
+                "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. On my own time I build storage and protocol code in Rust."
             }
         }
     }

@@ -1,6 +1,4 @@
 use dioxus::prelude::*;
-use orangui::{HeatScrollParts, use_open_on_newest};
-
 /// What a chart's hover chip says and where it sits, as percentages of the
 /// chart's width and height so it follows the chart at any size.
 #[derive(Clone, PartialEq)]
@@ -12,22 +10,6 @@ pub(crate) struct Tip {
 
 pub(crate) fn show(mut tip: Signal<Option<Tip>>, text: String, left: f64, top: f64) {
     tip.set(Some(Tip { text, left, top }));
-}
-
-/// The pinned-axis charts' parts the open-on-newest script reads.
-const SCROLL_PARTS: HeatScrollParts = HeatScrollParts {
-    scroll: ".axis-scroll",
-    row: ".chart-row",
-    axis: ".chart-axis",
-    month: ".heatmap-month",
-};
-
-/// Opens every `.axis-scroll` chart wider than its box on its newest columns, a beat after
-/// mount so the boxes have been laid out. A month label the pinned axis cuts through is moved
-/// on under the axis, with that much room added at the far end, so the newest week stays in
-/// view and no label shows by half at the edge.
-pub(crate) fn use_scroll_to_latest() {
-    use_open_on_newest(SCROLL_PARTS);
 }
 
 /// `Jan` for `01`, the month of a `YYYY-MM-DD` date.
