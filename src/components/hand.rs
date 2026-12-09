@@ -58,6 +58,17 @@ struct Aim {
     shine: (f64, f64),
 }
 
+/// How far a card must travel sideways, in px, before it counts as pulled and
+/// pops out of the hand. Until then a touch might still be a scroll.
+const ARM: f64 = 8.0;
+
+impl Pull {
+    /// Whether the card has travelled far enough sideways to show as held.
+    fn armed(self) -> bool {
+        self.by.0.abs() >= ARM
+    }
+}
+
 /// The pull a press starts: only the primary button or a touch takes hold,
 /// and only when nothing is held already, so a second finger or a right click
 /// leaves the pull alone.
@@ -76,17 +87,30 @@ fn begin(
     })
 }
 
-/// The pull after the pointer moved to `at`. A different pointer changes
-/// nothing.
-fn follow(held: Pull, pointer: i32, at: (f64, f64)) -> Pull {
-    if held.pointer == pointer {
-        Pull {
-            by: (at.0 - held.from.0, at.1 - held.from.1),
-            ..held
-        }
-    } else {
-        held
+/// The pull after `pointer` moved to `at`, with or without a button down. A
+/// different pointer changes nothing, and a move with nothing pressed means the
+/// release was lost (an alt-tab, a context menu), so the pull ends.
+fn follow(held: Option<Pull>, pointer: i32, at: (f64, f64), pressed: bool) -> Option<Pull> {
+    let held = held?;
+    if held.pointer != pointer {
+        return Some(held);
     }
+    pressed.then_some(Pull {
+        by: (at.0 - held.from.0, at.1 - held.from.1),
+        ..held
+    })
+}
+
+/// Whether a pointer over a card lights it: a mouse or pen does, when nothing
+/// is being pulled. A touch has no hover, and while a card is held no other
+/// card lights.
+fn lights(held: Option<Pull>, touch: bool) -> bool {
+    !touch && held.is_none()
+}
+
+/// The pull a pointer's end or cancel leaves: only the holding pointer ends it.
+fn end(held: Option<Pull>, pointer: i32) -> Option<Pull> {
+    held.filter(|held| held.pointer != pointer)
 }
 
 /// Where a pointer at `(x, y)` inside a card of `size` points: the degrees it
@@ -170,11 +194,11 @@ pub(crate) fn Hand() -> Element {
                     let aimed = lit().filter(|aimed| aimed.card == i);
                     let (rx, ry) = aimed.map_or((0.0, 0.0), |aimed| aimed.tilt);
                     let (sx, sy) = aimed.map_or((50.0, 50.0), |aimed| aimed.shine);
-                    let (dx, dy) = held.map_or((0.0, 0.0), |held| held.by);
+                    let (dx, dy) = held.filter(|held| held.armed()).map_or((0.0, 0.0), |held| held.by);
                     let state = match (held, aimed) {
-                        (Some(_), _) => " held",
+                        (Some(held), _) if held.armed() => " held",
+                        (Some(_), _) | (None, None) => "",
                         (None, Some(_)) => " lit",
-                        (None, None) => "",
                     };
                     rsx! {
                         div {
@@ -182,8 +206,10 @@ pub(crate) fn Hand() -> Element {
                             class: "hand-slot{state}",
                             style: "--x: {card.shift}px; --r: {card.angle}deg; --rx: {rx}deg; --ry: {ry}deg; --dx: {dx}px; --dy: {dy}px; --sx: {sx}%; --sy: {sy}%;",
                             onpointerenter: move |event| {
-                                let at = event.element_coordinates();
-                                lit.set(Some(aim(i, (at.x, at.y), size_of(&event))));
+                                if lights(pull(), event.pointer_type() == "touch") {
+                                    let at = event.element_coordinates();
+                                    lit.set(Some(aim(i, (at.x, at.y), size_of(&event))));
+                                }
                             },
                             onpointerdown: move |event| {
                                 let client = event.client_coordinates();
@@ -194,16 +220,19 @@ pub(crate) fn Hand() -> Element {
                                 }
                             },
                             onpointermove: move |event| {
-                                let at = event.element_coordinates();
-                                lit.set(Some(aim(i, (at.x, at.y), size_of(&event))));
-                                if let Some(held) = pull() {
+                                if lights(pull(), event.pointer_type() == "touch") {
+                                    let at = event.element_coordinates();
+                                    lit.set(Some(aim(i, (at.x, at.y), size_of(&event))));
+                                }
+                                if pull().is_some() {
                                     let client = event.client_coordinates();
-                                    pull.set(Some(follow(held, event.pointer_id(), (client.x, client.y))));
+                                    let pressed = !event.held_buttons().is_empty();
+                                    pull.set(follow(pull(), event.pointer_id(), (client.x, client.y), pressed));
                                 }
                             },
                             onpointerup: move |event| {
                                 if pull().is_some_and(|held| held.pointer == event.pointer_id()) {
-                                    pull.set(None);
+                                    pull.set(end(pull(), event.pointer_id()));
                                     // Let go away from the card: no pointer is over it to leave.
                                     let at = event.element_coordinates();
                                     if !inside((at.x, at.y), size_of(&event)) {
@@ -211,8 +240,8 @@ pub(crate) fn Hand() -> Element {
                                     }
                                 }
                             },
-                            onpointercancel: move |_| pull.set(None),
-                            onlostpointercapture: move |_| pull.set(None),
+                            onpointercancel: move |event| pull.set(end(pull(), event.pointer_id())),
+                            onlostpointercapture: move |event| pull.set(end(pull(), event.pointer_id())),
                             onpointerleave: move |_| {
                                 if pull().is_none() {
                                     lit.set(None);
@@ -278,8 +307,42 @@ mod tests {
     fn a_second_pointer_neither_takes_nor_moves_a_held_card() {
         let held = begin(None, 1, 1, true, (10.0, 10.0));
         assert!(begin(held, 2, 0, true, (0.0, 0.0)).is_none());
-        let held = held.expect("the first pointer holds");
-        assert_eq!(follow(held, 2, (90.0, 90.0)), held);
-        assert_eq!(follow(held, 1, (30.0, 5.0)).by, (20.0, -5.0));
+        assert_eq!(follow(held, 2, (90.0, 90.0), true), held);
+        assert_eq!(
+            follow(held, 1, (30.0, 5.0), true).map(|pull| pull.by),
+            Some((20.0, -5.0))
+        );
+    }
+
+    #[test]
+    fn a_move_with_nothing_pressed_ends_the_pull() {
+        let held = begin(None, 1, 1, true, (10.0, 10.0));
+        assert_eq!(follow(held, 1, (30.0, 5.0), false), None);
+        assert_eq!(follow(None, 1, (30.0, 5.0), true), None);
+    }
+
+    #[test]
+    fn only_the_holding_pointer_ends_a_pull() {
+        let held = begin(None, 1, 1, true, (0.0, 0.0));
+        assert_eq!(end(held, 2), held);
+        assert_eq!(end(held, 1), None);
+    }
+
+    #[test]
+    fn nothing_lights_under_a_touch_or_while_a_card_is_held() {
+        let held = begin(None, 1, 1, true, (0.0, 0.0));
+        assert!(lights(None, false));
+        assert!(!lights(None, true));
+        assert!(!lights(held, false));
+    }
+
+    #[test]
+    fn a_card_is_held_only_once_it_has_moved_sideways() {
+        let mut held = begin(None, 1, 1, true, (0.0, 0.0)).expect("a press holds");
+        assert!(!held.armed());
+        held = follow(Some(held), 1, (2.0, 40.0), true).expect("still pressed");
+        assert!(!held.armed(), "a vertical swipe is a scroll");
+        held = follow(Some(held), 1, (ARM, 40.0), true).expect("still pressed");
+        assert!(held.armed());
     }
 }

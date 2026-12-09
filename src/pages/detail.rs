@@ -25,25 +25,56 @@ fn visual(project: &Project) -> Option<Element> {
     }
 }
 
-/// The links under the intro: the words first, then the logo squares.
+/// One link under the intro.
+#[derive(Debug, PartialEq, Eq)]
+enum Action {
+    /// The project's own site, as a button naming it.
+    Site(&'static str, &'static str),
+    /// A page of this site, as a button.
+    Page(&'static str, &'static str),
+    /// A logo square: its label, where it goes and its icon path.
+    Square(&'static str, &'static str, &'static str),
+}
+
+/// The links under the intro in the order they read: the words first, then
+/// the logo squares.
+fn actions(project: &Project) -> Vec<Action> {
+    let mut all = Vec::new();
+    if let Some(site) = &project.site {
+        all.push(Action::Site(site.label, site.url));
+    }
+    if let Some(path) = project.privacy_path {
+        all.push(Action::Page("Privacy policy", path));
+    }
+    if let Some(path) = project.changelog_path {
+        all.push(Action::Page("Changelog", path));
+    }
+    all.push(Action::Square("GitHub", project.repo_url, GITHUB));
+    if let Some(url) = project.store_url {
+        all.push(Action::Square("App Store", url, APP_STORE));
+    }
+    if let Some(url) = project.play_url {
+        all.push(Action::Square("Google Play", url, GOOGLE_PLAY));
+    }
+    all
+}
+
+/// The links under the intro.
 fn links(project: &Project) -> Element {
     rsx! {
         div { class: "link-row",
-            if let Some(site) = &project.site {
-                LinkButton { href: site.url, "{site.label}" }
-            }
-            if let Some(path) = project.privacy_path {
-                Link { to: path, class: "link-btn", "Privacy policy" }
-            }
-            if let Some(path) = project.changelog_path {
-                Link { to: path, class: "link-btn", "Changelog" }
-            }
-            NavCtaIcon { href: project.repo_url, label: "GitHub", path: GITHUB }
-            if let Some(url) = project.store_url {
-                NavCtaIcon { href: url, label: "App Store", path: APP_STORE }
-            }
-            if let Some(url) = project.play_url {
-                NavCtaIcon { href: url, label: "Google Play", path: GOOGLE_PLAY }
+            for action in actions(project) {
+                match action {
+                    Action::Site(label, url) => rsx! {
+                        LinkButton { key: "{label}", href: url, "{label}" }
+                    },
+                    Action::Page(label, path) => rsx! {
+                        Link { key: "{label}", to: path, class: "link-btn", "{label}" }
+                    },
+                    Action::Square(label, url, path) => rsx! {
+                        NavCtaIcon { key: "{label}", href: url, label, path }
+                    },
+                }
             }
         }
     }
@@ -82,18 +113,18 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                 ProjectGallery { items: project.media }
             }
             div { class: "excerpts",
-            for snippet in project.snippets {
-                section { key: "{project.slug}-{snippet.title}", class: "excerpt",
-                    h2 { "{snippet.title}" }
-                    p { "{snippet.description}" }
-                    CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
-                    if let Some(source) = &snippet.source {
-                        p { class: "flow-note",
-                            a { href: source.url, "{source.label}" ExternalArrow {} }
+                for snippet in project.snippets {
+                    section { key: "{project.slug}-{snippet.title}", class: "excerpt",
+                        h2 { "{snippet.title}" }
+                        p { "{snippet.description}" }
+                        CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
+                        if let Some(source) = &snippet.source {
+                            p { class: "flow-note",
+                                a { href: source.url, "{source.label}" ExternalArrow {} }
+                            }
                         }
                     }
                 }
-            }
             }
         }
     }
@@ -121,6 +152,42 @@ pub fn ProjectDetail(slug: String) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn labels(slug: &str) -> Vec<&'static str> {
+        let project = data::find_project(slug).expect("a project");
+        actions(project)
+            .into_iter()
+            .map(|action| match action {
+                Action::Site(label, _) | Action::Page(label, _) | Action::Square(label, _, _) => {
+                    label
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_words_come_before_the_logo_squares() {
+        assert_eq!(
+            labels("zwipe"),
+            ["zwipe.net", "GitHub", "App Store", "Google Play"]
+        );
+        assert_eq!(
+            labels("cairn"),
+            ["Privacy policy", "Changelog", "GitHub", "App Store"]
+        );
+        for project in data::all_projects() {
+            let all = labels(project.slug);
+            let first_square = all
+                .iter()
+                .position(|label| ["GitHub", "App Store", "Google Play"].contains(label));
+            let last_word = all
+                .iter()
+                .rposition(|label| !["GitHub", "App Store", "Google Play"].contains(label));
+            if let (Some(square), Some(word)) = (first_square, last_word) {
+                assert!(word < square, "{}: {all:?}", project.slug);
+            }
+        }
+    }
 
     #[test]
     fn every_visual_belongs_to_a_project_and_the_rest_have_none() {
