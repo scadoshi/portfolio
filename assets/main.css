@@ -366,6 +366,12 @@ a.panel-action:visited {
     gap: var(--panel-gap);
 }
 
+/* A flex column child sizes to its widest content unless told it may shrink, which would push the orangutan art past a phone's width. */
+.project-detail > .feed {
+    min-width: 0;
+    max-width: 100%;
+}
+
 /* Sections now live inside panels; the page/band gap does the spacing. */
 .project-section {
     margin-bottom: 0;
