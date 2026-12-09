@@ -10,6 +10,7 @@
 
 use dioxus::prelude::*;
 
+use crate::NavbarLayout;
 use crate::pages::changelog::CairnChangelog;
 use crate::pages::contribute::Contribute;
 use crate::pages::detail::ProjectDetail;
@@ -17,8 +18,7 @@ use crate::pages::home::Home;
 use crate::pages::moved::{OldSideQuest, OldSideQuests};
 use crate::pages::not_found::NotFound;
 use crate::pages::privacy::CairnPrivacy;
-use crate::pages::projects::{Projects, SectionPage};
-use crate::{NavbarLayout, data};
+use crate::pages::projects::Projects;
 
 /// Every page on the site, by address. The order matters: the router tries
 /// routes top to bottom, so a fixed path sits above the parameter that would
@@ -41,10 +41,6 @@ pub enum Route {
         CairnPrivacy {},
         #[route("/projects/cairn/changelog/")]
         CairnChangelog {},
-        // Before the project route: only the four section names parse, so
-        // every other slug falls through to ProjectDetail.
-        #[route("/projects/:section/")]
-        SectionPage { section: data::Section },
         #[route("/projects/:slug/")]
         ProjectDetail { slug: String },
         #[route("/contribute/")]

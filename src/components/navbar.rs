@@ -1,13 +1,11 @@
 use dioxus::document;
 use dioxus::prelude::*;
 use orangui::{
-    BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, NavDropdown, Replay, ThemeConfig, ThemeFollow,
-    ThemePicker,
+    BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, Replay, ThemeConfig, ThemeFollow, ThemePicker,
 };
 
 use crate::Route;
 use crate::components::cta::CTAS;
-use crate::data::Section;
 
 const LOGO_S: &str = include_str!("../../assets/s.txt");
 
@@ -26,7 +24,7 @@ pub(crate) struct ThemeWipe {
 const ESCAPE_JS: &str =
     "document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dioxus.send(true); });";
 
-/// The site's top bar: brand, section menus, the icon pills and the theme picker.
+/// The site's top bar: brand, the Projects link, the icon pills and the theme picker.
 #[component]
 pub fn Navbar() -> Element {
     let ThemeWipe {
@@ -35,46 +33,10 @@ pub fn Navbar() -> Element {
         ..
     } = use_context();
     let mut open = use_signal(|| false);
-    // One per section, in Section::ALL order.
-    let section_open = [
-        use_signal(|| false),
-        use_signal(|| false),
-        use_signal(|| false),
-        use_signal(|| false),
-    ];
-    // Handed to ThemePicker, so its menu takes part in the rule below.
+    // Handed to ThemePicker, so Escape can close its menu too.
     let theme_open = use_signal(|| false);
-    let mut menus = [
-        section_open[0],
-        section_open[1],
-        section_open[2],
-        section_open[3],
-        theme_open,
-    ];
-    // One menu at a time. A trigger sits above another menu's click-away
-    // backdrop and stops its own click, so opening a second menu never
-    // closed the first and they piled over each other. Watch them all
-    // instead: whichever opened last closes the rest.
-    let mut last_opened = use_signal(|| None::<usize>);
-    use_effect(move || {
-        let opened: Vec<usize> = menus
-            .iter()
-            .enumerate()
-            .filter(|(_, menu)| menu())
-            .map(|(i, _)| i)
-            .collect();
-        let previous = *last_opened.peek();
-        if let Some(&newest) = opened.iter().find(|&&i| Some(i) != previous) {
-            for (i, mut menu) in menus.into_iter().enumerate() {
-                if i != newest && *menu.peek() {
-                    menu.set(false);
-                }
-            }
-            last_opened.set(Some(newest));
-        } else if opened.is_empty() && previous.is_some() {
-            last_opened.set(None);
-        }
-    });
+    // The link to the page you are on is left out.
+    let on_projects = matches!(use_route::<Route>(), Route::Projects {});
     // Escape closes whichever menu is open, the phone menu included.
     use_effect(move || {
         spawn(async move {
@@ -83,10 +45,9 @@ pub fn Navbar() -> Element {
                 if *open.peek() {
                     open.set(false);
                 }
-                for mut menu in menus {
-                    if *menu.peek() {
-                        menu.set(false);
-                    }
+                let mut menu = theme_open;
+                if *menu.peek() {
+                    menu.set(false);
                 }
             }
         });
@@ -103,9 +64,6 @@ pub fn Navbar() -> Element {
                     class: "nav-brand",
                     onclick: move |_| {
                         open.set(false);
-                        for menu in &mut menus {
-                            menu.set(false);
-                        }
                         // On the home page this runs the entrance again.
                         replay += 1;
                         spawn(async {
@@ -121,35 +79,13 @@ pub fn Navbar() -> Element {
                 }
             },
             links: rsx! {
-                // Built from data so the dropdowns cannot drift from the
-                // cards, the sitemap and the routes SSG renders. A list kept
-                // by hand points at a dead slug after a rename.
-                for (section, mut menu) in Section::ALL.into_iter().zip(section_open) {
-                    li { key: "{section.slug()}",
-                        NavDropdown {
-                            open: menu,
-                            label: section.name(),
-                            for project in section.projects() {
-                                Link {
-                                    key: "{project.slug}",
-                                    to: Route::ProjectDetail { slug: project.slug.to_string() },
-                                    class: "nav-dropdown-item",
-                                    onclick: move |_| {
-                                        menu.set(false);
-                                        open.set(false);
-                                    },
-                                    "{project.name}"
-                                }
-                            }
-                            Link {
-                                to: Route::SectionPage { section },
-                                class: "nav-dropdown-item",
-                                onclick: move |_| {
-                                    menu.set(false);
-                                    open.set(false);
-                                },
-                                "All"
-                            }
+                if !on_projects {
+                    li {
+                        Link {
+                            to: Route::Projects {},
+                            class: "nav-link-plain",
+                            onclick: move |_| open.set(false),
+                            "Projects"
                         }
                     }
                 }

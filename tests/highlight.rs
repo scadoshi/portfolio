@@ -46,7 +46,8 @@ fn classes(html: &str) -> Vec<String> {
 #[test]
 fn finds_every_snippet_in_the_data_file() {
     let found = highlight::snippets(DATA).expect("data.rs parses");
-    let literals = DATA.matches("Snippet {").count() - DATA.matches("pub struct Snippet {").count();
+    let literals =
+        DATA.matches("Snippet {").count() - DATA.matches("pub(crate) struct Snippet {").count();
     assert_eq!(found.len(), literals);
     assert!(found.iter().all(|s| !s.code.trim().is_empty()));
 }

@@ -12,8 +12,8 @@ use crate::components::measured::Measured;
 use crate::components::orangui_showcase::{OranguiShowcase, OrangutanShowcase};
 use crate::components::page_meta::PageMeta;
 use crate::components::zwipe_architecture::ZwipeArchitecture;
+use crate::data;
 use crate::pages::moved::Moved;
-use crate::{Route, data};
 
 /// Kept as a function rather than inlined so the panel's shape stays readable
 /// next to the rest of the page's sections.
@@ -224,14 +224,6 @@ fn detail_view(project: &'static data::Project, path: String) -> Element {
                     }
                     if let Some(path) = project.changelog_path {
                         Link { to: path, class: "panel-action", "Changelog" }
-                    }
-                    // Back to the shelf this sits on.
-                    if let Some(section) = data::section_of(project.slug) {
-                        Link {
-                            to: Route::SectionPage { section },
-                            class: "panel-action",
-                            "All {section.name()}"
-                        }
                     }
                 },
                 p { class: "project-headline", "{project.headline}" }

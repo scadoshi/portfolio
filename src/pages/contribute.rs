@@ -1,13 +1,39 @@
 use dioxus::prelude::*;
-use orangui::Panel;
 
+use crate::components::link_button::LinkButton;
 use crate::components::page_meta::PageMeta;
 
-// Public so the home page's contribute teaser can link the channels directly.
-pub(crate) const STRIPE_URL: &str = "https://buy.stripe.com/5kQdRa5tUeNm9pd8BY9Zm00";
-pub(crate) const BMC_URL: &str = "https://buymeacoffee.com/scadoshi";
-pub(crate) const GITHUB_SPONSORS_URL: &str = "https://github.com/sponsors/scadoshi";
+/// One way to give: how often it recurs, a line on it, and where it goes.
+struct Channel {
+    name: &'static str,
+    cadence: &'static str,
+    line: &'static str,
+    href: &'static str,
+}
 
+const CHANNELS: [Channel; 3] = [
+    Channel {
+        name: "Stripe",
+        cadence: "One-time",
+        line: "Pay what you want. No account required.",
+        href: "https://buy.stripe.com/5kQdRa5tUeNm9pd8BY9Zm00",
+    },
+    Channel {
+        name: "Buy Me a Coffee",
+        cadence: "One-time",
+        line: "Quick one-off support through Buy Me a Coffee.",
+        href: "https://buymeacoffee.com/scadoshi",
+    },
+    Channel {
+        name: "GitHub Sponsors",
+        cadence: "Monthly",
+        line: "Recurring monthly support via GitHub Sponsors.",
+        href: "https://github.com/sponsors/scadoshi",
+    },
+];
+
+/// The page asking for support: an intro, then each channel as its cadence,
+/// a line, and a button named for the service.
 #[component]
 pub fn Contribute() -> Element {
     rsx! {
@@ -16,53 +42,32 @@ pub fn Contribute() -> Element {
             description: "Support continued open-source Rust development from Scotty Fermo via Stripe, Buy Me a Coffee, or GitHub Sponsors.",
             path: "/contribute/",
         }
-        div { class: "index-page content-enter",
-            Panel {
-                title: "Contribute",
-                // Page hero, so the title is this page's h1 (see detail.rs).
-                title_h1: true,
-                p { class: "card-summary",
-                    "I build open-source Rust tools. If my work has been useful, consider supporting continued development."
+        div { class: "index-page flow content-enter",
+            h1 { "Contribute" }
+            p { "I build open-source Rust tools. If my work has been useful, consider supporting continued development." }
+            for channel in CHANNELS {
+                section { key: "{channel.name}", class: "channel",
+                    p { class: "small", "{channel.cadence}" }
+                    p { "{channel.line}" }
+                    LinkButton { href: channel.href, label: channel.name }
                 }
             }
-            div { class: "projects-grid",
-                Panel {
-                    eyebrow: "One-Time",
-                    title: "Stripe",
-                    actions: rsx! {
-                        a {
-                            href: STRIPE_URL,
-                            class: "panel-action",
-                            "Contribute" span { class: "ext", "\u{2197}" }
-                        }
-                    },
-                    p { class: "card-summary", "Pay what you want. No account required." }
-                }
-                Panel {
-                    eyebrow: "One-Time",
-                    title: "Buy Me a Coffee",
-                    actions: rsx! {
-                        a {
-                            href: BMC_URL,
-                            class: "panel-action",
-                            "Contribute" span { class: "ext", "\u{2197}" }
-                        }
-                    },
-                    p { class: "card-summary", "Quick one-off support through Buy Me a Coffee." }
-                }
-                Panel {
-                    eyebrow: "Recurring",
-                    title: "GitHub Sponsors",
-                    actions: rsx! {
-                        a {
-                            href: GITHUB_SPONSORS_URL,
-                            class: "panel-action",
-                            "Contribute" span { class: "ext", "\u{2197}" }
-                        }
-                    },
-                    p { class: "card-summary", "Recurring monthly support via GitHub Sponsors." }
-                }
-            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_channel_is_a_distinct_https_link() {
+        let mut names: Vec<&str> = CHANNELS.iter().map(|c| c.name).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), CHANNELS.len(), "a service appears twice");
+        for channel in CHANNELS {
+            assert!(channel.href.starts_with("https://"), "{}", channel.name);
         }
     }
 }

@@ -64,9 +64,6 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
         .map(ToString::to_string)
         .filter(|path| data::moved_to(path).is_none())
         .collect();
-    for section in data::Section::ALL {
-        routes.push(format!("/projects/{section}/"));
-    }
     for p in data::all_projects() {
         routes.push(format!("/projects/{}/", p.slug));
     }

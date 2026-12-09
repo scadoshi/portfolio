@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use orangui::{GalleryFooter, GalleryFrame, Panel};
 
-use crate::data::{MediaItem, MediaKind};
+use crate::data::MediaItem;
 
 #[component]
 pub fn ProjectGallery(items: &'static [MediaItem]) -> Element {
@@ -28,24 +28,11 @@ pub fn ProjectGallery(items: &'static [MediaItem]) -> Element {
                     GalleryFooter { index: index(), total, caption: current.caption.map(str::to_string) }
                 },
                 GalleryFrame { index, total, noun: "image",
-                    match current.kind {
-                        MediaKind::Image => rsx! {
-                            img {
-                                key: "{index()}",
-                                class: "gallery-image",
-                                src: "{current.src}",
-                                alt: "{current.alt}",
-                                loading: "lazy",
-                            }
-                        },
-                        MediaKind::Video { width, height } => rsx! {
-                            GalleryVideo {
-                                key: "{index()}",
-                                item: current.clone(),
-                                width,
-                                height,
-                            }
-                        },
+                    GalleryVideo {
+                        key: "{index()}",
+                        item: current.clone(),
+                        width: current.width,
+                        height: current.height,
                     }
                 }
             }

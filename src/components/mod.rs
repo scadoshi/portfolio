@@ -9,6 +9,7 @@ pub(crate) mod flow;
 pub(crate) mod footer;
 pub(crate) mod gallery;
 pub(crate) mod heatmap;
+pub(crate) mod link_button;
 pub(crate) mod linked_text;
 pub(crate) mod measured;
 pub(crate) mod navbar;

@@ -1,5 +1,5 @@
 #[derive(Debug)]
-pub struct Project {
+pub(crate) struct Project {
     pub name: &'static str,
     pub slug: &'static str,
     pub headline: &'static str,
@@ -35,33 +35,25 @@ pub struct Project {
 
 use dioxus::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum MediaKind {
-    Image,
-    /// A video and its frame size in pixels, which reserves its box before
-    /// the first frame arrives.
-    Video {
-        width: u32,
-        height: u32,
-    },
-}
-
 #[derive(Clone, PartialEq, Debug)]
-pub struct MediaItem {
+pub(crate) struct MediaItem {
     pub src: Asset,
     pub alt: &'static str,
     pub caption: Option<&'static str>,
-    pub kind: MediaKind,
+    /// The video's frame size in pixels, which reserves its box before the
+    /// first frame arrives.
+    pub width: u32,
+    pub height: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub enum ProjectStatus {
+pub(crate) enum ProjectStatus {
     Done,
     Doing,
 }
 
 impl ProjectStatus {
-    pub fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Done => "Done",
             Self::Doing => "Doing",
@@ -69,7 +61,7 @@ impl ProjectStatus {
     }
     /// Maps to the shared status pill; the label ("Done"/"Doing") is passed
     /// separately so the pill keeps our wording, not the component's default.
-    pub fn banner_status(self) -> orangui::BannerStatus {
+    pub(crate) fn banner_status(self) -> orangui::BannerStatus {
         match self {
             Self::Done => orangui::BannerStatus::Done,
             Self::Doing => orangui::BannerStatus::Doing,
@@ -78,7 +70,7 @@ impl ProjectStatus {
 }
 
 #[derive(Debug)]
-pub struct Snippet {
+pub(crate) struct Snippet {
     pub title: &'static str,
     /// The tree-sitter grammar build.rs highlights the code with, "rust" or
     /// "csharp" (see `language` in build/highlight.rs). Any other value fails
@@ -94,7 +86,7 @@ const CAIRN: Project = Project {
     headline: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
     category: "Mobile App",
     repo_url: "https://github.com/scadoshi/cairn",
-    summary: "A counter for things you do every day. It keeps the lifetime total plus the rates that make a total mean something.",
+    summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     card_bullets: &[
         "Rust + Dioxus 0.7, single crate, hexagonal: the domain has no UI, no SQLite, no clock",
         "Local SQLite with a seven-step migration ladder; no server and nothing to sign into",
@@ -109,28 +101,22 @@ const CAIRN: Project = Project {
             src: asset!("/assets/projects/cairn/1_home.mp4"),
             alt: "Tapping +5 and +10 on the pull-ups counter until its goal tag reads goal met",
             caption: Some("Tap to count, in fives or tens"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/cairn/2_create.mp4"),
             alt: "Creating a burpees counter and setting its goal to 50 a day",
             caption: Some("Make a counter with a daily goal"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/cairn/3_details.mp4"),
             alt: "One counter's page: a year heatmap, totals and projection, goal pace, a 60-day trend and bests",
             caption: Some("A year of one counter, from the heatmap down to its bests"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
     ],
     approach: &[
@@ -203,7 +189,7 @@ fn opens_a_database_left_at_every_older_version() {
 /// The shelves the work sits on. Each has a dropdown in the nav and a block on
 /// `/projects`, and every project is on exactly one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Section {
+pub(crate) enum Section {
     Products,
     Systems,
     Tooling,
@@ -212,14 +198,14 @@ pub enum Section {
 
 impl Section {
     /// Nav and index order.
-    pub const ALL: [Self; 4] = [
+    pub(crate) const ALL: [Self; 4] = [
         Self::Products,
         Self::Systems,
         Self::Tooling,
         Self::Experiments,
     ];
 
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Self::Products => "Products",
             Self::Systems => "Systems",
@@ -228,33 +214,8 @@ impl Section {
         }
     }
 
-    /// The block's id on `/projects`.
-    pub fn slug(self) -> &'static str {
-        match self {
-            Self::Products => "products",
-            Self::Systems => "systems",
-            Self::Tooling => "tooling",
-            Self::Experiments => "experiments",
-        }
-    }
-
-    pub fn blurb(self) -> &'static str {
-        match self {
-            Self::Products => "Shipped products: one on both app stores, one I open every day.",
-            Self::Systems => {
-                "Learning builds of the layers under a backend: a key-value store on disk, one in memory, and a live service built on the in-memory one."
-            }
-            Self::Tooling => {
-                "Tools that remove a chore: the UI kit my apps and this site share, data migrations for Halo Software clients, and Advent of Code plumbing in two languages."
-            }
-            Self::Experiments => {
-                "Short projects in a domain I wanted to understand: an AI agent, pose estimation, raw input devices."
-            }
-        }
-    }
-
     /// The section's projects, in the order they are shown.
-    pub fn projects(self) -> &'static [Project] {
+    pub(crate) fn projects(self) -> &'static [Project] {
         match self {
             Self::Products => &[ZWIPE, CAIRN],
             Self::Systems => &[STELLER, CHICKADEE, HERON],
@@ -267,35 +228,6 @@ impl Section {
             ],
             Self::Experiments => &[MARVIN, UPSEE, GOTCHA],
         }
-    }
-}
-
-/// A section is a route segment (`/projects/<section>`). Parsing fails for
-/// anything else, which is what lets the router fall through to a project.
-impl std::str::FromStr for Section {
-    type Err = UnknownSection;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Self::ALL
-            .into_iter()
-            .find(|section| section.slug() == s)
-            .ok_or(UnknownSection)
-    }
-}
-
-impl std::fmt::Display for Section {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.slug())
-    }
-}
-
-/// A path segment that names no section.
-#[derive(Debug)]
-pub struct UnknownSection;
-
-impl std::fmt::Display for UnknownSection {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("not a section")
     }
 }
 
@@ -314,13 +246,6 @@ pub(crate) fn featured_right() -> &'static [Project] {
 /// Every project on the site, section by section.
 pub(crate) fn all_projects() -> impl Iterator<Item = &'static Project> {
     Section::ALL.into_iter().flat_map(Section::projects)
-}
-
-/// The section a project sits on.
-pub(crate) fn section_of(slug: &str) -> Option<Section> {
-    Section::ALL
-        .into_iter()
-        .find(|section| section.projects().iter().any(|p| p.slug == slug))
 }
 
 /// An old address whose page moved, and where that page is.
@@ -378,7 +303,7 @@ const ZWIPE: Project = Project {
     headline: "Full-stack MTG deck builder. Axum backend, Dioxus frontend, PostgreSQL, 120k+ printings.",
     category: "Full-Stack Application",
     repo_url: "https://github.com/scadoshi/zwipe",
-    summary: "Mobile-first Magic: The Gathering deck builder with swipe-based navigation.",
+    summary: "Magic: The Gathering deck builder, live on the App Store and Google Play. One Rust codebase, server to app.",
     card_bullets: &[
         "iOS and Android apps from one Rust codebase",
         "Its own server and database, with fast search across 120,000+ card printings",
@@ -392,46 +317,36 @@ const ZWIPE: Project = Project {
             src: asset!("/assets/projects/zwipe/1_swipe.mp4"),
             alt: "Swiping cards right to add them to a deck and left to skip them",
             caption: Some("Swipe right to add a card, left to skip it"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/zwipe/2_stats.mp4"),
             alt: "Scrolling a deck's stats: price, mana curve and colors",
             caption: Some("Price and mana curve for the deck you're building"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/zwipe/3_playstyle.mp4"),
             alt: "The Playstyle screen: most-played colors, Oracle tags and suggested commanders",
             caption: Some("The colors and Oracle tags you play most, and commanders that fit them"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/zwipe/4_activity.mp4"),
             alt: "The Activity screen: swipe and search history, card roles and most skipped cards",
             caption: Some("Your swipes and searches over the year, and the cards you skip most"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
         MediaItem {
             src: asset!("/assets/projects/zwipe/5_deck.mp4"),
             alt: "A deck's Cards page: the commander and MVPs in a strip up top, then the cards grouped by type",
             caption: Some("Your deck: commander and MVPs up top, every card a tap away"),
-            kind: MediaKind::Video {
-                width: 540,
-                height: 1110,
-            },
+            width: 540,
+            height: 1110,
         },
     ],
     approach: &[
@@ -533,7 +448,7 @@ const ORANGUI: Project = Project {
     headline: "The Rust UI kit under Zwipe, Cairn and this site, with 50 color themes.",
     category: "UI Kit",
     repo_url: "https://github.com/scadoshi/orangui",
-    summary: "The components my apps and this site share, moved out of Zwipe's repo.",
+    summary: "The UI kit my apps and this site share.",
     card_bullets: &[
         "One Dioxus crate that knows none of the apps using it",
         "50 themes, dark and light, each color tested for contrast",
@@ -562,7 +477,7 @@ const HALO_ACTION_IMPORTER: Project = Project {
     headline: "Production bulk import tool. Millions of records, resilient retry, incremental caching.",
     category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_action_importer",
-    summary: "CLI for bulk importing actions into the Halo Software suite from CSV and Excel.",
+    summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
     card_bullets: &[
         "Runs unattended for hours against an unreliable API, handling various failures",
         "Per-failure handling: one token refresh on a 401, bounded report retries, posts never sent twice",
@@ -578,28 +493,22 @@ const HALO_ACTION_IMPORTER: Project = Project {
             caption: Some(
                 "Full run: batching across multiple sizes and only-parse mode validating inbound data",
             ),
-            kind: MediaKind::Video {
-                width: 1844,
-                height: 1134,
-            },
+            width: 1844,
+            height: 1134,
         },
         MediaItem {
             src: asset!("/assets/projects/halo-action-importer/showing_imported_actions.mp4"),
             alt: "Imported actions resulting from the run",
             caption: Some("Resulting actions imported into Halo"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
         MediaItem {
             src: asset!("/assets/projects/halo-action-importer/logging_and_cache.mp4"),
             alt: "Per-run log directory and cache files",
             caption: Some("Per-run log directory and the two-tier cache"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
     ],
     approach: &[
@@ -689,7 +598,7 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     headline: "Shipped CLI tool. Bulk-creating custom fields across Halo Software products with cross-platform binaries.",
     category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
-    summary: "CLI that bulk-creates custom fields across Halo Software products from CSV definitions.",
+    summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
     card_bullets: &[
         "Type-safe domain modeling: invalid data rejected before any API call",
         "OAuth 2.0 with cached tokens; 30-second expiry buffer prevents edge-case 401s",
@@ -703,19 +612,15 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
             src: asset!("/assets/projects/halo-custom-field-builder/full_process.mp4"),
             alt: "Full process: debug mode, regular mode, CSV used, and logs rendered",
             caption: Some("Full process: debug mode, regular mode, CSV used, and logs rendered"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
         MediaItem {
             src: asset!("/assets/projects/halo-custom-field-builder/build_field_by_hand.mp4"),
             alt: "Manually creating a custom field",
             caption: Some("Manually creating a custom field"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
     ],
     approach: &[
@@ -792,7 +697,7 @@ const MARVIN: Project = Project {
     headline: "CLI chatbot on Rig framework. Streaming, tool use, web search, context management.",
     category: "AI Tooling",
     repo_url: "https://github.com/scadoshi/marvin",
-    summary: "Interactive CLI chatbot built on Rig with Claude. A Rust agent-plumbing learning project.",
+    summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
     card_bullets: &[
         "Streaming responses; 4 Tavily web tools with Arc-shared client; math tools",
         "Chat persistence with session IDs; token tracking; context compaction",
@@ -807,46 +712,36 @@ const MARVIN: Project = Project {
             src: asset!("/assets/projects/marvin/help_cmd_std_chat.mp4"),
             alt: "Help command and a standard chat exchange",
             caption: Some("/help and a standard chat exchange"),
-            kind: MediaKind::Video {
-                width: 1580,
-                height: 1018,
-            },
+            width: 1580,
+            height: 1018,
         },
         MediaItem {
             src: asset!("/assets/projects/marvin/commands.mp4"),
             alt: "Slash command tour",
             caption: Some("Slash command tour"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
         MediaItem {
             src: asset!("/assets/projects/marvin/import_chat_math_tool_call.mp4"),
             alt: "Importing a chat and a math tool call",
             caption: Some("Importing a chat and a math tool call"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
         MediaItem {
             src: asset!("/assets/projects/marvin/tavily_web_tool_calls.mp4"),
             alt: "Tavily web search tool calls",
             caption: Some("Tavily web search tool calls"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
         MediaItem {
             src: asset!("/assets/projects/marvin/model_switch_mid_chat.mp4"),
             alt: "Switching Anthropic models mid-chat",
             caption: Some("Switching Anthropic models mid-chat"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 1062,
-            },
+            width: 1624,
+            height: 1062,
         },
     ],
     approach: &[
@@ -953,7 +848,7 @@ const CHICKADEE: Project = Project {
     headline: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
     category: "Database Internals",
     repo_url: "https://github.com/scadoshi/chickadee",
-    summary: "Key-value store that started from the Bitcask paper and grew, phase by phase, into a small LSM tree. Built to learn the ideas LevelDB and RocksDB are made of, not to compete with them.",
+    summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
     card_bullets: &[
         "A network server: each client gets its own thread, and one lock guards the store",
         "Every write is logged and synced to disk before it lands, so a crash loses nothing",
@@ -968,10 +863,8 @@ const CHICKADEE: Project = Project {
             src: asset!("/assets/projects/chickadee/01-cli-basics.mp4"),
             alt: "CLI REPL: set, get, and a delete that writes a tombstone",
             caption: Some("Set, get, and a delete that writes a tombstone rather than erasing"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/chickadee/02-wal-on-disk.mp4"),
@@ -979,37 +872,29 @@ const CHICKADEE: Project = Project {
             caption: Some(
                 "The WAL in hex: a 10-byte header per entry, and CD marking every boundary",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/chickadee/03-durability.mp4"),
             alt: "Process killed and restarted, with keys rebuilt by replaying the log",
             caption: Some("Kill the process and the memtable dies with it. The log rebuilds it"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/chickadee/04-corruption-recovery.mp4"),
             alt: "One byte flipped in the log; the bad entry is dropped and later entries survive",
             caption: Some("One flipped byte: the bad entry is dropped, everything after it lives"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/chickadee/05-concurrent-clients.mp4"),
             alt: "Two TCP clients reading and writing the same store on separate threads",
             caption: Some("Two connections, two threads, one store"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
     ],
     approach: &[
@@ -1123,7 +1008,7 @@ const HERON: Project = Project {
     headline: "My personal server. Every number on this site is its answer: commits from GitHub, lines, tests and lints it measures itself, cached in Steller.",
     category: "Live Service",
     repo_url: "https://github.com/scadoshi/heron",
-    summary: "Serves every number on this site, measuring the ones GitHub does not have, cached in Steller.",
+    summary: "The service behind this site’s numbers, running on Steller. It found a bug in Steller on its first day.",
     card_bullets: &[
         "Rust web service (Axum) whose core logic runs without HTTP, GitHub or the clock, so it tests in isolation",
         "Counts lines, tests and lints in each repository after every push",
@@ -1227,7 +1112,7 @@ const STELLER: Project = Project {
     headline: "A learning Redis in Rust. Hand-written RESP wire protocol, real redis-cli clients connect.",
     category: "Network Protocols & Systems",
     repo_url: "https://github.com/scadoshi/steller",
-    summary: "An in-memory key-value server that speaks Redis's wire protocol, so a real redis-cli connects to it.",
+    summary: "A key-value store in Rust that speaks Redis’s protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
     card_bullets: &[
         "Speaks Redis's wire protocol through a parser written by hand: no protocol library, no async runtime",
         "Survives restarts by replaying a log of the exact commands clients sent",
@@ -1242,19 +1127,15 @@ const STELLER: Project = Project {
             src: asset!("/assets/projects/steller/01-basics.mp4"),
             alt: "redis-cli connecting to Steller: PING, SET, GET, EXISTS, DEL",
             caption: Some("A real redis-cli connects and never notices it isn't Redis"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/steller/02-ttl-and-set-options.mp4"),
             alt: "SET with EX and PX options, and a key expiring on its own",
             caption: Some("SET options on millisecond deadlines, and a PX key expiring live"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/steller/03-pubsub.mp4"),
@@ -1262,28 +1143,22 @@ const STELLER: Project = Project {
             caption: Some(
                 "Pub/sub without async: the push lands while the subscriber's reader is blocked",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/steller/04-persistence-across-restart.mp4"),
             alt: "Server shut down and restarted, with the value and its TTL both surviving",
             caption: Some("Restart: the value survives and the TTL comes back lower, not reset"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/steller/05-error-handling.mp4"),
             alt: "Three malformed commands answered with errors, session still serving",
             caption: Some("Bad input gets an error and the session keeps going"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
     ],
     approach: &[
@@ -1390,7 +1265,7 @@ const UPSEE: Project = Project {
     headline: "Counts pull-ups from a webcam in real time, with the pose-estimation model running on the machine, not in the cloud.",
     category: "ML Inference",
     repo_url: "https://github.com/scadoshi/upsee",
-    summary: "Real-time pullup counter using webcam + MoveNet pose estimation. Runs entirely on-device.",
+    summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
     card_bullets: &[
         "tract ONNX runtime for inference; no cloud dependency",
         "Counter, milestones and crop bounds are pure functions with tests",
@@ -1404,10 +1279,8 @@ const UPSEE: Project = Project {
         src: asset!("/assets/projects/upsee/upsee-demo.mp4"),
         alt: "Upsee counting pullups in real time from webcam input",
         caption: Some("Real-time pose estimation and rep counting via on-device MoveNet inference"),
-        kind: MediaKind::Video {
-            width: 800,
-            height: 450,
-        },
+        width: 800,
+        height: 450,
     }],
     approach: &[
         "tract is the Rust-native inference path. Three calls take an ONNX file to runnable: model_for_path, into_optimized, into_runnable. No Python, no cloud",
@@ -1491,7 +1364,7 @@ const GOTCHA: Project = Project {
     headline: "A desk lock for macOS and Linux: it takes over the keyboard and mouse and photographs anyone who touches them.",
     category: "Systems Programming",
     repo_url: "https://github.com/scadoshi/gotcha",
-    summary: "Locks the keyboard and mouse, takes a webcam photo of anyone who touches them, and unlocks only when the secret is typed: test, or whatever --password names.",
+    summary: "Locks the keyboard and mouse and photographs whoever touches them.",
     card_bullets: &[
         "Linux: raw evdev with nix::poll for selective device grabbing",
         "macOS: a Core Graphics event tap that drops every keyboard and mouse event",
@@ -1505,10 +1378,8 @@ const GOTCHA: Project = Project {
         src: asset!("/assets/projects/gotcha/demo.mp4"),
         alt: "Keyboard and mouse input triggering intruder captures",
         caption: Some("Keyboard and mouse input triggering intruder captures"),
-        kind: MediaKind::Video {
-            width: 1132,
-            height: 736,
-        },
+        width: 1132,
+        height: 736,
     }],
     approach: &[
         "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates",
@@ -1591,7 +1462,7 @@ const RUSTMAS: Project = Project {
     headline: "Advent of Code tooling in Rust. Fetches inputs, runs solutions, checks them against an independent solver, submits for stars.",
     category: "Developer Tooling",
     repo_url: "https://github.com/scadoshi/rustmas",
-    summary: "Advent of Code tooling in Rust. One binary that downloads puzzle inputs, runs your solutions, validates the answers against an independent solver, and submits them.",
+    summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
     card_bullets: &[
         "The core logic has no network, file or command-line code in it, so it tests on its own",
         "Two HTTP clients, since only one of them needs your session cookie",
@@ -1606,10 +1477,8 @@ const RUSTMAS: Project = Project {
             src: asset!("/assets/projects/rustmas/01-run-a-day.mp4"),
             alt: "Running one day's solution, showing both answers and their timings",
             caption: Some("One day, both parts, and what each one cost. Offline, from cache"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/rustmas/02-independent-solver.mp4"),
@@ -1617,10 +1486,8 @@ const RUSTMAS: Project = Project {
             caption: Some(
                 "Someone else's implementation, used as a regression check. No account needed",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/rustmas/03-every-year-at-once.mp4"),
@@ -1628,10 +1495,8 @@ const RUSTMAS: Project = Project {
             caption: Some(
                 "Drop the filters and it runs everything, skipping unwritten days before they download",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/rustmas/04-the-cache.mp4"),
@@ -1639,10 +1504,8 @@ const RUSTMAS: Project = Project {
             caption: Some(
                 "The cache keeps the whole puzzle, plus a hash of the cookie that fetched the input",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
     ],
     approach: &[
@@ -1712,7 +1575,7 @@ const SHARPMAS: Project = Project {
     headline: "Advent of Code tooling in C#, rebuilt from the Rust original down to the output format.",
     category: "Cross-Language Port",
     repo_url: "https://github.com/scadoshi/sharpmas",
-    summary: "The same Advent of Code tooling, rebuilt in C#. The design was already settled, so every decision left was a question about the language.",
+    summary: "The same tooling rebuilt in C#.",
     card_bullets: &[
         "Static abstract interface members where Rust has associated functions",
         "Closed record hierarchies stand in for Rust enums",
@@ -1729,19 +1592,15 @@ const SHARPMAS: Project = Project {
             caption: Some(
                 "Same subcommands, same filters, same output. Different language under it",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/sharpmas/02-independent-solver.mp4"),
             alt: "Answers validated against the independent solver, both parts marked correct",
             caption: Some("The same check against the same independent solver"),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/sharpmas/03-sum-types-in-csharp.mp4"),
@@ -1749,10 +1608,8 @@ const SHARPMAS: Project = Project {
             caption: Some(
                 "What C# has instead of an enum: a private constructor closing the set of cases",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
         MediaItem {
             src: asset!("/assets/projects/sharpmas/04-same-tool-two-languages.mp4"),
@@ -1760,10 +1617,8 @@ const SHARPMAS: Project = Project {
             caption: Some(
                 "Side by side on the same puzzle. Same answers, same verdicts, honest timings",
             ),
-            kind: MediaKind::Video {
-                width: 1624,
-                height: 978,
-            },
+            width: 1624,
+            height: 978,
         },
     ],
     approach: &[
@@ -1872,9 +1727,7 @@ mod tests {
         let mut checked = 0;
         for project in Section::ALL.iter().flat_map(|s| s.projects()) {
             for item in project.media {
-                let MediaKind::Video { width, height } = item.kind else {
-                    continue;
-                };
+                let (width, height) = (item.width, item.height);
                 let path = item.src.bundled().absolute_source_path().to_owned();
                 let bytes = std::fs::read(&path).unwrap();
                 assert_eq!(mp4_size(&bytes), Some((width, height)), "{path}");
@@ -1891,15 +1744,11 @@ mod tests {
     /// `/404` is the one route SSG renders that belongs nowhere near here: it
     /// is prerendered for deploy.yml to ship as 404.html, and it carries
     /// noindex. `static_routes()` in main.rs appends it, this does not.
-    /// A section's blurb and a project's headline are their pages' meta
-    /// descriptions, which a search result cuts off past 160 characters.
+    /// A project's headline is its page's meta description, which a search
+    /// result cuts off past 160 characters.
     #[test]
     fn every_meta_description_fits_a_search_result() {
-        let descriptions = Section::ALL
-            .map(Section::blurb)
-            .into_iter()
-            .chain(all_projects().map(|p| p.headline));
-        for description in descriptions {
+        for description in all_projects().map(|p| p.headline) {
             let length = description.chars().count();
             assert!(length < 160, "{length} characters: {description}");
         }
@@ -1926,22 +1775,12 @@ mod tests {
             .iter()
             .map(ToString::to_string)
             .filter(|path| moved_to(path).is_none())
-            .chain(Section::ALL.map(|s| format!("/projects/{s}/")))
             .chain(all_projects().map(|p| format!("/projects/{}/", p.slug)))
             .collect()
     }
 
-    /// Sections and projects share `/projects/<segment>`; the section route
-    /// comes first and only parses the four names.
     #[test]
-    fn section_and_project_addresses_reach_their_own_pages() {
-        for section in Section::ALL {
-            let route = format!("/projects/{section}").parse::<crate::Route>();
-            assert!(
-                matches!(route, Ok(crate::Route::SectionPage { section: s }) if s == section),
-                "/projects/{section} is not its section page"
-            );
-        }
+    fn project_addresses_reach_their_own_pages() {
         for project in all_projects() {
             let route = format!("/projects/{}", project.slug).parse::<crate::Route>();
             assert!(
@@ -1969,18 +1808,6 @@ mod tests {
             }
         }
         assert!(checked > 0, "no zwipe.net page links found");
-    }
-
-    /// A project named like a section would be unreachable behind it.
-    #[test]
-    fn no_project_slug_is_a_section_name() {
-        for project in all_projects() {
-            assert!(
-                project.slug.parse::<Section>().is_err(),
-                "{} is also a section",
-                project.slug
-            );
-        }
     }
 
     /// A project on two sections would get two nav entries and two cards on
