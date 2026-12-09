@@ -34,3 +34,29 @@ pub(crate) fn ProjectRow(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{Route, data};
+
+    #[test]
+    fn every_row_links_to_its_own_page_and_says_what_the_project_is() {
+        for project in data::all_projects() {
+            let to = Route::ProjectDetail {
+                slug: project.slug.to_string(),
+            }
+            .to_string();
+            assert_eq!(to, format!("/projects/{}/", project.slug));
+            assert!(
+                !project.name.is_empty() && !project.summary.is_empty(),
+                "{}",
+                project.slug
+            );
+            assert!(
+                data::find_project(project.slug).is_some(),
+                "{} has a row but no page",
+                project.slug
+            );
+        }
+    }
+}
