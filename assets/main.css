@@ -1107,10 +1107,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 .code-block {
     margin: 1.5rem 0;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
     overflow: hidden;
 }
 
