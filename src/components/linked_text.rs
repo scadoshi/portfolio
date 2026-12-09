@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use orangui::icons::ExternalArrow;
 
 /// Renders text with `[label](https://url)` markdown links and bare https:// URLs
 /// turned into clickable links.
@@ -13,6 +14,7 @@ pub fn LinkedText(text: String) -> Element {
                     a {
                         href: "{href}",
                         "{label}"
+                        ExternalArrow {}
                     }
                 },
             }

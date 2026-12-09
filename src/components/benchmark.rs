@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use orangui::icons::ExternalArrow;
 use orangui::{ChartTip, Chip, Replay};
 
 use crate::components::chart::{self, Tip};
@@ -281,7 +282,10 @@ pub fn Benchmark() -> Element {
             }
             p { class: "bench-caption",
                 "redis-benchmark, median of three runs, same laptop, Redis with persistence off, single-threaded client. The low end is wake-up latency, not processing: pipelined, Steller does 509k SET per second on one connection. Above 32 clients every session queues on one mutex. "
-                a { href: "https://github.com/scadoshi/steller/blob/2d3afda/BENCHMARKS.md", "BENCHMARKS.md" }
+                a { href: "https://github.com/scadoshi/steller/blob/2d3afda/BENCHMARKS.md",
+                    "BENCHMARKS.md"
+                    ExternalArrow {}
+                }
                 " has the latencies and the caveats; these are its numbers from 2026-09-19."
             }
         }
