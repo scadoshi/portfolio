@@ -52,26 +52,7 @@ pub(crate) struct Counts {
     pub measured_at: String,
 }
 
-impl Counts {
-    /// Chips for a card: `6,102 lines of Rust`, `245 tests`, `13 clippy lints`. A
-    /// count of zero is left out.
-    pub(crate) fn chips(&self) -> Vec<String> {
-        let mut chips = vec![format!(
-            "{} lines of {}",
-            orangui::with_separators(self.lines),
-            self.language
-        )];
-        if self.tests > 0 {
-            let unit = if self.tests == 1 { "test" } else { "tests" };
-            chips.push(format!("{} {unit}", orangui::with_separators(self.tests)));
-        }
-        if let Some(lints) = self.clippy_lints.filter(|lints| *lints > 0) {
-            let unit = if lints == 1 { "lint" } else { "lints" };
-            chips.push(format!("{} clippy {unit}", orangui::with_separators(lints)));
-        }
-        chips
-    }
-}
+impl Counts {}
 
 /// What heron reports for one repository. Only the fields the site shows.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -122,15 +103,6 @@ pub(crate) struct Snapshot {
 }
 
 impl Snapshot {
-    fn repo(&self, repo_url: &str) -> Option<&RepoStats> {
-        let repo = repo_url
-            .trim_start_matches("https://github.com/")
-            .trim_end_matches('/');
-        self.repos
-            .iter()
-            .find(|stats| stats.repo.eq_ignore_ascii_case(repo))
-    }
-
     /// The day the numbers were assembled: the first ten characters of the timestamp.
     fn day(&self) -> &str {
         self.generated_at.get(..10).unwrap_or_default()
@@ -163,28 +135,6 @@ pub(crate) fn current(live: Option<&Snapshot>) -> Option<(&Snapshot, Source)> {
         .map(|baked| (baked, Source::AsOf(baked.day().to_string())))
 }
 
-/// Chips for a card, when the repository is in the current snapshot.
-pub(crate) fn chips_for(live: Option<&Snapshot>, repo_url: &str) -> Option<Vec<String>> {
-    let (snapshot, _) = current(live)?;
-    snapshot.repo(repo_url).map(RepoStats::chips)
-}
-
-/// Commits per week across every repository, oldest first, and where they came
-/// from. `None` when the current snapshot has none.
-pub(crate) fn weekly_commits(live: Option<&Snapshot>) -> Option<(&[WeekCommits], Source)> {
-    let (snapshot, source) = current(live)?;
-    if snapshot.totals.weekly_commits.is_empty() {
-        return None;
-    }
-    Some((&snapshot.totals.weekly_commits, source))
-}
-
-/// The month the current snapshot was assembled in, `YYYY-MM`.
-pub(crate) fn taken_month(live: Option<&Snapshot>) -> Option<&str> {
-    let (snapshot, _) = current(live)?;
-    snapshot.generated_at.get(..7)
-}
-
 /// The contribution calendar and where it came from, when the current snapshot
 /// has one.
 pub(crate) fn calendar(live: Option<&Snapshot>) -> Option<(&Calendar, Source)> {
@@ -193,15 +143,6 @@ pub(crate) fn calendar(live: Option<&Snapshot>) -> Option<(&Calendar, Source)> {
         .calendar
         .as_ref()
         .map(|calendar| (calendar, source))
-}
-
-/// Line, test and lint chips for a card, when the current snapshot has measured
-/// the repository.
-pub(crate) fn count_chips_for(live: Option<&Snapshot>, repo_url: &str) -> Option<Vec<String>> {
-    current(live)
-        .and_then(|(snapshot, _)| snapshot.repo(repo_url))
-        .and_then(|stats| stats.counts.as_ref())
-        .map(Counts::chips)
 }
 
 /// Asks heron for the live numbers. `None` on any failure.
@@ -223,25 +164,7 @@ pub(crate) fn fetch_live() -> impl std::future::Future<Output = Option<Snapshot>
     std::future::ready(None)
 }
 
-impl RepoStats {
-    /// Chips for a card: `2,968 commits` and `pushed 2026-09-29`.
-    pub(crate) fn chips(&self) -> Vec<String> {
-        let mut chips = vec![format!(
-            "{} {}",
-            orangui::with_separators(self.commits),
-            if self.commits == 1 {
-                "commit"
-            } else {
-                "commits"
-            }
-        )];
-        // The date is the first ten characters of an RFC 3339 timestamp.
-        if let Some(date) = self.pushed_at.as_deref().and_then(|at| at.get(..10)) {
-            chips.push(format!("pushed {date}"));
-        }
-        chips
-    }
-}
+impl RepoStats {}
 
 #[cfg(test)]
 mod tests {
@@ -264,7 +187,10 @@ mod tests {
     #[test]
     fn every_project_on_the_site_is_in_the_snapshot() {
         let missing: Vec<&str> = data::all_projects()
-            .filter(|project| baked().repo(project.repo_url).is_none())
+            .filter(|project| {
+                let name = project.repo_url.trim_start_matches("https://github.com/");
+                !baked().repos.iter().any(|repo| repo.repo == name)
+            })
             .map(|project| project.repo_url)
             .collect();
         assert!(missing.is_empty(), "not served by heron: {missing:?}");
@@ -282,37 +208,11 @@ mod tests {
     }
 
     #[test]
-    fn a_repository_is_found_whatever_the_link_looks_like() {
-        let expected = baked()
-            .repo("https://github.com/scadoshi/steller")
-            .map(|s| &s.repo);
-        assert!(expected.is_some());
-        for url in [
-            "https://github.com/scadoshi/steller/",
-            "https://github.com/Scadoshi/Steller",
-            "scadoshi/steller",
-        ] {
-            assert_eq!(baked().repo(url).map(|s| &s.repo), expected, "{url}");
-        }
-        assert!(
-            baked()
-                .repo("https://github.com/scadoshi/not-a-repo")
-                .is_none()
-        );
-    }
-
-    #[test]
     fn without_a_live_answer_the_baked_numbers_and_their_day_are_used() {
         let (snapshot, source) = current(None).expect("the baked snapshot");
         assert_eq!(snapshot.totals, baked().totals);
         assert_eq!(source, Source::AsOf(baked().day().to_string()));
         assert_eq!(baked().day().len(), 10, "{:?}", baked().generated_at);
-        assert_eq!(
-            chips_for(None, "https://github.com/scadoshi/steller"),
-            baked()
-                .repo("https://github.com/scadoshi/steller")
-                .map(RepoStats::chips)
-        );
     }
 
     #[test]
@@ -342,92 +242,10 @@ mod tests {
         let (snapshot, source) = current(Some(&live)).expect("the live snapshot");
         assert_eq!(snapshot.totals.commits, 4242);
         assert_eq!(source, Source::Live);
-        assert_eq!(
-            chips_for(Some(&live), "https://github.com/scadoshi/steller"),
-            Some(vec![
-                "4,242 commits".to_string(),
-                "pushed 2026-10-01".to_string()
-            ])
-        );
-        // A repository the live answer lacks is absent, not filled from the build.
-        assert_eq!(
-            chips_for(Some(&live), "https://github.com/scadoshi/zwipe"),
-            None
-        );
-        // Measured live, the counts come from heron.
-        assert_eq!(
-            count_chips_for(Some(&live), "https://github.com/scadoshi/steller"),
-            Some(vec![
-                "6,200 lines of Rust".to_string(),
-                "250 tests".to_string(),
-                "14 clippy lints".to_string()
-            ])
-        );
-    }
-
-    #[test]
-    fn counts_come_from_the_baked_snapshot_without_a_live_answer() {
-        let steller = "https://github.com/scadoshi/steller";
-        let baked_chips = baked()
-            .repo(steller)
-            .and_then(|stats| stats.counts.as_ref())
-            .map(Counts::chips);
-        assert!(baked_chips.is_some());
-        assert_eq!(count_chips_for(None, steller), baked_chips);
-        // A live answer that has not measured the repository yet shows no counts
-        // rather than mixing in the build's.
-        let mut live = baked().clone();
-        for repo in &mut live.repos {
-            repo.counts = None;
-        }
-        assert_eq!(count_chips_for(Some(&live), steller), None);
     }
 
     /// heron measures every repository within seconds of starting, and the deploy
     /// workflow only bakes an answer in which every repository is measured.
-    #[test]
-    fn every_project_on_the_site_is_measured_in_the_snapshot() {
-        let unmeasured: Vec<&str> = data::all_projects()
-            .filter(|project| {
-                baked()
-                    .repo(project.repo_url)
-                    .is_none_or(|stats| stats.counts.is_none())
-            })
-            .map(|project| project.repo_url)
-            .collect();
-        assert!(
-            unmeasured.is_empty(),
-            "not measured by heron: {unmeasured:?}"
-        );
-    }
-
-    #[test]
-    fn count_chips_leave_out_a_zero() {
-        let counts = |language: &str, lines, tests, clippy_lints| Counts {
-            language: language.to_string(),
-            lines,
-            tests,
-            clippy_lints,
-            measured_at: "2026-10-01T14:14:01Z".to_string(),
-        };
-        assert_eq!(
-            counts("Rust", 6102, 245, Some(13)).chips(),
-            ["6,102 lines of Rust", "245 tests", "13 clippy lints"]
-        );
-        assert_eq!(
-            counts("Rust", 1, 1, Some(1)).chips(),
-            ["1 lines of Rust", "1 test", "1 clippy lint"]
-        );
-        assert_eq!(
-            counts("Rust", 155, 0, Some(0)).chips(),
-            ["155 lines of Rust"]
-        );
-        assert_eq!(
-            counts("C#", 2600, 62, None).chips(),
-            ["2,600 lines of C#", "62 tests"]
-        );
-    }
-
     /// The counts come from heron, so a number typed into the copy would drift
     /// from them. `obstacles` and the snippets are free to tell a story with a
     /// number in it, since those are about a moment rather than the repo now.
@@ -450,40 +268,18 @@ mod tests {
         };
         let mut typed = Vec::new();
         for project in data::all_projects() {
-            let fields = [
-                ("headline", project.headline),
-                ("summary", project.summary),
-                ("objective", project.objective),
-                ("progress", project.progress),
-                ("impact", project.impact),
-            ];
+            let fields = [("headline", project.headline), ("summary", project.summary)];
             for (field, text) in fields {
                 if is_count(text) {
                     typed.push(format!("{}.{field}", project.slug));
                 }
             }
-            for bullet in project.approach {
+            for bullet in project.facts {
                 if is_count(bullet) {
                     typed.push(format!("{}: {bullet}", project.slug));
                 }
             }
         }
         assert!(typed.is_empty(), "counts typed by hand: {typed:#?}");
-    }
-
-    #[test]
-    fn the_chips_name_commits_and_the_day_of_the_last_push() {
-        let stats = |commits, pushed_at: Option<&str>| RepoStats {
-            repo: "a/b".to_string(),
-            commits,
-            pushed_at: pushed_at.map(ToString::to_string),
-            counts: None,
-        };
-        assert_eq!(
-            stats(2968, Some("2026-09-29T12:13:17Z")).chips(),
-            ["2,968 commits", "pushed 2026-09-29"]
-        );
-        assert_eq!(stats(1, None).chips(), ["1 commit"]);
-        assert_eq!(stats(12, Some("short")).chips(), ["12 commits"]);
     }
 }

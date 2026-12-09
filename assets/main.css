@@ -206,7 +206,7 @@ a:visited {
         );
     }
 
-    a:hover .arrow {
+    a:hover .external-arrow {
         transform: translate(0.12em, -0.12em);
     }
 
@@ -227,7 +227,7 @@ a:visited {
 @media (prefers-reduced-motion: reduce) {
     @media (hover: hover) {
         .theme-wrapper .panel-card:hover,
-        a:hover .arrow {
+        a:hover .external-arrow {
             transform: none;
         }
     }
@@ -409,24 +409,6 @@ a.panel-action:visited {
     gap: var(--panel-gap);
 }
 
-.project-headline {
-    font-size: 1rem;
-    color: var(--text-muted);
-    margin-bottom: 1rem;
-}
-
-/* Content tags inside the hero's heading, wrapping with the title text. Sized
-   down from the tag row so the title still leads. */
-.title-tag {
-    display: inline-block;
-    vertical-align: middle;
-    margin-left: 0.5rem;
-    font-size: 0.7rem;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    line-height: 1.4;
-}
-
 /* Sections now live inside panels; the page/band gap does the spacing. */
 .project-section {
     margin-bottom: 0;
@@ -447,19 +429,6 @@ a.panel-action:visited {
     color: var(--text-subtle);
 }
 
-/* The scope note under a learning build's objective: set apart from the goal
-   above it without reading as a warning. */
-.project-scope {
-    color: var(--text-muted);
-    margin-top: 1rem;
-}
-
-.impact-statement {
-    color: var(--accent-primary);
-    font-style: italic;
-    margin-top: 1rem;
-}
-
 /* === Project Gallery === */
 
 /* A direct child of .project-detail, which is a flex column with its own gap,
@@ -469,12 +438,6 @@ a.panel-action:visited {
     margin: 0;
     padding: 0;
     width: 100%;
-}
-
-/* Zwipe's architecture carousel (components::zwipe_architecture, sized by
-   orangui's site sheet) fades its diagrams in like the gallery's media. */
-.diagram-slide {
-    animation: gallery-fade-in 0.25s ease-out;
 }
 
 .gallery-image {
@@ -1192,14 +1155,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     overflow: hidden;
 }
 
-.code-header {
-    background: var(--bg-sink);
-    padding: 0.5rem 1rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    border-bottom: 1px solid var(--border-muted);
-}
-
 .code-content {
     padding: 1rem;
     overflow-x: auto;
@@ -1286,12 +1241,94 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     color: var(--syntax-member);
 }
 
-.code-description {
-    padding: 0.75rem 1rem;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    border-top: 1px solid var(--border-muted);
-    background: var(--bg-primary);
+/* === Project page: visual and words side by side, the code under === */
+
+.project-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem 3rem;
+    align-items: flex-start;
+}
+.project-visual { flex: 1 1 30rem; min-width: 0; }
+.project-text { flex: 1 1 22rem; min-width: 0; }
+
+/* Facts: plain list items with a small square bullet in the muted color. */
+.flow ul.facts { list-style: none; margin: 0 0 1rem; padding: 0; }
+.flow ul.facts li { position: relative; padding-left: 1.1rem; margin-bottom: .35rem; }
+.flow ul.facts li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: .6em;
+    width: 5px;
+    height: 5px;
+    background: var(--text-muted);
+}
+
+/* The words first, then the logo squares, 8px apart. */
+.link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.excerpt { max-width: 60rem; margin-top: 2.5rem; }
+.excerpt .flow-note { margin: .5rem 0 0; }
+
+/* === The hand of three === */
+
+.hand {
+    position: relative;
+    width: 520px;
+    max-width: 100%;
+    height: 380px;
+    margin: 0 auto;
+    perspective: 1100px;
+    --ks: 1;
+    --kr: 1;
+}
+.hand-card {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 210px;
+    margin-left: -105px;
+    aspect-ratio: 488 / 680;
+    transform-origin: 50% 135%;
+    transform: translate(calc(var(--x) * var(--ks)), 10px) rotate(calc(var(--r) * var(--kr)));
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.hand-card:nth-child(2) {
+    z-index: 2;
+    transform: translate(calc(var(--x) * var(--ks)), -12px) rotate(calc(var(--r) * var(--kr)));
+}
+.hand-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(0 round 4.6% / 3.3%);
+    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%));
+    pointer-events: none;
+}
+.hand-card.lit {
+    z-index: 5;
+    transform: translate(calc(var(--x) * var(--ks)), -40px) rotate(calc(var(--r) * var(--kr)))
+        scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
+}
+.hand-card.held {
+    z-index: 6;
+    cursor: grabbing;
+    transition: none;
+    transform: translate(calc(var(--x) * var(--ks) + var(--dx)), calc(-40px + var(--dy)))
+        rotate(calc(var(--r) * var(--kr))) scale(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .hand-card.lit {
+        transform: translate(calc(var(--x) * var(--ks)), -40px) rotate(calc(var(--r) * var(--kr))) scale(1.07);
+    }
+}
+@media (max-width: 40rem) {
+    .hand { height: 270px; --ks: 0.775; --kr: 0.92; }
+    .hand-card { width: 150px; margin-left: -75px; }
 }
 
 /* === Not Found === */
@@ -1399,39 +1436,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .project-row h2,
 .project-row h3 { margin: 0; }
 .project-row p { margin: .15rem 0 0; color: var(--text-muted); }
-
-/* A filled neutral button that leaves the page, label then arrow. */
-.link-btn,
-.link-btn:visited {
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 .9rem;
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
-    color: var(--text-primary);
-}
-
-@media (hover: hover) {
-    a.project-row:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--accent-primary); }
-    a.link-btn:hover { background: color-mix(in srgb, var(--text-primary) 18%, transparent); color: var(--text-primary); }
-}
-
-/* The external-link arrow: round-capped, in the label's color, nudging along
-   its diagonal on hover. */
-.arrow {
-    flex: none;
-    width: 1em;
-    height: 1em;
-    margin-left: .5em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.25s ease;
-}
 
 /* === Not Found === */
 
@@ -1864,12 +1868,6 @@ rect.fleet-bar {
     .commits-hit:hover + .commits-dot {
         r: 4;
     }
-}
-
-.commits-caption {
-    margin: 0.75rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
 }
 
 /* The wrapper is its own stacking context, so the GridCells layer (z-index

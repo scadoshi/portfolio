@@ -5,6 +5,7 @@
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
+use orangui::icons::ExternalArrow;
 use orangui::{
     APP_CSS, ActionButton, AlertDialog, Banner, BannerStatus, Button, ButtonVariant, ChartTip,
     Chip, DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, DialogAction, DialogHostView,
@@ -14,7 +15,6 @@ use orangui::{
     use_dialog_host, use_heat_pick, use_overlay_back_stack,
 };
 
-use super::link_button::Arrow;
 use super::orangui_phone::OranguiPhone;
 
 /// Where the source links point: orangui's default branch.
@@ -92,7 +92,7 @@ pub(super) fn Source(path: &'static str) -> Element {
     rsx! {
         a { class: "panel-action", href: "{REPO}/{path}",
             "{name}"
-            Arrow {}
+            ExternalArrow {}
         }
     }
 }

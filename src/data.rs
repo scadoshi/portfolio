@@ -3,20 +3,16 @@ pub(crate) struct Project {
     pub name: &'static str,
     pub slug: &'static str,
     pub headline: &'static str,
-    pub category: &'static str,
     pub repo_url: &'static str,
     pub summary: &'static str,
-    pub objective: &'static str,
-    pub tags: &'static [&'static str],
     pub media: &'static [MediaItem],
-    pub approach: &'static [&'static str],
+    /// A few plain sentences under the intro.
+    pub facts: &'static [&'static str],
     pub snippets: &'static [Snippet],
-    pub obstacles: &'static [&'static str],
-    pub progress: &'static str,
-    pub impact: &'static str,
-    pub status: ProjectStatus,
-    /// Live-site URL, when the project has one (rendered as an action pill).
-    pub site_url: Option<&'static str>,
+    /// The project's own site or best single page, when it has one.
+    pub site: Option<Link>,
+    /// Play Store listing, when the app is out there.
+    pub play_url: Option<&'static str>,
     /// App Store listing, when the app is out (rendered as an action pill
     /// after the repo).
     pub store_url: Option<&'static str>,
@@ -26,9 +22,6 @@ pub(crate) struct Project {
     /// An on-site release history, for an app with nothing to serve one to
     /// (rendered as an action pill after the privacy policy).
     pub changelog_path: Option<&'static str>,
-    /// What a learning build deliberately leaves out, shown under the
-    /// objective so the scope is stated before anyone has to infer it.
-    pub scope: Option<&'static str>,
 }
 
 use dioxus::prelude::*;
@@ -45,29 +38,6 @@ pub(crate) struct MediaItem {
     pub height: u32,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum ProjectStatus {
-    Done,
-    Doing,
-}
-
-impl ProjectStatus {
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Done => "Done",
-            Self::Doing => "Doing",
-        }
-    }
-    /// Maps to the shared status pill; the label ("Done"/"Doing") is passed
-    /// separately so the pill keeps our wording, not the component's default.
-    pub(crate) fn banner_status(self) -> orangui::BannerStatus {
-        match self {
-            Self::Done => orangui::BannerStatus::Done,
-            Self::Doing => orangui::BannerStatus::Doing,
-        }
-    }
-}
-
 #[derive(Debug)]
 pub(crate) struct Snippet {
     pub title: &'static str,
@@ -77,17 +47,23 @@ pub(crate) struct Snippet {
     pub lang: &'static str,
     pub code: &'static str,
     pub description: &'static str,
+    /// Where the lines came from in the repository, when they are real ones.
+    pub source: Option<Link>,
+}
+
+/// A link with the words it shows: a snippet's permalink, a project's site.
+#[derive(Debug)]
+pub(crate) struct Link {
+    pub label: &'static str,
+    pub url: &'static str,
 }
 
 const CAIRN: Project = Project {
     name: "Cairn",
     slug: "cairn",
     headline: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
-    category: "Mobile App",
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
-    objective: "Count the things I actually do, forever, without an account or a subscription. A lifetime total is only interesting next to the rates around it: this year, per day, where I stand against a goal, what today still owes. Everything lives on the phone.",
-    tags: &["dioxus", "hexagonal"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/cairn/1_home.mp4"),
@@ -111,7 +87,7 @@ const CAIRN: Project = Project {
             height: 1110,
         },
     ],
-    approach: &[
+    facts: &[
         "Hexagonal in one crate. The domain never touches Dioxus, rusqlite or the clock: today is an argument, which is what makes the stats testable and what will let them run on a watch",
         "Events are the source of truth and daily totals are derived, so changing when a day starts rebuilds history instead of losing it",
         "The hourly quote is a pure function of the clock hour, so there is no cache to invalidate. The stride through the list is coprime with its length, so all 72 appear before any repeat",
@@ -138,6 +114,7 @@ pub fn at_hour(hours: i64) -> Option<&'static Quote> {
     QUOTES.get(slot.wrapping_mul(STEP) % len)
 }",
             description: "Whole hours since the epoch, so it turns over on the hour rather than an hour after launch. Nothing is written down, so nothing can drift. The comment is there because I shipped the divide by zero to my own phone.",
+            source: None,
         },
         Snippet {
             title: "The test the suite was missing",
@@ -161,21 +138,14 @@ fn opens_a_database_left_at_every_older_version() {
     }
 }"#,
             description: "Found by mutation testing rather than by reading. Two one-character changes to the migration ladder passed all 64 tests while breaking every existing install, because nothing ever opened a database that already had a version.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "The home screen died on launch. I read context inside the loop over counters, so the first render ran zero hooks and the second ran three, and Dioxus treats a changed hook count as fatal. `dx check` catches it, but it had been red on an unrelated call for weeks",
-        "`-delta.min(n)` negates the comparison rather than `delta`, so every subtraction became an addition. It lasted about a minute on my phone",
-        "Most famous quotes are misattributed. \"You don't stop running because you get old\" is Jack Kirk, not McDougall, and Tyson never said \"punched in the mouth\". A third of the candidates were rejected",
-    ],
-    progress: "Live on the [App Store](https://apps.apple.com/us/app/cairn-counter/id6824349629). On my phone since 22 September 2026, with nine months of imported history: 225 days, 9,914 taps, 98,300 reps. Counters, goals with pace, trend charts, streaks, CSV export and the hourly quote are in.",
-    impact: "The thing I open every day, which is the only real test of a personal tool. It also taught me to distrust a green suite: mutation testing found three assertions that could not fail.",
-    site_url: None,
+    site: None,
     store_url: Some(crate::pages::changelog::CAIRN_APP_STORE_URL),
+    play_url: None,
     privacy_path: Some(crate::pages::privacy::CAIRN_PRIVACY_PATH),
     changelog_path: Some(crate::pages::changelog::CAIRN_CHANGELOG_PATH),
-    scope: None,
-    status: ProjectStatus::Doing,
 };
 
 /// The shelves the work sits on. Each is a block on `/projects`, and every
@@ -285,174 +255,96 @@ pub(crate) fn find_project(slug: &str) -> Option<&'static Project> {
 const ZWIPE: Project = Project {
     name: "Zwipe",
     slug: "zwipe",
-    headline: "Full-stack MTG deck builder. Axum backend, Dioxus frontend, PostgreSQL, 120k+ printings.",
-    category: "Full-Stack Application",
+    headline: "A Magic: The Gathering deck builder. Swipe right to add a card, left to skip it. I built it alone, in Rust, from the server to the app.",
     repo_url: "https://github.com/scadoshi/zwipe",
     summary: "Magic: The Gathering deck builder, live on the App Store and Google Play. One Rust codebase, server to app.",
-    objective: "Build a full-stack MTG deck builder with swipe-based navigation as a single-language Rust project. Eight workspace crates: zwipe-core (shared domain), zerver (Axum API, plus a zervice background-sync binary), zwiper (Dioxus mobile app), zwiper-web (the web app at app.zwipe.net), zwipe-client (the typed API client every client calls), zwipe-ui (the screen logic, Dioxus-free so web, desktop and terminal clients draw the same screens), components (the Magic UI, over [Orangui](https://github.com/scadoshi/orangui), the UI kit in its own repo), zite (the public site: guides, changelog, shared deck pages). Full commander support: partners, backgrounds, oathbreaker. See the [architecture](https://zwipe.net/about/) and [demo](https://zwipe.net). Live on the App Store and Google Play.",
-    tags: &["ios", "android", "hexagonal"],
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/zwipe/1_swipe.mp4"),
-            alt: "Swiping cards right to add them to a deck and left to skip them",
-            caption: Some("Swipe right to add a card, left to skip it"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/zwipe/2_stats.mp4"),
-            alt: "Scrolling a deck's stats: price, mana curve and colors",
-            caption: Some("Price and mana curve for the deck you're building"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/zwipe/3_playstyle.mp4"),
-            alt: "The Playstyle screen: most-played colors, Oracle tags and suggested commanders",
-            caption: Some("The colors and Oracle tags you play most, and commanders that fit them"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/zwipe/4_activity.mp4"),
-            alt: "The Activity screen: swipe and search history, card roles and most skipped cards",
-            caption: Some("Your swipes and searches over the year, and the cards you skip most"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/zwipe/5_deck.mp4"),
-            alt: "A deck's Cards page: the commander and MVPs in a strip up top, then the cards grouped by type",
-            caption: Some("Your deck: commander and MVPs up top, every card a tap away"),
-            width: 540,
-            height: 1110,
-        },
-    ],
-    approach: &[
-        "One Rust codebase compiles to native iOS and Android through Dioxus. No JS bridge, no separate frontend repo",
-        "A shared domain crate backs both the Axum API and the app, so the filter UI and the server's SQL search are built from the same query builder and cannot drift apart",
-        "Argon2id, single-use rotating refresh tokens, and a Password type that is consumed on hash so plaintext has nowhere to leak to",
-        "Every API call is described once, method and path and response type together, and one generic function sends them all. The app and the site cannot disagree about what an endpoint looks like",
-        "CI promotes every configured clippy rule to an error, unwrap among them. Nightly Postgres backups to R2",
+    media: &[],
+    site: Some(Link {
+        label: "zwipe.net",
+        url: "https://zwipe.net",
+    }),
+    store_url: Some("https://apps.apple.com/us/app/zwipe-tcg/id6761341603"),
+    play_url: Some("https://play.google.com/store/apps/details?id=com.scadoshi.zwipe"),
+    privacy_path: None,
+    changelog_path: None,
+    facts: &[
+        "One Rust codebase builds the server, the iOS and Android apps, and the website.",
+        "Search runs over 120,000+ card printings in Postgres.",
+        "The swipe gesture is 11 files of my own code, no gesture library.",
     ],
     snippets: &[
         Snippet {
-            title: "One Search Predicate, Two Front Doors",
+            title: "Swipe detection",
             lang: "rust",
-            code: r#"// CardCriteria: the shared predicate core (~60 fields) with matches()
-// CardQuery:    criteria + Limit + offset + sort, the server's SQL path
-// Cards:        a Vec<Card> already in hand, criteria only, no pagination
+            code: r"// A flick (speed path) only counts after this much travel; low values
+// let a millimeter twitch commit a swipe the user meant to abort.
+const DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID: f64 = 32.0;
 
-let builder = CardQueryBuilder::with_name_contains("dragon");
+let (Some(distance_from_start), Some(speed)) =
+    (self.distance_from_start_point(), self.speed())
+else {
+    return;
+};
 
-// Server path: a bounded query POSTed to the API, compiled to SQL
-// against the latest_cards materialized view
-let query: CardQuery = builder.build()?;
-
-// Device path: filter a loaded deck locally with the same predicate,
-// no round-trip
-let shown: Vec<Card> = Cards::from(deck_cards)
-    .matching(&builder.build_criteria()?)
-    .sorted(CardSortKey::Cmc, true)
-    .into();
-
-// Grouping stays an extension trait on Vec<Card>: fixed-order labeled
-// buckets, and CardRole grouping is multi-bucket (one card, many roles)
-let groups = deck_cards.group_by(GroupByOption::CardType);"#,
-            description: "One predicate core, two front doors. The server compiles it to SQL, the app runs it in memory, and the same builder emits either, so the filter UI cannot drift from the API.",
-        },
-        Snippet {
-            title: "Swipe Gesture Engine",
-            lang: "rust",
-            code: r"// The gesture logic lives once, in a trait. Touch and mouse adapt to it.
-trait OnSwipe {
-    fn onswipestart(&mut self, point: ClientPoint);
-    fn onswipemove(&mut self, point: ClientPoint);
-    fn onswipeend(&mut self, point: ClientPoint, config: &SwipeConfig);
-}
-
-// A swipe registers on distance OR velocity, and the axis locks on the
-// first movement so a diagonal drag cannot fire two directions.
-if distance > config.distance_threshold
-    || (distance > 10.0 && speed > config.speed_threshold)
+if distance_from_start > config.distance_threshold
+    || (distance_from_start > DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID
+        && (speed > config.speed_threshold || self.is_down_flick()))
 {
-    match self.traversing_axis {
-        Some(Axis::X) if delta.x < 0.0 => self.latest_swipe = Some(Dir::Left),
-        Some(Axis::X) if delta.x > 0.0 => self.latest_swipe = Some(Dir::Right),
-        _ => {}
-    }
+    // ... Left or Right on the X axis, Up or Down on the Y axis,
+    // from the sign of the delta, if config allows that direction
 }",
-            description: "Built across 11 files with no gesture library. Axis locking and a velocity threshold are what make quick flicks register without diagonal drags firing twice.",
+            description: "A swipe counts if you drag far enough, or flick fast after a short drag. The 32px floor stops a twitch from committing a card.",
+            source: Some(Link {
+                label: "state.rs, lines 196 to 217",
+                url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwiper/src/lib/inbound/components/interactions/swipe/state.rs#L196-L217",
+            }),
         },
         Snippet {
-            title: "87-Column Upsert Automation",
+            title: "Synergy ordering",
             lang: "rust",
-            code: r#"// One constant holds all 87 field names; everything else derives from it,
-// so a new Scryfall column never has to be added in five places.
-const FIELDS: &str = "arena_id id lang mtgo_id oracle_id cmc ...";
-
-// Traits give QueryBuilder the card-shaped methods, so the whole
-// 87-column upsert is one chain.
-QueryBuilder::new("INSERT INTO scryfall_data (")
-    .push(scryfall_data_fields())
-    .push(") VALUES ")
-    .bind_cards(scryfall_data)
-    .push(bulk_upsert_conflict_fields())
-    .push(" RETURNING *;")
-
-// Five strategies compose, each adding one capability: chunk and skip
-// unchanged, diff against the DB, chunk within the parameter limit, one
-// statement per chunk, then single-card fallback."#,
-            description: "Postgres caps a statement at 65,535 parameters, which at 87 fields a card means chunking. The single-card fallback is what stops one bad record taking 100k others with it.",
+            code: r"pub fn into_scores(self) -> HashMap<String, f64> {
+    const SCORELESS_FLOOR: f64 = -10.0;
+    let mut scores: HashMap<String, f64> = HashMap::new();
+    for card in self.lists.into_iter().flat_map(|l| l.cards) {
+        let score = card.synergy.unwrap_or(SCORELESS_FLOOR);
+        scores
+            .entry(card.name.to_lowercase())
+            .and_modify(|s| *s = s.max(score))
+            .or_insert(score);
+    }
+    scores
+}",
+            description: "Synergy scores arrive in several lists. I keep each card's best score, and a card with no score gets a floor that still ranks it above cards with no signal at all.",
+            source: Some(Link {
+                label: "synergy.rs, lines 78 to 89",
+                url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwipe-core/src/domain/card/models/synergy.rs#L78-L89",
+            }),
         },
     ],
-    obstacles: &[
-        "ScryfallData has 87 fields, and hexagonal architecture wants a separate database type. Maintaining 87 fields twice felt untenable solo, so the domain type carried a feature-gated sqlx derive for a while. That bend has since been unbent: a real database type lives in the outbound layer and converts inward",
-        "Postgres caps a statement at 65,535 parameters, and 87 fields per card means batching. Zwipe uses half the limit, which works out to 376 cards a batch. Five upsert strategies compose to handle it, with card-by-card fallback so one bad record never blocks 100k others",
-        "Search over 120k printings returned the same card once per printing, and substring search crawled. A materialized view pre-deduplicates to one row per name with trigram indexes, refreshed nightly",
-    ],
-    progress: "Live on the [App Store](https://apps.apple.com/us/app/zwipe-tcg/id6761341603), [Google Play](https://play.google.com/store/apps/details?id=com.scadoshi.zwipe), and [zwipe.net](https://zwipe.net), with regular releases since launch. Full deck management, swipe-based building, the commander system (partners, backgrounds, oathbreaker), synergy-ranked card suggestions, deck sharing via public links, draw-odds and price/land targets, card roles, maybeboard/sideboard, import/export, and 50 themes. Dependencies scanned weekly against the RustSec advisory database; nightly backups.",
-    impact: "Built and run alone, end to end: the server, the database, both app stores and the website, shipped on a regular release cadence from one Rust codebase.",
-    site_url: Some("https://zwipe.net"),
-    store_url: None,
-    privacy_path: None,
-    changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Doing,
 };
 
 const ORANGUI: Project = Project {
     name: "Orangui",
     slug: "orangui",
     headline: "The Rust UI kit under Zwipe, Cairn and this site, with 50 color themes.",
-    category: "UI Kit",
     repo_url: "https://github.com/scadoshi/orangui",
     summary: "The UI kit my apps and this site share.",
-    objective: "This site and Cairn already used Zwipe's components, but they lived in Zwipe's repo, so a style fix here meant a Zwipe deploy and a re-pin. One corner radius took five. Give the kit its own repo.",
-    tags: &["dioxus", "css", "themes"],
     media: &[],
-    approach: &[],
+    facts: &[],
     snippets: &[],
-    obstacles: &[],
-    progress: "Split out on 12 October 2026. This site, Zwipe and Cairn all run on it.",
-    impact: "Fixing a style on this site no longer means shipping Zwipe. A shared fix lands once, and each host takes it when it re-pins.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Doing,
 };
 
 const HALO_ACTION_IMPORTER: Project = Project {
     name: "Halo Action Importer",
     slug: "halo-action-importer",
     headline: "Production bulk import tool. Millions of records, resilient retry, incremental caching.",
-    category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_action_importer",
     summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
-    objective: "Bulk-import millions of records into Halo Software from CSV and Excel against a production API. Must survive every real failure mode: network errors, token expiry, missing tickets, partial batch failures, inconsistent data formats across client exports.",
-    tags: &["cli", "csv", "excel"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/halo-action-importer/full_run.mp4"),
@@ -478,7 +370,7 @@ const HALO_ACTION_IMPORTER: Project = Project {
             height: 1062,
         },
     ],
-    approach: &[
+    facts: &[
         "Recovery is per failure mode rather than blanket retry. A 401 refreshes the token once. A report that times out is tried again a minute later, up to three times. A post is never resent, since Halo may have stored it anyway, so its batch goes to retry.csv. A missing ticket is skipped for the rest of the run, and a bad row is set aside without taking the batch with it",
         "When a batch fails, actions are regrouped by ticket and retried per group. That salvages the most imports and names exactly which tickets do not exist",
         "Deduplication moved from a Halo report, to a split across resources, to a local cache of roughly 8M existing action IDs pulled straight from the database. Each stage was the previous one falling over",
@@ -494,6 +386,7 @@ const HALO_ACTION_IMPORTER: Project = Project {
 Missing ticket (404)   → skip its actions for the rest of the run
 Row that will not parse → count it failed, write it to unparsed.csv",
             description: "No blanket retry. Each failure mode gets the recovery that fits it, and nothing is posted twice.",
+            source: None,
         },
         Snippet {
             title: "Retry Strategy Evolution",
@@ -519,6 +412,7 @@ fn retry_by_ticket_group(batch: Vec<Action>) -> Result<Stats> {
     }
 }",
             description: "The commit history shows this progression. Binary search was clever but wrong. Ticket-grouped retry is simpler and more efficient.",
+            source: None,
         },
         Snippet {
             title: "Cache Evolution",
@@ -543,31 +437,22 @@ fn read_cached_ids() -> CacheData {
     // Both locked with fs2 for concurrent access
 }",
             description: "The biggest obstacle was remembering work already done. Each stage worked until the dataset outgrew it. I was the only one importing so a local cache was safe as the source of truth.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Dedup at scale. A single report worked at ~100k IDs and timed out as the data grew; splitting it bought time and then timed out too. The answer was a direct DB query for all ~8M IDs, safe only because I was the sole importer",
-        "Binary search was the wrong abstraction for batch failures. Too many API calls for what ticket-grouped retry does more simply",
-    ],
-    progress: "Used in production for client data migrations.",
-    impact: "Cut client migrations from weeks to days. Runs unattended for hours against millions of records, recovering on its own from expired logins, report timeouts and missing tickets, and setting aside anything it cannot safely resend.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     name: "Halo Custom Field Builder",
     slug: "halo-custom-field-builder",
     headline: "Shipped CLI tool. Bulk-creating custom fields across Halo Software products with cross-platform binaries.",
-    category: "Production Data Tooling",
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
     summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
-    objective: "Read custom field definitions from CSV and create them across Halo Software products via the API. Must support all 8 field types, handle auth, respect rate limits, ship as cross-platform binaries.",
-    tags: &["oauth2", "csv"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/halo-custom-field-builder/full_process.mp4"),
@@ -584,7 +469,7 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
             height: 1062,
         },
     ],
-    approach: &[
+    facts: &[
         "Name, Label and FieldType validate at construction, so a malformed field is rejected before anything reaches the API",
         "The OAuth token is cached and checked before every request, with a 30-second expiry buffer, so a long run or a pause in debug mode renews it rather than failing with a 401",
         "Import mode runs straight through; debug mode walks field by field with process, skip or quit, which is what made it usable against real client data",
@@ -611,6 +496,7 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
 //   field_client   API calls with rate limiting
 //   http_custom_field  Domain-to-API type mapping via From impl",
             description: "Same inbound/domain/outbound pattern used in Zwipe. Each layer has a clear responsibility. Domain types know nothing about CSV or HTTP. The bin crate just wires the layers together.",
+            source: None,
         },
         Snippet {
             title: "Domain Validation",
@@ -636,31 +522,22 @@ impl From<&CustomField> for HttpCustomField {
     }
 }",
             description: "Invalid data is rejected at parse time with specific error messages (row number + field name). By the time a CustomField reaches the API client, it is guaranteed valid.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Selection options contain commas, and Halo's API separates options by comma. Options get stripped before joining",
-        "Real client CSVs do not keep columns in the expected order, so parsing goes by header position rather than index, and errors name the row and the field",
-    ],
-    progress: "Shipped. Tagged v1.0.0 with cross-platform releases via GitHub Actions. Used in production for client implementations.",
-    impact: "Reduced enterprise configuration time from hours to minutes. Ships as tagged cross-platform binaries, so an implementer runs it without a Rust toolchain.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const MARVIN: Project = Project {
     name: "Marvin",
     slug: "marvin",
     headline: "CLI chatbot on Rig framework. Streaming, tool use, web search, context management.",
-    category: "AI Tooling",
     repo_url: "https://github.com/scadoshi/marvin",
     summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
-    objective: "Learn the [Rig](https://github.com/0xPlaygrounds/rig) AI framework by building a real CLI chatbot on [Anthropic's Claude](https://www.anthropic.com/claude). Each feature should teach something new about Rig or Rust, prioritizing learning over shipping.",
-    tags: &["rig", "claude"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/marvin/help_cmd_std_chat.mp4"),
@@ -698,7 +575,7 @@ const MARVIN: Project = Project {
             height: 1062,
         },
     ],
-    approach: &[
+    facts: &[
         "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model constants had gone stale and were 404ing the API. Filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR, and argued in the thread that constants pinned to someone else's source of truth are the wrong primitive. Marvin fetches the model list at runtime instead",
         "Each slash command is a method on Chat in its own file, routed through one ChatInput enum. It started as one file and grew module boundaries as it earned them",
         "schemars derives the JSON schema for each tool from the Rust types, so the definitions cannot drift from the code",
@@ -736,6 +613,7 @@ impl Tool for Search {
     }
 }"#,
             description: "schemars derives each tool's JSON Schema from its Rust type, so the definition can't drift from the code. All four web tools share one Arc<TavilyClient> and one request method that checks the status before it parses the body.",
+            source: None,
         },
         Snippet {
             title: "Command Dispatch",
@@ -758,6 +636,7 @@ match chat.input() {
     // ...one arm per slash command
 }",
             description: "Adding a command is a variant, a line in the parser, and a method on Chat in its own file under user_commands/. /model reads from any BufRead, so its tests feed it lines instead of a terminal.",
+            source: None,
         },
         Snippet {
             title: "Dynamic Model Discovery",
@@ -779,32 +658,22 @@ match chat.input() {
     Ok(models_response.data)
 }"#,
             description: "Rig's hardcoded constants drift the moment Anthropic ships a model; that's the bug behind issue #1370. Marvin asks Anthropic what exists at startup and numbers the list, and /model picks from the same list mid-chat.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Streaming output appeared in chunks until it turned out print!() without a newline needs a manual flush()",
-        "Tavily rejects null for optional fields, which serde sends by default. #[serde(skip_serializing_if)] fixed it",
-        "A later audit found every message reaching the model twice: Marvin added it to the history, then Rig appended it again. A local test server that records the real request now pins it, along with a full tool round trip",
-    ],
-    progress: "Active. Streaming, tools, persistence, and context management all working. Roadmap: RAG with local files, persistent memory, MCP server integration.",
-    impact: "A learning project that found a bug in the framework it was built on. Reported it to Rig with a proposed fix, argued for a better pattern in the thread, and shipped that pattern in Marvin rather than waiting for upstream.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const CHICKADEE: Project = Project {
     name: "Chickadee",
     slug: "chickadee",
     headline: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
-    category: "Database Internals",
     repo_url: "https://github.com/scadoshi/chickadee",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
-    objective: "Build a key-value database incrementally from the Bitcask paper (https://riak.com/assets/bitcask-intro.pdf) toward the LSM-tree architecture that powers LevelDB, RocksDB, and Cassandra. Each phase adds a real layer: durability, sorted storage, probabilistic search, compaction, crash recovery, networking, concurrency.",
-    tags: &["bitcask", "crc32"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/chickadee/01-cli-basics.mp4"),
@@ -844,7 +713,7 @@ const CHICKADEE: Project = Project {
             height: 978,
         },
     ],
-    approach: &[
+    facts: &[
         "Built phase by phase from the Bitcask paper up to a full LSM-tree: WAL, memtable, SSTables, bloom filters, k-way compaction, then a TCP server on top",
         "Every entry carries a 10-byte header with magic bytes and a CRC32. When a checksum fails the reader scans byte-by-byte to the next magic marker, so corruption costs one entry instead of the file",
         "Bloom filters sit in each SSTable as a footer. Kirsch-Mitzenmacher double hashing, two xxh3 seeds, about 1% false positives, which keeps negative lookups off the disk",
@@ -876,6 +745,7 @@ fn header_read_next(&mut self) -> anyhow::Result<Option<Entry>> {
     }
 }",
             description: "A crash mid-write can leave partial data in the WAL. Instead of failing on startup, the reader scans past garbage to find the next valid entry. Four distinct corruption types so callers know exactly what went wrong.",
+            source: None,
         },
         Snippet {
             title: "Bloom Filter",
@@ -906,6 +776,7 @@ impl<R: Read + Seek> BloomFilterReader for R {
     fn read_bloom_filter(&mut self) -> anyhow::Result<Option<BloomFilter>> { ... }
 }",
             description: "insert() and may_contain() are symmetric: same positions(), opposite bit operations. Two hash seeds replace k separate functions. The blanket impl makes the trait the extension point: no wrapper, just import it.",
+            source: None,
         },
         Snippet {
             title: "K-Way Merge: compact()",
@@ -931,276 +802,168 @@ loop {
     }
 }",
             description: "Files are read newest-to-oldest, so the first version of a key wins and the rest are skipped. Tombstones get recorded and then dropped, which is what stops them accumulating forever.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Tombstone resurrection. Splitting Entry into separate WAL and SSTable types assumed SSTables only ever held writes, so deleting a flushed key cleared the memtable while the SSTable still had the original. The key came back on the next read. One Entry enum now threads tombstones through every layer",
-        "flush_count has to be read from the existing SSTable count at startup rather than starting at zero, or a restart compacts on the wrong schedule",
-    ],
-    progress: "Complete. All 6 phases done, with TCP integration tests alongside the unit tests.",
-    impact: "Started from a paper and ended with a store you can connect to. Each layer was built to understand why the production engines have it.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: Some(
-        "A learning build, not an engine. One lock guards the whole store, every write is fsynced on its own, and compaction rewrites every SSTable at once rather than by level. There are no levels and no compression. Each of those is a later phase in the real engines, and leaving them out kept every layer small enough to get right.",
-    ),
-    status: ProjectStatus::Done,
 };
 
 const HERON: Project = Project {
     name: "Heron",
     slug: "heron",
-    headline: "My personal server. Every number on this site is its answer: commits from GitHub, lines, tests and lints it measures itself, cached in Steller.",
-    category: "Live Service",
+    headline: "The server behind the numbers on this site. It reads GitHub, counts lines and tests itself, and keeps the answers in Steller.",
     repo_url: "https://github.com/scadoshi/heron",
     summary: "The service behind this site's numbers, running on Steller. It found a bug in Steller on its first day.",
-    objective: "Give Steller a real job. Thirteen small JSON values would fit in a HashMap, and Heron runs on one if asked. It runs on Steller because Steller's best bugs were found by running it, never by its tests.",
-    tags: &["axum", "resp", "systemd"],
     media: &[],
-    approach: &[
-        "A snapshot carries its own freshness and the cache keeps it longer than that. When GitHub is down there is still something to serve, marked stale",
-        "The cache cannot fail a request. A failed read is a miss, a failed write is logged, and the error type has no variant for either",
-        "Repo names are a validated type. A path traversal or a smuggled header cannot be built, so no adapter has to check for one",
-        "Nothing is measured on request. A sweep on a timer compares GitHub's pushed_at with the last measurement and downloads only what moved, so a repository nobody touches is never fetched twice",
+    site: Some(Link {
+        label: "api.scadoshi.dev/stats",
+        url: "https://api.scadoshi.dev/stats",
+    }),
+    store_url: None,
+    play_url: None,
+    privacy_path: None,
+    changelog_path: None,
+    facts: &[
+        "Nothing is measured on a request. A timer re-counts a repository only when GitHub says it was pushed to.",
+        "If Steller is down it serves from memory, and a dead cache is left alone for 30 seconds so one hung connection can't stall every request.",
+        "It found a bug in Steller on its first day, 2026-09-29.",
     ],
     snippets: &[
         Snippet {
-            title: "After a rejection, hang up",
+            title: "When to measure",
             lang: "rust",
-            code: r#"fn keep_unless_rejected(
-    slot: &mut Option<Connection>,
-    connection: Connection,
-    reply: Reply,
-) -> Result<Reply, CacheError> {
-    match reply {
-        Reply::Error(message) => Err(CacheError(anyhow::anyhow!(
-            "steller rejected the command: {}",
-            String::from_utf8_lossy(&message)
-        ))),
-        reply => {
-            *slot = Some(connection);
-            Ok(reply)
+            code: r"async fn sweep(&self) -> Sweep {
+    let _one_at_a_time = self.sweeping.lock().await;
+    let mut sweep = Sweep::default();
+    for repo in self.repos.iter() {
+        let key = CacheKey::for_counts(repo);
+        let cached = snapshot::read(&self.cache, &key).await;
+        let pushed_at = self.pushed_at(repo).await;
+        if !needs_measuring(cached.as_ref(), pushed_at) {
+            sweep.skipped.push(repo.clone());
+            continue;
         }
-    }
-}"#,
-            description: "The connection goes back in its slot only after a good reply. A rejected command leaves answers behind, and the next command would read one as its own.",
+        // ... measure it, and keep the old value if measuring fails",
+            description: "A timer runs this sweep. It re-counts a repository only when nothing is cached for it or GitHub says it was pushed to after the last count. The rule is one small function, needs_measuring.",
+            source: Some(Link {
+                label: "services.rs, lines 109 to 119 (the rule is lines 42 to 49)",
+                url: "https://github.com/scadoshi/heron/blob/762ce4fe8b50d835217158e2ce7e229f82ce835d/src/lib/domain/counts/services.rs#L109-L119",
+            }),
         },
         Snippet {
-            title: "Three caches, one type",
+            title: "The cache fallback",
             lang: "rust",
-            code: r"let Services { stats, health, counts, calendar } = match config.cache_backend {
-    CacheBackend::Memory => services(
-        github,
-        tarball,
-        MemoryCache::new(),
-        settings,
-        counts_settings,
-        calendar_settings,
-    ),
-    CacheBackend::Steller(address) => services(
-        github,
-        tarball,
-        StellerCache::new(address)?,
-        settings,
-        counts_settings,
-        calendar_settings,
-    ),
-    CacheBackend::Layered(address) => services(
-        github,
-        tarball,
-        LayeredCache::new(StellerCache::new(address)?, MemoryCache::new(), retain),
-        settings,
-        counts_settings,
-        calendar_settings,
-    ),
-};",
-            description: "Each arm builds the four services over a different cache type and hands back the same struct of Arc<dyn Erased…Service>. The backend is an environment variable.",
-        },
-        Snippet {
-            title: "When to measure again",
-            lang: "rust",
-            code: r"fn needs_measuring(cached: Option<&Snapshot<Counts>>, pushed_at: Option<DateTime<Utc>>) -> bool {
-    match cached {
-        None => true,
-        Some(snapshot) => pushed_at.is_some_and(|pushed_at| pushed_at > snapshot.fetched_at),
+            code: r"async fn get(&self, key: &CacheKey) -> Result<Option<Vec<u8>>, CacheError> {
+    if self.primary_resting() {
+        return self.secondary.get(key).await;
     }
+    // ... keys newer in the secondary are read from it first
+    match self.primary.get(key).await {
+        Ok(Some(value)) => {
+            self.primary_answered();
+            self.copy_to_secondary(key, &value).await;
+            return Ok(Some(value));
+        }
+        Ok(None) => self.primary_answered(),
+        Err(error) => self.primary_failed(&error),
+    }
+    self.secondary.get(key).await
 }",
-            description: "The whole policy. GitHub already says when a repository was last pushed to, and the stats cache already holds that, so the sweep needs no clock of its own. A measurement with no known push behind it stands.",
+            description: "A read asks Steller first. If it is down or has nothing, it falls back to memory, and a failed Steller is skipped for 30 seconds.",
+            source: Some(Link {
+                label: "layered.rs, lines 174 to 200",
+                url: "https://github.com/scadoshi/heron/blob/762ce4fe8b50d835217158e2ce7e229f82ce835d/src/lib/outbound/cache/layered.rs#L174-L200",
+            }),
         },
     ],
-    obstacles: &[
-        "Steller rejected any command that reached it in more than one read. A 14-byte PING showed it on the production box, and it is fixed. It answered the leftovers too, so Heron still hangs up after any rejection",
-        "Every unit test passed with the fallback empty. After a restart the snapshots came from Steller and nothing copied them into memory. Stopping Steller for real is what showed it",
-        "GitHub computes commit activity on demand and answers 202 until it is done, then lets it go cold again inside the fifteen minutes between refreshes. Nine of twelve repositories never got past the 202. The first ask starts the job, so Heron now asks twice, three seconds apart",
-        "The kernel killed it at its own 128M memory limit several times a day, and systemd had it back in five seconds, so only the uptime monitors saw it. A 36 MB tarball sat in memory twice and was unpacked into /tmp, which PrivateTmp makes RAM charged to the same limit. It streams to disk now, under mimalloc, and idles near 20 MB instead of 100",
-    ],
-    progress: "Live at api.scadoshi.dev on its own Hetzner box, behind a Cloudflare Tunnel, with Steller beside it. This page asks it after loading; the hero and every card are its answer. The first sweep measured all twelve repositories in seven seconds.",
-    impact: "Steller has a production workload, and a bug report it would not have had otherwise.",
-    site_url: Some("https://api.scadoshi.dev/stats"),
-    store_url: None,
-    privacy_path: None,
-    changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Doing,
 };
 
 const STELLER: Project = Project {
     name: "Steller",
     slug: "steller",
-    headline: "A learning Redis in Rust. Hand-written RESP wire protocol, real redis-cli clients connect.",
-    category: "Network Protocols & Systems",
+    headline: "A key-value store in Rust that speaks Redis's wire protocol, so a real redis-cli connects to it. I benchmarked it against Redis 8.",
     repo_url: "https://github.com/scadoshi/steller",
     summary: "A key-value store in Rust that speaks Redis's protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
-    objective: "Build a Redis-compatible KV server by hand, layer by layer, so the muscle survives the project. TCP, RESP framing, command dispatch, in-memory KV with TTL, durable persistence (snapshot + AOF) behind a hexagonal port, graceful shutdown, pub/sub fan-out. All written without reaching for a protocol crate.",
-    tags: &["no-async", "aof", "pub-sub"],
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/steller/01-basics.mp4"),
-            alt: "redis-cli connecting to Steller: PING, SET, GET, EXISTS, DEL",
-            caption: Some("A real redis-cli connects and never notices it isn't Redis"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/steller/02-ttl-and-set-options.mp4"),
-            alt: "SET with EX and PX options, and a key expiring on its own",
-            caption: Some("SET options on millisecond deadlines, and a PX key expiring live"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/steller/03-pubsub.mp4"),
-            alt: "Two clients: one subscribed, one publishing, with the push delivered out of band",
-            caption: Some(
-                "Pub/sub without async: the push lands while the subscriber's reader is blocked",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/steller/04-persistence-across-restart.mp4"),
-            alt: "Server shut down and restarted, with the value and its TTL both surviving",
-            caption: Some("Restart: the value survives and the TTL comes back lower, not reset"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/steller/05-error-handling.mp4"),
-            alt: "Three malformed commands answered with errors, session still serving",
-            caption: Some("Bad input gets an error and the session keeps going"),
-            width: 1624,
-            height: 978,
-        },
-    ],
-    approach: &[
-        "The parser is the framer. parse_one returns the frame plus whatever bytes are left over, and Incomplete is a real error variant rather than an Option, because the read loop leans on the difference between \"need more\" and \"malformed\"",
-        "The AOF is the wire protocol. Every mutation is logged as the exact RESP bytes a client would have sent, so replay reuses Frame::parse_one and Command::try_from instead of a second decoder that could drift",
-        "Units are newtypes. Seconds and Milliseconds are distinct types, and Seconds only survives between the parser reading a token and converting it. That caught a live bug where replay was multiplying every deadline by 1000 on each restart",
-        "Pub/sub with no async. Each session splits into a reader and a writer thread, so a published message lands on a subscriber while its own reader is still blocked on the socket",
-        "Blocking accept, woken on shutdown by a self-connect. The stdin thread flips the flag with Release, then opens one throwaway connection to the listener's own address; the accept loop loads with Acquire as it comes in, drops it, and exits. An idle server costs nothing and a new connection is picked up at once. The non-blocking loop with a 50ms sleep it replaced put 49ms on every connection's first request, which the first benchmark run made visible",
+    media: &[],
+    site: Some(Link {
+        label: "Benchmarks",
+        url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/BENCHMARKS.md",
+    }),
+    store_url: None,
+    play_url: None,
+    privacy_path: None,
+    changelog_path: None,
+    facts: &[
+        "The protocol parser is mine: no protocol library, no async runtime.",
+        "It survives a restart by replaying a log of the commands clients sent.",
+        "Ahead of Redis 8 up to about 32 clients and behind past that, because one mutex guards the map.",
     ],
     snippets: &[
         Snippet {
-            title: "Parser-as-Framer",
+            title: "Parsing a frame",
             lang: "rust",
             code: r"pub fn parse_one(bytes: &[u8]) -> Result<(Frame, &[u8]), FrameError> {
-    let (header, rest) = bytes.split_crlf().ok_or(FrameError::Incomplete)?;
-    let (sigil, len_bytes) = header.split_first().ok_or(FrameError::Malformed)?;
-    let len: usize = std::str::from_utf8(len_bytes)?.parse()?;
-    match sigil {
-        b'$' => Self::parse_bulk_string(rest, len),
-        b'*' => Self::parse_array(rest, len),
-        _ => Err(FrameError::UnknownSigil),
+    let Some((header, bytes)) = bytes.split_crlf() else {
+        return Err(FrameError::Incomplete);
+    };
+    let Some((sigil, len_bytes)) = header.split_first() else {
+        return Err(FrameError::Malformed);
+    };
+    if len_bytes.is_empty() {
+        return Err(FrameError::Malformed);
     }
-}",
-            description: "Returns the frame plus whatever bytes were left over. Incomplete is an error variant rather than an Option because the read loop has to tell \"need more\" from \"malformed\".",
+    let len = std::str::from_utf8(len_bytes)
+        .map_err(ParseLengthError::from)?
+        .parse::<usize>()
+        .map_err(ParseLengthError::from)?;
+    match sigil {
+        b'*' => Frame::parse_array(bytes, len),
+        b'$' => Frame::parse_bulk_string(bytes, len),
+        _ => Err(FrameError::UnknownSigil),
+    }",
+            description: "A frame is a header line and a length. If the bytes haven't all arrived, the parser says Incomplete instead of guessing, and hands back what's left over without copying it.",
+            source: Some(Link {
+                label: "frame.rs, lines 80 to 98",
+                url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/resp/frame.rs#L80-L98",
+            }),
         },
         Snippet {
-            title: "The Log Is the Wire Protocol",
+            title: "Reading the socket",
             lang: "rust",
-            code: r#"impl From<WriteCommand> for Frame {
-    fn from(value: WriteCommand) -> Self {
-        match value {
-            WC::Set { key, value, expires_at } => {
-                let mut parts = vec![
-                    Frame::BulkString(b"SET".to_vec()),
-                    Frame::BulkString(key),
-                    Frame::BulkString(value),
-                ];
-                // PXAT, not EXAT. The millisecond verb is the one the parser
-                // reads back without converting. The seconds verb would hand
-                // replay a millisecond value and multiply it by 1000 again.
-                if let Some(at) = expires_at {
-                    parts.push(Frame::BulkString(b"PXAT".to_vec()));
-                    parts.push(Frame::BulkString(at.get().to_string().into_bytes()));
+            code: r"pub fn read_frame(&mut self) -> Result<Option<Frame>, ReadHalfError> {
+    loop {
+        match self.reader.parse_frame() {
+            Ok(frame) => return Ok(Some(frame)),
+            Err(FrameError::Incomplete) => {
+                if self.reader.read()? == 0 {
+                    return Ok(None);
                 }
-                Frame::Array(parts)
             }
-            // ...DEL, PEXPIREAT, PERSIST
+            Err(e) => {
+            // ... reply -ERR to the client and keep going
+            }
         }
     }
-}"#,
-            description: "Mutations are logged as the exact bytes a client would have sent, so replay reuses the inbound parser. Which means the encoder has to pick verbs that read back unchanged. This one nearly shipped wrong.",
-        },
-        Snippet {
-            title: "Pub/Sub Fan-Out",
-            lang: "rust",
-            code: r"// The push is serialized once, then the bytes go into each subscriber's
-// mpsc: the same channel their writer thread already drains to the socket.
-pub fn publish(&self, message: Vec<u8>, channel: &[u8]) -> Result<u32, ChannelsError> {
-    let mut reached = 0;
-    let mut guard = self.channels.lock().map_err(|_| ChannelsError::MutexPoisoned)?;
-    if let Some(subs) = guard.get_mut(channel) {
-        // retain() fans out and prunes dead sessions in one pass
-        subs.retain(|_id, tx| match tx.send(message.clone()) {
-            Ok(()) => { reached += 1; true }
-            Err(_) => false,
-        });
-    }
-    Ok(reached)
 }",
-            description: "No thread per subscriber. The session's own writer thread is the subscriber output.",
-        },
-        Snippet {
-            title: "Drain, Then Truncate",
-            lang: "rust",
-            code: r"pub fn clear(&self) -> Result<(), AofError> {
-    let mut guard = self.writer.lock().map_err(|_| AofError::MutexPoisoned)?;
-    guard.flush()?;
-    guard.get_ref().set_len(0)?;
-    Ok(())
-}",
-            description: "Compaction empties the log once a snapshot holds everything in it. The first version opened a second, non-append handle to truncate and then dropped the old BufWriter, whose pending bytes flushed at the stale cursor into the emptied file. The OS filled the gap with zeros and replay refused the file. Drain first, and never let a second handle exist.",
+            description: "The session reads from the socket only when the parser says Incomplete. A frame it can't parse gets an error reply, and the connection stays open.",
+            source: Some(Link {
+                label: "session.rs, lines 182 to 197",
+                url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/inbound/session.rs#L182-L197",
+            }),
         },
     ],
-    obstacles: &[
-        "Self-deadlock on the TTL read path. The expiry lookup held the mutex guard and then called self.remove() on the expired branch. std mutexes are not reentrant, so the thread hung forever. Guards live to the end of scope, not the end of the statement",
-        "A read-before-parse bug in the frame loop. TCP coalesces writes, so one read can deliver two frames; reading first meant the second sat in the buffer unseen until EOF. Parse first, read only on Incomplete",
-        "The server could not restart after the first benchmark run. Compaction truncated the log through a second, non-append handle before draining the old BufWriter, so up to 8 KiB of pending bytes landed at a stale offset in an empty file and the OS filled the gap with zeros: 8,992,628 NULs, then 7,372 bytes of real frames. Replay read byte 0 and refused, correctly. It only fires past 8 KiB of writes between snapshots, so no manual session could have hit it. Fixed, with a regression test that fails on the old body",
-    ],
-    progress: "Done through M6: RESP, TTLs, snapshot and AOF persistence, graceful shutdown, pub/sub, and SET options on millisecond deadlines. Benchmarked against Redis 8 in September 2026; the first run found a compaction bug and a 49ms accept stall, both fixed. In production behind Heron since 2026-09-29, which found a framing bug on its first day, fixed the next. A code review in October found four more: PING with a message came back unframed, the log was not flushed before a write returned, snapshots were not synced to disk, and PERSIST could revive an expired key.",
-    impact: "The in-memory counterpart to Chickadee's on-disk store. Small on purpose, but measured against Redis and run behind Heron, which is where its best bugs came from.",
-    site_url: None,
-    store_url: None,
-    privacy_path: None,
-    changelog_path: None,
-    scope: Some(
-        "A Redis subset, not a Redis. Strings only, so no lists, hashes or sets, and no transactions or replication. One mutex guards the map and each connection gets its own thread, which is why it wins at low client counts and falls behind Redis past 32. The benchmark shows exactly where.",
-    ),
-    status: ProjectStatus::Done,
 };
 
 const UPSEE: Project = Project {
     name: "Upsee",
     slug: "upsee",
     headline: "Counts pull-ups from a webcam in real time, with the pose-estimation model running on the machine, not in the cloud.",
-    category: "ML Inference",
     repo_url: "https://github.com/scadoshi/upsee",
     summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
-    objective: "Build an end-to-end ML inference pipeline in Rust that counts pullups in real time from a webcam, using the MoveNet pose estimation model (https://huggingface.co/qualcomm/Movenet). No cloud inference: everything runs on-device via the tract ONNX runtime (https://github.com/sonos/tract).",
-    tags: &["on-device", "nokhwa"],
     media: &[MediaItem {
         src: asset!("/assets/projects/upsee/upsee-demo.mp4"),
         alt: "Upsee counting pullups in real time from webcam input",
@@ -1208,7 +971,7 @@ const UPSEE: Project = Project {
         width: 800,
         height: 450,
     }],
-    approach: &[
+    facts: &[
         "tract is the Rust-native inference path. Three calls take an ONNX file to runnable: model_for_path, into_optimized, into_runnable. No Python, no cloud",
         "square_bounds picks the centered square and the frame is cropped to it before the resize. Skipping the distortion measurably improved keypoint confidence",
         "Scores are averaged across four keypoints and frames below 0.4 are skipped, so the counter never acts on a bad read",
@@ -1242,6 +1005,7 @@ let tensor: Tensor = pixels
 // Output: [1, 1, 17, 3], 17 keypoints of (y, x, confidence)
 let output = model.run(tvec!(tensor.into()))?;",
             description: "Three calls load the model. Each frame is cropped square, resized, and its raw pixels reshaped into the channels-first tensor MoveNet expects, with no casts or indexing.",
+            source: None,
         },
         Snippet {
             title: "Hysteresis State Machine",
@@ -1267,32 +1031,22 @@ pub(crate) fn observe(&mut self, pose: &Pose) -> Option<u32> {
     }
 }",
             description: "Two thresholds with a gap between them (0.05 and 0.15 by default), so a wobble at either end never counts twice. The test for that feeds five hangs inside the gap and asserts nothing flips.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Single threshold caused false counts from keypoint jitter. Hysteresis with separate UP/DOWN thresholds and a dead zone solved it",
-        "Quantized MoveNet model (w8a16) is incompatible with tract: the QuantizeLinear op is unsupported. Used the full-precision float model instead",
-        "tract documentation is sparse compared to Python ML libraries. Required reading source, ONNX model metadata, and tract examples to get the pipeline working",
-    ],
-    progress: "Working prototype. Counts pullups in real time from webcam; the counter is a pure function with tests, the camera and model are adapters. Roadmap: threshold tuning, temporal smoothing, Raspberry Pi deployment, multi-threaded capture + inference.",
-    impact: "ML inference in Rust without Python or cloud dependencies, from webcam frame to rep count.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const GOTCHA: Project = Project {
     name: "Gotcha",
     slug: "gotcha",
     headline: "A desk lock for macOS and Linux: it takes over the keyboard and mouse and photographs anyone who touches them.",
-    category: "Systems Programming",
     repo_url: "https://github.com/scadoshi/gotcha",
     summary: "Locks the keyboard and mouse and photographs whoever touches them.",
-    objective: "A desk lock that takes over the keyboard and mouse, photographs anyone who touches them, and unlocks only with a secret key sequence. Same goal on macOS and Linux, through two very different ways of reading input.",
-    tags: &["evdev", "core-graphics"],
     media: &[MediaItem {
         src: asset!("/assets/projects/gotcha/demo.mp4"),
         alt: "Keyboard and mouse input triggering intruder captures",
@@ -1300,7 +1054,7 @@ const GOTCHA: Project = Project {
         width: 1132,
         height: 736,
     }],
-    approach: &[
+    facts: &[
         "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates",
         "Linux enumerates /dev/input/event*, filters by capability, grabs each device and polls with nix::poll. macOS installs a Core Graphics event tap on its own thread and run loop and answers Drop for every keyboard and mouse event, while the camera shoots on the main thread",
         "The decisions live in domain.rs: Unlock matches key presses against a secret sequence, Shutter allows one shot per second, file_name stamps the photo. Each takes the key or the time as an argument, so the tests never touch a device or a camera",
@@ -1322,6 +1076,7 @@ const GOTCHA: Project = Project {
 // is_probably_keyboard() = EV_REPEAT + KEY_A + KEY_ENTER + KEY_SPACE
 // is_probably_mouse()    = REL_X + REL_Y relative axes",
             description: "The same feature requires fundamentally different system APIs on each platform. Conditional compilation keeps both behind a shared interface.",
+            source: None,
         },
         Snippet {
             title: "Trait Extensions on Third-Party Types",
@@ -1341,6 +1096,7 @@ impl Identify for Device {
     }
 }",
             description: "Linux doesn't label devices as 'keyboard' or 'mouse', so you detect them by what they can do. A trait on the third-party type keeps that heuristic in one place.",
+            source: None,
         },
         Snippet {
             title: "The secret, matched blind",
@@ -1358,32 +1114,22 @@ pub fn press(&mut self, key: K) -> bool {
     unlocked
 }",
             description: "A rolling window of the last N presses compared to the secret, so A A A B still unlocks A A B. Generic over the key type: each platform passes its own, and nothing maps into a shared enum.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "rdev grabs every evdev device on Linux, including Bluetooth controllers and network adapters, which disconnects them. Only visible at runtime. Dropped to raw evdev and grab by capability instead",
-        "rdev stopped blocking input on macOS: it drops an event by rewriting its type and passing it on, which current macOS ignores. Replaced it with a Core Graphics event tap that returns null, the documented way, and stops its run loop on unlock",
-        "The camera library crashed the process on a Mac whose camera offers several formats at one resolution, pairing one format with another's frame rate. Vendored the macOS bindings with a two-line fix",
-    ],
-    progress: "Working on both macOS and Linux, tested on two Macs. Grabs input, takes timestamped photos, and unlocks when the secret is typed (test, or --password). Both platforms release cleanly. The decisions are in a domain module with tests; the platforms only own the devices.",
-    impact: "Systems-level programming across platforms. Drops to raw OS interfaces (evdev, nix::poll, Core Graphics event taps) when higher-level libraries don't fit, and patches a dependency when its bug is the problem. Custom traits on third-party types, so each platform's quirks stay behind one interface.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const RUSTMAS: Project = Project {
     name: "Rustmas",
     slug: "rustmas",
     headline: "Advent of Code tooling in Rust. Fetches inputs, runs solutions, checks them against an independent solver, submits for stars.",
-    category: "Developer Tooling",
     repo_url: "https://github.com/scadoshi/rustmas",
     summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
-    objective: "Build the tooling around Advent of Code rather than just the puzzles: fetch an input, run a day, and know whether the answer is right before spending a submission. Wrong answers to adventofcode.com cost an escalating cooldown, so the tool checks every answer against an independent solver (https://github.com/fornwall/advent-of-code) first and only sends what that solver agrees with.",
-    tags: &["cli", "http"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/rustmas/01-run-a-day.mp4"),
@@ -1420,7 +1166,7 @@ const RUSTMAS: Project = Project {
             height: 978,
         },
     ],
-    approach: &[
+    facts: &[
         "The two clients are named for who they talk to, not which one is official. AocClient carries the session cookie and grades each part exactly once. SolverClient needs no account and answers the same question every time, which is what makes it a regression check rather than a one-shot",
         "Dispatch hands back a function pointer instead of calling it. The registry can be asked whether a day exists without holding its input, so a run over every year skips unwritten days before downloading anything for them",
         "Year and Day are newtypes with private fields, and Day::new takes a built Year rather than a raw number, so a day cannot exist without a validated year behind it",
@@ -1447,6 +1193,7 @@ pub trait Solution: Sized {
     fn part_two(&self) -> anyhow::Result<Answer>;
 }",
             description: "Handing back a function pointer means the registry can answer \"is this day written\" without an input in hand, so a run over every year downloads nothing for days nobody has solved.",
+            source: None,
         },
         Snippet {
             title: "Merging the Two Verdicts",
@@ -1465,31 +1212,22 @@ let notes: String = match (&self.solver_verdict, &self.aoc_verdict) {
 //   part one: 138 (correct) [7.125us]
 //   part two: 1771 (new star) [2.291us]"#,
             description: "AlreadySolved reads like a rejection but it is the site confirming the star exists, which is why it renders as starred rather than as a complaint.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Swapping the session cookie silently invalidated every cached input. 2015 day 1 answered 280 one day and 138 the next, and only the changed answers gave it away. Inputs now carry a SHA-256 of the cookie that fetched them",
-        "A local cache of confirmed answers was designed in detail and then dropped. The argument for it was that AOC grades each part exactly once, so a cache looked like the only durable record. The site is stateful and reports AlreadySolved, so the fact called irreplaceable was always one request away",
-    ],
-    progress: "Feature complete. fetch, solve, --validate and --submit all work against both services, and both service contracts are recorded in context/references.md from live probing rather than guesswork. I've solved 90+ days across 2015 to 2025, and the 49 moved into rustmas so far all re-validate after a full style pass.",
-    impact: "A finished tool with its reasoning written down, including the options that were rejected and why. The design notes are what made the C# rebuild (Sharpmas) a language exercise rather than a redesign.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 const SHARPMAS: Project = Project {
     name: "Sharpmas",
     slug: "sharpmas",
     headline: "Advent of Code tooling in C#, rebuilt from the Rust original down to the output format.",
-    category: "Cross-Language Port",
     repo_url: "https://github.com/scadoshi/sharpmas",
     summary: "The same tooling rebuilt in C#.",
-    objective: "Learn C# by rebuilding a finished Rust tool rather than by reading about it. Rustmas (https://github.com/scadoshi/rustmas) already settled what the tool should do and recorded why, so nothing here is a design question. Every open question is a language question: what is the C# idiom for this, and where is there honestly no analogue.",
-    tags: &["dotnet", "cli"],
     media: &[
         MediaItem {
             src: asset!("/assets/projects/sharpmas/01-run-a-day.mp4"),
@@ -1526,7 +1264,7 @@ const SHARPMAS: Project = Project {
             height: 978,
         },
     ],
-    approach: &[
+    facts: &[
         "ISolution<TSelf> with a static abstract Parse. Rust's trait has an associated function returning Self, and C#'s static abstract interface members are the nearest thing. A static member has nothing to dispatch on, so the runner is generic for that reason alone",
         "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend",
         "AnswerResult stands in for Result. A failure is held rather than thrown out of the run, so one broken part does not hide the other's answer",
@@ -1557,6 +1295,7 @@ public static async Task<Solved> Solve<T>(
     ...
 }",
             description: "The closest C# gets to Rust's trait. The consequence is structural: nothing can hold an ISolution and call Parse on it, so every caller down to the registry has to know the concrete type, exactly as the Rust side does through monomorphized generics.",
+            source: None,
         },
         Snippet {
             title: "Closing the Set of Cases",
@@ -1583,20 +1322,14 @@ public static async Task<Solved> Solve<T>(
     };
 }"#,
             description: "The private constructor closes the hierarchy so no case can be added outside this file. The last arm is the honest part: C# cannot prove the switch exhaustive, so the impossible case still gets written down.",
+            source: None,
         },
     ],
-    obstacles: &[
-        "Enumerable.Range takes a count, not an end. It cost two bugs while porting the day filter, both caught by tests mirrored from Rustmas before anything ran, and one of them had already been recorded weeks earlier in the same repo's journal",
-        "Porting a settled design makes it easy to transliterate Rust into C# that compiles and reads badly. The guard messages are the example that stuck: matching Rust's phrasing would have meant fighting the analyzer for a worse message than the framework already produces",
-    ],
-    progress: "The tool is finished and matches Rustmas feature for feature with no build warnings. The last catch-up landed on 2026-08-23: the eager Filter type, Answer.Unwritten, the day 25 gate, and all four hierarchies closed. Two days are solved so far, 2015 day 1 and 2016 day 1, with every answer confirmed by the solver and matching Rustmas. What is left is solutions and the shared helpers they will want.",
-    impact: "A cross-language port carried end to end, with both sides public and comparable file by file. The design was fixed going in, so what the repo records is where the two languages actually diverge, and where C# has no good answer at all.",
-    site_url: None,
+    site: None,
     store_url: None,
+    play_url: None,
     privacy_path: None,
     changelog_path: None,
-    scope: None,
-    status: ProjectStatus::Done,
 };
 
 #[cfg(test)]
@@ -1639,7 +1372,7 @@ mod tests {
                 checked += 1_u32;
             }
         }
-        assert_eq!(checked, 38, "every video on the site");
+        assert_eq!(checked, 28, "every video on the site");
     }
 
     /// public/sitemap.xml is hand-maintained, so it drifts. It already has:
@@ -1702,25 +1435,6 @@ mod tests {
                 project.slug
             );
         }
-    }
-
-    /// zwipe.net serves every page at its address with a trailing slash, so a link without one
-    /// costs a redirect.
-    #[test]
-    fn zwipe_site_page_links_end_in_a_slash() {
-        let source = include_str!("data.rs");
-        let site = ["https://zwipe.net", "/"].concat();
-        let mut checked = 0;
-        for (at, _) in source.match_indices(&site) {
-            let rest = source.get(at..).unwrap_or_default();
-            let end = rest.find([')', '"', ' ', '`']).unwrap_or(rest.len());
-            let link = rest.get(..end).unwrap_or_default();
-            if link.len() > site.len() {
-                assert!(link.ends_with('/'), "{link}");
-                checked += 1;
-            }
-        }
-        assert!(checked > 0, "no zwipe.net page links found");
     }
 
     /// A project on two sections would be listed twice on the index; one on

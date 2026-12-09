@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
+use orangui::icons::ExternalArrow;
 use orangui::{Panel, use_collapse_set};
 
 use crate::Route;
 use crate::components::changelog::{
     ChangelogCards, ChangelogChips, ChangelogCollapseAll, use_selection,
 };
-use crate::components::link_button::Arrow;
 use crate::components::page_meta::PageMeta;
 
 /// Cairn's release history. Linked from the cairn project page.
@@ -39,7 +39,7 @@ pub fn CairnChangelog() -> Element {
                 },
                 actions: rsx! {
                     a { href: CAIRN_APP_STORE_URL, class: "panel-action",
-                        "App Store" Arrow {}
+                        "App Store" ExternalArrow {}
                     }
                     Link {
                         to: Route::ProjectDetail { slug: "cairn".to_string() },

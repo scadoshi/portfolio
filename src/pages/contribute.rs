@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
+use orangui::LinkButton;
 
-use crate::components::link_button::LinkButton;
 use crate::components::page_meta::PageMeta;
 
 /// One way to give: how often it recurs, a line on it, and where it goes.
@@ -49,7 +49,7 @@ pub fn Contribute() -> Element {
                 section { key: "{channel.name}", class: "flow-channel",
                     p { class: "flow-note", "{channel.cadence}" }
                     p { "{channel.line}" }
-                    LinkButton { href: channel.href, label: channel.name }
+                    LinkButton { href: channel.href, "{channel.name}" }
                 }
             }
         }

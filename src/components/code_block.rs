@@ -10,22 +10,19 @@ pub(crate) fn highlighted(code: &str) -> Option<&'static str> {
         .map(|(_, html)| *html)
 }
 
+/// A highlighted snippet in its own scrolling box.
 #[component]
-pub fn CodeBlock(title: String, code: String, description: String, lang: String) -> Element {
+pub fn CodeBlock(code: String, lang: String) -> Element {
     let trimmed = code.trim();
 
     rsx! {
         div { class: "code-block",
-            div { class: "code-header", "{title}" }
             pre { class: "code-content",
                 if let Some(html) = highlighted(trimmed) {
                     code { class: "language-{lang}", dangerous_inner_html: html }
                 } else {
                     code { class: "language-{lang}", "{trimmed}" }
                 }
-            }
-            if !description.is_empty() {
-                p { class: "code-description", "{description}" }
             }
         }
     }
