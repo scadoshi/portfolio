@@ -1,10 +1,11 @@
 use dioxus::prelude::*;
-use orangui::{Feed, FeedSection, LinkButton, use_collapse_set};
+use orangui::{Feed, FeedSection, NavCtaIcon, use_collapse_set};
 
 use crate::Route;
 use crate::components::changelog::{
     ChangelogCards, ChangelogChips, ChangelogCollapseAll, use_selection,
 };
+use crate::components::cta::APP_STORE;
 use crate::components::page_meta::PageMeta;
 
 /// Cairn's release history. Linked from the cairn project page.
@@ -35,11 +36,15 @@ pub fn CairnChangelog() -> Element {
                     p { "Every release, newest first." }
                     ChangelogChips { selected }
                     div { class: "link-row",
-                        LinkButton { href: CAIRN_APP_STORE_URL, "App Store" }
                         Link {
                             to: Route::ProjectDetail { slug: "cairn".to_string() },
                             class: "link-btn",
                             "About Cairn"
+                        }
+                        NavCtaIcon {
+                            href: CAIRN_APP_STORE_URL,
+                            label: "App Store",
+                            path: APP_STORE,
                         }
                         ChangelogCollapseAll { selected, set: collapse }
                     }
