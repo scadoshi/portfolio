@@ -604,7 +604,7 @@ fn StatsShowcase() -> Element {
                 "Headline numbers that count up as they load."
             }
             StatsStrip {
-                figures: vec![(Some(50), "themes"), (Some(6), "palette slots"), (Some(3), "hosts")],
+                figures: vec![(u64::try_from(orangui::ALLOWED_THEMES.len()).ok(), "themes"), (Some(6), "palette slots"), (Some(3), "hosts")],
             }
         }
     }

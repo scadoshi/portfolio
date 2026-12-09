@@ -1298,6 +1298,11 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     gap: var(--panel-gap);
 }
 
+/* The feed's auto side margins shrink it to its content in a flex column, which centers a short page's text; it takes the column's width instead. */
+.index-page > .feed {
+    width: 100%;
+}
+
 /* The plain pages (projects, contribute): headings and text on the page
    color, no panels, in a reading column. Type scale: the 21/18/16/14/12 scale
    at a 16px root, small text muted. */
@@ -1343,7 +1348,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 /* === Footer === */
 
 /* The copyright and the calls to action (the nav's icon pills and a
-   Contribute pill) in one centered row. Where the row has no room, as on a
+   Contribute link) in one centered row. Where the row has no room, as on a
    phone, the copyright takes its own centered line above the pills. */
 .footer-row {
     display: flex;
@@ -1361,6 +1366,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .footer-links {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
     gap: 0.5rem;
 }

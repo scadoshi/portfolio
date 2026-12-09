@@ -2,7 +2,8 @@
 pub(crate) struct Project {
     pub name: &'static str,
     pub slug: &'static str,
-    pub headline: &'static str,
+    /// The one-line description, with `{themes}` standing for the kit's theme count.
+    headline_template: &'static str,
     pub repo_url: &'static str,
     pub summary: &'static str,
     /// A few plain sentences under the intro.
@@ -43,7 +44,7 @@ pub(crate) struct Link {
 const CAIRN: Project = Project {
     name: "Cairn",
     slug: "cairn",
-    headline: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
+    headline_template: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     facts: &[
@@ -152,6 +153,14 @@ impl Section {
     }
 }
 
+impl Project {
+    /// The one-line description, with the kit's current theme count filled in.
+    pub(crate) fn headline(&self) -> String {
+        self.headline_template
+            .replace("{themes}", &orangui::ALLOWED_THEMES.len().to_string())
+    }
+}
+
 /// Every project on the site, section by section.
 pub(crate) fn all_projects() -> impl Iterator<Item = &'static Project> {
     Section::ALL.into_iter().flat_map(Section::projects)
@@ -213,7 +222,7 @@ pub(crate) fn find_project(slug: &str) -> Option<&'static Project> {
 const ZWIPE: Project = Project {
     name: "Zwipe",
     slug: "zwipe",
-    headline: "A Magic: The Gathering deck builder. Swipe right to add a card, left to skip it. I built it alone, in Rust, from the server to the app.",
+    headline_template: "A Magic: The Gathering deck builder. Swipe right to add a card, left to skip it. I built it alone, in Rust, from the server to the app.",
     repo_url: "https://github.com/scadoshi/zwipe",
     summary: "Magic: The Gathering deck builder, live on the App Store and Google Play. One Rust codebase, server to app.",
     site: Some(Link {
@@ -283,7 +292,7 @@ if distance_from_start > config.distance_threshold
 const ORANGUI: Project = Project {
     name: "Orangui",
     slug: "orangui",
-    headline: "The Rust UI kit under Zwipe, Cairn and this site, with 50 color themes.",
+    headline_template: "The Rust UI kit under Zwipe, Cairn and this site, with {themes} color themes.",
     repo_url: "https://github.com/scadoshi/orangui",
     summary: "The UI kit my apps and this site share.",
     facts: &[],
@@ -298,7 +307,7 @@ const ORANGUI: Project = Project {
 const HALO_ACTION_IMPORTER: Project = Project {
     name: "Halo Action Importer",
     slug: "halo-action-importer",
-    headline: "Production bulk import tool. Millions of records, resilient retry, incremental caching.",
+    headline_template: "Production bulk import tool. Millions of records, resilient retry, incremental caching.",
     repo_url: "https://github.com/scadoshi/halo_action_importer",
     summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
     facts: &[
@@ -381,7 +390,7 @@ fn read_cached_ids() -> CacheData {
 const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     name: "Halo Custom Field Builder",
     slug: "halo-custom-field-builder",
-    headline: "Shipped CLI tool. Bulk-creating custom fields across Halo Software products with cross-platform binaries.",
+    headline_template: "Shipped CLI tool. Bulk-creating custom fields across Halo Software products with cross-platform binaries.",
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
     summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
     facts: &[
@@ -450,7 +459,7 @@ impl From<&CustomField> for HttpCustomField {
 const MARVIN: Project = Project {
     name: "Marvin",
     slug: "marvin",
-    headline: "CLI chatbot on Rig framework. Streaming, tool use, web search, context management.",
+    headline_template: "CLI chatbot on Rig framework. Streaming, tool use, web search, context management.",
     repo_url: "https://github.com/scadoshi/marvin",
     summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
     facts: &[
@@ -549,7 +558,7 @@ match chat.input() {
 const CHICKADEE: Project = Project {
     name: "Chickadee",
     slug: "chickadee",
-    headline: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
+    headline_template: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
     repo_url: "https://github.com/scadoshi/chickadee",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
     facts: &[
@@ -654,7 +663,7 @@ loop {
 const HERON: Project = Project {
     name: "Heron",
     slug: "heron",
-    headline: "The server behind the numbers on this site. It reads GitHub, counts lines and tests itself, and keeps the answers in Steller.",
+    headline_template: "The server behind the numbers on this site. It reads GitHub, counts lines and tests itself, and keeps the answers in Steller.",
     repo_url: "https://github.com/scadoshi/heron",
     summary: "The service behind this site's numbers, running on Steller. It found a bug in Steller on its first day.",
     site: Some(Link {
@@ -723,7 +732,7 @@ const HERON: Project = Project {
 const STELLER: Project = Project {
     name: "Steller",
     slug: "steller",
-    headline: "A key-value store in Rust that speaks Redis's wire protocol, so a real redis-cli connects to it. I benchmarked it against Redis 8.",
+    headline_template: "A key-value store in Rust that speaks Redis's wire protocol, so a real redis-cli connects to it. I benchmarked it against Redis 8.",
     repo_url: "https://github.com/scadoshi/steller",
     summary: "A key-value store in Rust that speaks Redis's protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
     site: Some(Link {
@@ -798,7 +807,7 @@ const STELLER: Project = Project {
 const UPSEE: Project = Project {
     name: "Upsee",
     slug: "upsee",
-    headline: "Counts pull-ups from a webcam in real time, with the pose-estimation model running on the machine, not in the cloud.",
+    headline_template: "Counts pull-ups from a webcam in real time, with the pose-estimation model running on the machine, not in the cloud.",
     repo_url: "https://github.com/scadoshi/upsee",
     summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
     facts: &[
@@ -874,7 +883,7 @@ pub(crate) fn observe(&mut self, pose: &Pose) -> Option<u32> {
 const GOTCHA: Project = Project {
     name: "Gotcha",
     slug: "gotcha",
-    headline: "A desk lock for macOS and Linux: it takes over the keyboard and mouse and photographs anyone who touches them.",
+    headline_template: "A desk lock for macOS and Linux: it takes over the keyboard and mouse and photographs anyone who touches them.",
     repo_url: "https://github.com/scadoshi/gotcha",
     summary: "Locks the keyboard and mouse and photographs whoever touches them.",
     facts: &[
@@ -950,7 +959,7 @@ pub fn press(&mut self, key: K) -> bool {
 const RUSTMAS: Project = Project {
     name: "Rustmas",
     slug: "rustmas",
-    headline: "Advent of Code tooling in Rust. Fetches inputs, runs solutions, checks them against an independent solver, submits for stars.",
+    headline_template: "Advent of Code tooling in Rust. Fetches inputs, runs solutions, checks them against an independent solver, submits for stars.",
     repo_url: "https://github.com/scadoshi/rustmas",
     summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
     facts: &[
@@ -1012,7 +1021,7 @@ let notes: String = match (&self.solver_verdict, &self.aoc_verdict) {
 const SHARPMAS: Project = Project {
     name: "Sharpmas",
     slug: "sharpmas",
-    headline: "Advent of Code tooling in C#, rebuilt from the Rust original down to the output format.",
+    headline_template: "Advent of Code tooling in C#, rebuilt from the Rust original down to the output format.",
     repo_url: "https://github.com/scadoshi/sharpmas",
     summary: "The same tooling rebuilt in C#.",
     facts: &[
@@ -1093,7 +1102,7 @@ mod tests {
     /// result cuts off past 160 characters.
     #[test]
     fn every_meta_description_fits_a_search_result() {
-        for description in all_projects().map(|p| p.headline) {
+        for description in all_projects().map(Project::headline) {
             let length = description.chars().count();
             assert!(length < 160, "{length} characters: {description}");
         }

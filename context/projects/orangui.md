@@ -2,7 +2,7 @@
 
 ## Headline
 
-The Rust UI kit under Zwipe, Cairn and this site, with 50 color themes.
+The Rust UI kit under Zwipe, Cairn and this site, with 24 color themes.
 
 ## Category
 

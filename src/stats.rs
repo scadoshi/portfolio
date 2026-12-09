@@ -223,9 +223,12 @@ mod tests {
         };
         let mut typed = Vec::new();
         for project in data::all_projects() {
-            let fields = [("headline", project.headline), ("summary", project.summary)];
+            let fields = [
+                ("headline", project.headline()),
+                ("summary", project.summary.to_string()),
+            ];
             for (field, text) in fields {
-                if is_count(text) {
+                if is_count(&text) {
                     typed.push(format!("{}.{field}", project.slug));
                 }
             }

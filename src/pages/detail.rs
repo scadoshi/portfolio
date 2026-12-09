@@ -85,7 +85,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
     rsx! {
         PageMeta {
             title: project.name.to_string(),
-            description: project.headline.to_string(),
+            description: project.headline(),
             path,
         }
         div { class: "project-detail flow content-enter",
@@ -95,7 +95,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                 }
                 div { class: "project-text",
                     h1 { "{project.name}" }
-                    p { "{project.headline}" }
+                    p { "{project.headline()}" }
                     ul { class: "facts",
                         for fact in project.facts {
                             li { LinkedText { text: fact.to_string() } }
