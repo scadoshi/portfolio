@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use orangui::{BannerStatus, Panel};
 
 use crate::Route;
+use crate::components::link_button::Arrow;
 use crate::components::measured::Measured;
 use crate::data::Project;
 
@@ -52,14 +53,14 @@ pub fn ProjectCard(
                 a {
                     href: "{repo_url}",
                     class: "panel-action",
-                    "GitHub" span { class: "ext", "\u{2197}" }
+                    "GitHub" Arrow {}
                 }
                 if let Some(site) = site_url {
                     a {
                         href: "{site}",
                         class: "panel-action",
                         {site.trim_start_matches("https://")}
-                        span { class: "ext", "\u{2197}" }
+                        Arrow {}
                     }
                 }
             },

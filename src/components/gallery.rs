@@ -31,8 +31,6 @@ pub fn ProjectGallery(items: &'static [MediaItem]) -> Element {
                     GalleryVideo {
                         key: "{index()}",
                         item: current.clone(),
-                        width: current.width,
-                        height: current.height,
                     }
                 }
             }
@@ -55,7 +53,8 @@ fn video_box_class(settled: bool) -> &'static str {
 /// it settles: its first frame can paint, or it fails to load, so a broken
 /// file shows the player's own error state instead of pulsing forever.
 #[component]
-fn GalleryVideo(item: MediaItem, width: u32, height: u32) -> Element {
+fn GalleryVideo(item: MediaItem) -> Element {
+    let (width, height) = (item.width, item.height);
     let mut settled = use_signal(|| false);
     rsx! {
         div {

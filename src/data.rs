@@ -40,9 +40,10 @@ pub(crate) struct MediaItem {
     pub src: Asset,
     pub alt: &'static str,
     pub caption: Option<&'static str>,
-    /// The video's frame size in pixels, which reserves its box before the
+    /// A video's frame size in pixels, which reserves its box before the
     /// first frame arrives.
     pub width: u32,
+    /// See `width`.
     pub height: u32,
 }
 
@@ -186,8 +187,8 @@ fn opens_a_database_left_at_every_older_version() {
     status: ProjectStatus::Doing,
 };
 
-/// The shelves the work sits on. Each has a dropdown in the nav and a block on
-/// `/projects`, and every project is on exactly one.
+/// The shelves the work sits on. Each is a block on `/projects`, and every
+/// project is on exactly one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Section {
     Products,
@@ -197,7 +198,7 @@ pub(crate) enum Section {
 }
 
 impl Section {
-    /// Nav and index order.
+    /// Index order.
     pub(crate) const ALL: [Self; 4] = [
         Self::Products,
         Self::Systems,
@@ -265,6 +266,11 @@ pub(crate) const MOVED: &[Moved] = &[
     moved("/side-quests/diprotodon/", "/projects/steller/"),
     moved("/side-quests/nighthawk/", "/projects/chickadee/"),
     // Side quests folded into the sections, October 2026.
+    // Section pages folded into the one Projects page.
+    moved("/projects/products/", "/projects/"),
+    moved("/projects/systems/", "/projects/"),
+    moved("/projects/tooling/", "/projects/"),
+    moved("/projects/experiments/", "/projects/"),
     moved("/side-quests/", "/projects/"),
     moved("/side-quests/cairn/", "/projects/cairn/"),
     moved("/side-quests/chickadee/", "/projects/chickadee/"),
@@ -1008,7 +1014,7 @@ const HERON: Project = Project {
     headline: "My personal server. Every number on this site is its answer: commits from GitHub, lines, tests and lints it measures itself, cached in Steller.",
     category: "Live Service",
     repo_url: "https://github.com/scadoshi/heron",
-    summary: "The service behind this site’s numbers, running on Steller. It found a bug in Steller on its first day.",
+    summary: "The service behind this site's numbers, running on Steller. It found a bug in Steller on its first day.",
     card_bullets: &[
         "Rust web service (Axum) whose core logic runs without HTTP, GitHub or the clock, so it tests in isolation",
         "Counts lines, tests and lints in each repository after every push",
@@ -1112,7 +1118,7 @@ const STELLER: Project = Project {
     headline: "A learning Redis in Rust. Hand-written RESP wire protocol, real redis-cli clients connect.",
     category: "Network Protocols & Systems",
     repo_url: "https://github.com/scadoshi/steller",
-    summary: "A key-value store in Rust that speaks Redis’s protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
+    summary: "A key-value store in Rust that speaks Redis's protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
     card_bullets: &[
         "Speaks Redis's wire protocol through a parser written by hand: no protocol library, no async runtime",
         "Survives restarts by replaying a log of the exact commands clients sent",
@@ -1780,6 +1786,14 @@ mod tests {
     }
 
     #[test]
+    fn the_old_section_pages_lead_to_projects() {
+        for section in Section::ALL {
+            let old = format!("/projects/{}/", section.name().to_lowercase());
+            assert_eq!(moved_to(&old), Some("/projects/"), "{old}");
+        }
+    }
+
+    #[test]
     fn project_addresses_reach_their_own_pages() {
         for project in all_projects() {
             let route = format!("/projects/{}", project.slug).parse::<crate::Route>();
@@ -1810,8 +1824,8 @@ mod tests {
         assert!(checked > 0, "no zwipe.net page links found");
     }
 
-    /// A project on two sections would get two nav entries and two cards on
-    /// the index; one on none would have a page nothing links to.
+    /// A project on two sections would be listed twice on the index; one on
+    /// none would have a page nothing links to.
     #[test]
     fn every_project_is_on_exactly_one_section() {
         let mut slugs: Vec<&str> = all_projects().map(|p| p.slug).collect();

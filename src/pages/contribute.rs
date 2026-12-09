@@ -46,8 +46,8 @@ pub fn Contribute() -> Element {
             h1 { "Contribute" }
             p { "I build open-source Rust tools. If my work has been useful, consider supporting continued development." }
             for channel in CHANNELS {
-                section { key: "{channel.name}", class: "channel",
-                    p { class: "small", "{channel.cadence}" }
+                section { key: "{channel.name}", class: "flow-channel",
+                    p { class: "flow-note", "{channel.cadence}" }
                     p { "{channel.line}" }
                     LinkButton { href: channel.href, label: channel.name }
                 }

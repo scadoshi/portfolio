@@ -83,8 +83,7 @@ pub fn Navbar() -> Element {
                     li {
                         Link {
                             to: Route::Projects {},
-                            class: "nav-link-plain",
-                            onclick: move |_| open.set(false),
+                                                        onclick: move |_| open.set(false),
                             "Projects"
                         }
                     }

@@ -36,7 +36,7 @@ pub enum Route {
         #[route("/projects/")]
         Projects {},
         // The App Store listing's privacy policy URL and the release history.
-        // Two segments, so neither collides with a section or a project slug.
+        // Two segments, so neither collides with a project slug.
         #[route("/projects/cairn/privacy/")]
         CairnPrivacy {},
         #[route("/projects/cairn/changelog/")]
@@ -45,7 +45,7 @@ pub enum Route {
         ProjectDetail { slug: String },
         #[route("/contribute/")]
         Contribute {},
-        // Side quests were folded into the sections. These addresses only
+        // Side quests moved under Projects. These addresses only
         // ever render the redirect to where each page went (data::MOVED).
         #[route("/side-quests/")]
         OldSideQuests {},

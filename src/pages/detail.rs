@@ -7,6 +7,7 @@ use crate::components::commits::Commits;
 use crate::components::fleet::Fleet;
 use crate::components::flow::Flow;
 use crate::components::gallery::ProjectGallery;
+use crate::components::link_button::Arrow;
 use crate::components::linked_text::LinkedText;
 use crate::components::measured::Measured;
 use crate::components::orangui_showcase::{OranguiShowcase, OrangutanShowcase};
@@ -202,13 +203,13 @@ fn detail_view(project: &'static data::Project, path: String) -> Element {
                     a {
                         href: "{project.repo_url}",
                         class: "panel-action",
-                        "View on GitHub" span { class: "ext", "\u{2197}" }
+                        "View on GitHub" Arrow {}
                     }
                     if let Some(store) = project.store_url {
                         a {
                             href: "{store}",
                             class: "panel-action",
-                            "App Store" span { class: "ext", "\u{2197}" }
+                            "App Store" Arrow {}
                         }
                     }
                     if let Some(site) = project.site_url {
@@ -216,7 +217,7 @@ fn detail_view(project: &'static data::Project, path: String) -> Element {
                             href: "{site}",
                             class: "panel-action",
                             {site.trim_start_matches("https://")}
-                            span { class: "ext", "\u{2197}" }
+                            Arrow {}
                         }
                     }
                     if let Some(path) = project.privacy_path {

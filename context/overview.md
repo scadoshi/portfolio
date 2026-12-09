@@ -6,9 +6,9 @@ scottyfermo.com. A Rust developer's portfolio written in Rust: Dioxus, prerender
 
 Content is data, not markup. Every project is a `Project` const in `src/data.rs` and lives at `/projects/<slug>`.
 
-- Each sits on exactly one `Section` (Products, Systems, Tooling, Experiments). `Section::projects()` holds the order, and a test fails if a project is on two or none.
+- Each sits on exactly one `Section` (Products, Systems, Tooling, Experiments). `Section::projects()` holds the order, and a test fails if a project is on two or none. Each section is a heading on `/projects`.
 - `featured_left()` and `featured_right()` are the separate, hand-picked cards for the home page's two columns, drawn from any section.
-- The nav's section dropdowns, the `/projects` index and the cards build themselves from the same data.
+- The `/projects` index and the cards build themselves from the same data.
 
 Adding a project:
 
@@ -25,7 +25,7 @@ src/
   components/        navbar, footer, project_card, gallery, code_block,
                      linked_text, page_meta, heatmap, commits, fleet,
                      flow, benchmark, measured, chart, scroll
-  pages/             home, projects (the sectioned index), detail, moved
+  pages/             home, projects (the index by section), detail, moved
                      (redirects, and the old /side-quests routes), contribute,
                      not_found
 assets/              CSS, favicons, per-project media, the two ascii logos
