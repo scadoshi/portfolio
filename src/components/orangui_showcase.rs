@@ -206,7 +206,11 @@ fn ButtonShowcase() -> Element {
             p { class: "kit-use", "One button in three sizes, picked by where it sits." }
             div { class: "kit-buttons",
                 p { class: "kit-label", "Full width, to finish a form" }
-                Button { onclick: move |_| pressed.set(Some("Sign in")), "Sign in" }
+                Button {
+                    primary: true,
+                    onclick: move |_| pressed.set(Some("Sign in")),
+                    "Sign in"
+                }
                 div { class: "kit-button-row",
                     div {
                         p { class: "kit-label", "In an action bar" }
