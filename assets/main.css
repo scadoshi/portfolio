@@ -1353,42 +1353,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     .hand-slot { width: 150px; margin-left: -75px; }
 }
 
-/* === Not Found === */
-
-/* The card, its rule, and the body come from the shared Panel; this wrapper
-   only narrows it and keeps the dead-end voice zite uses for a stopped page:
-   the title red, uppercase, centered and slowly pulsing rather than the usual
-   left-aligned accent heading. */
-.not-found-page {
-    max-width: 25rem;
-    /* bottom margin auto absorbs the free space in the flex column, pinning a
-       following footer to the bottom without stretching this card. */
-    margin: 0 auto auto;
-}
-
-.not-found-page .panel-title {
-    color: var(--color-error);
-    text-transform: uppercase;
-    text-align: center;
-    animation: not-found-pulse 1.6s ease-in-out infinite;
-}
-
-.not-found-page .panel-eyebrow-row,
-.not-found-page .card-summary {
-    justify-content: center;
-    text-align: center;
-}
-
-@keyframes not-found-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.45;
-    }
-}
-
 /* === Changelog (cairn) === */
 
 /* zwipe's changelog rules (zwipe-components' magic.css), so the two read
@@ -1398,6 +1362,10 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+}
+
+.changelog-chips + .link-row {
+    margin-top: var(--space-3);
 }
 
 .changelog-filter {

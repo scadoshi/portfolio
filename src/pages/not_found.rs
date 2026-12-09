@@ -2,7 +2,7 @@
 //! `static_routes()` skips it.
 
 use dioxus::prelude::*;
-use orangui::Panel;
+use orangui::{Feed, FeedSection};
 
 use crate::components::page_meta::PageMeta;
 
@@ -16,14 +16,14 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         }
         // Keep dead paths out of search results.
         document::Meta { name: "robots", content: "noindex" }
-        // The wrapper only sets the narrow width; card chrome comes from Panel.
         // Deliberately a dead end, the nav is right there.
-        div { class: "not-found-page content-enter",
-            Panel {
-                title: "Page not found",
-                title_h1: true,
-                p { class: "card-summary",
-                    "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
+        div { class: "index-page content-enter",
+            Feed {
+                FeedSection {
+                    h1 { "Page not found" }
+                    p {
+                        "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
+                    }
                 }
             }
         }

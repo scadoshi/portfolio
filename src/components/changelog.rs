@@ -1,5 +1,5 @@
-//! Cairn's changelog page: a drill-down of chips, in the page's Changelog
-//! panel, over the release cards.
+//! Cairn's changelog page: a drill-down of chips, in the page's header
+//! section, over the release cards.
 //!
 //! Row one is Latest and one chip per year. Picking a year opens a row of its
 //! months, and picking a month a row of the minor versions filed in it, e.g.
@@ -277,8 +277,8 @@ pub(crate) fn use_selection() -> Signal<Selection> {
 }
 
 /// The chip drill-down: Latest and the years, then the picked year's months,
-/// then the picked month's minors. The last thing in the page's Changelog
-/// panel, above the cards.
+/// then the picked month's minors. The last thing in the page's header
+/// section, above the cards.
 #[component]
 pub fn ChangelogChips(selected: Signal<Selection>) -> Element {
     let log = Log::CAIRN;

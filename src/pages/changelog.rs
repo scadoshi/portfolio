@@ -1,6 +1,5 @@
 use dioxus::prelude::*;
-use orangui::icons::ExternalArrow;
-use orangui::{Panel, use_collapse_set};
+use orangui::{Feed, FeedSection, LinkButton, use_collapse_set};
 
 use crate::Route;
 use crate::components::changelog::{
@@ -15,7 +14,7 @@ pub(crate) const CAIRN_CHANGELOG_PATH: &str = "/projects/cairn/changelog/";
 pub(crate) const CAIRN_APP_STORE_URL: &str =
     "https://apps.apple.com/us/app/cairn-counter/id6824349629";
 
-/// Cairn's changelog page: the store link, the chip filter and the release cards.
+/// Cairn's changelog page: the title and store links, the chip filter and the release cards.
 #[component]
 pub fn CairnChangelog() -> Element {
     let selected = use_selection();
@@ -29,28 +28,24 @@ pub fn CairnChangelog() -> Element {
             path: CAIRN_CHANGELOG_PATH,
         }
         div { class: "index-page content-enter",
-            Panel {
-                eyebrow: "Cairn",
-                title: "Changelog",
-                // Page hero, so the title is this page's h1 (see detail.rs).
-                title_h1: true,
-                title_end: rsx! {
-                    ChangelogCollapseAll { selected, set: collapse }
-                },
-                actions: rsx! {
-                    a { href: CAIRN_APP_STORE_URL, class: "panel-action",
-                        "App Store" ExternalArrow {}
+            Feed {
+                FeedSection { eyebrow: "Cairn",
+                    // Page hero, so the title is this page's h1 (see detail.rs).
+                    h1 { "Changelog" }
+                    p { "Every release, newest first." }
+                    ChangelogChips { selected }
+                    div { class: "link-row",
+                        LinkButton { href: CAIRN_APP_STORE_URL, "App Store" }
+                        Link {
+                            to: Route::ProjectDetail { slug: "cairn".to_string() },
+                            class: "link-btn",
+                            "About Cairn"
+                        }
+                        ChangelogCollapseAll { selected, set: collapse }
                     }
-                    Link {
-                        to: Route::ProjectDetail { slug: "cairn".to_string() },
-                        class: "panel-action",
-                        "About Cairn"
-                    }
-                },
-                p { class: "card-summary", "Every release, newest first." }
-                ChangelogChips { selected }
+                }
+                FeedSection { ChangelogCards { selected, collapse } }
             }
-            ChangelogCards { selected, collapse }
         }
     }
 }
