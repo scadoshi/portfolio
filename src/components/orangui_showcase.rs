@@ -529,7 +529,7 @@ fn HintShowcase() -> Element {
                 "Tap "
                 HintKey { "Save" }
                 " to keep a theme, or "
-                HintKey { color: "--palette-1".to_string(), "Back" }
+                HintKey { "Back" }
                 " to drop it"
                 InfoButton { onclick: move |_| open.set(true) }
             }
@@ -544,7 +544,7 @@ fn HintShowcase() -> Element {
                         " keeps it."
                     }
                     HintBullet {
-                        HintKey { color: "--palette-1".to_string(), "Back" }
+                        HintKey { "Back" }
                         " puts the old one back."
                     }
                 }
