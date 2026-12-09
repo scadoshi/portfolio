@@ -829,7 +829,7 @@ p.kit-label {
     overflow: hidden;
     zoom: var(--phone-scale, 0.73);
     transform: translateZ(0);
-    background: var(--bg-sink);
+    background: var(--bg-primary);
     color: var(--text-primary);
 }
 
@@ -1045,18 +1045,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
    run wider than the phone. */
 .theme-wrapper .phone-screen .toast-container {
     max-width: calc(100% - 2 * var(--corner-gap));
-}
-
-/* The phone's backdrop: GridCells sits absolute inside the screen (whose
-   transform is its containing block anyway), and its fade runs over the
-   phone's own height instead of the page's viewport. */
-.phone-screen .grid-cells {
-    position: absolute;
-}
-
-.phone-screen .grid-cells-canvas {
-    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
 }
 
 /* The phone scrolls the way a phone does: no scrollbar, no wheel, a drag

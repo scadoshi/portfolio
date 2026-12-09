@@ -13,8 +13,8 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use orangui::{
     ActionBar, AlertDialog, BottomSheet, Button, ButtonVariant, Chip, DarkModeButton, DialogAction,
-    DialogHostView, GridCells, HintKey, IconButton, InfoButton, ModeIcon, PageHeader, Panel,
-    TOAST_NORMAL, ThemeConfig, ThemeSheet, ToastStack, display_theme_name, icons, use_dialog_host,
+    DialogHostView, HintKey, IconButton, InfoButton, ModeIcon, PageHeader, Panel, TOAST_NORMAL,
+    ThemeConfig, ThemeSheet, ToastStack, display_theme_name, icons, use_dialog_host,
 };
 
 use super::navbar::ThemeWipe;
@@ -213,10 +213,6 @@ fn Phone() -> Element {
         div { class: "phone",
             div { class: "phone-viewport",
                 div { class: "phone-screen {class}",
-                    // The apps' backdrop, in place: the screen's transform
-                    // makes it the layer's containing block, so it fills the
-                    // phone and not the page.
-                    GridCells { still: true }
                     ToastStack {
                         PhoneApp { site, picked }
                     }
