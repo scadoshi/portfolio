@@ -5,7 +5,6 @@ pub(crate) struct Project {
     pub headline: &'static str,
     pub repo_url: &'static str,
     pub summary: &'static str,
-    pub media: &'static [MediaItem],
     /// A few plain sentences under the intro.
     pub facts: &'static [&'static str],
     pub snippets: &'static [Snippet],
@@ -19,20 +18,6 @@ pub(crate) struct Project {
     pub privacy_path: Option<&'static str>,
     /// An on-site release history, for an app with nothing else to serve one.
     pub changelog_path: Option<&'static str>,
-}
-
-use dioxus::prelude::*;
-
-#[derive(Clone, PartialEq, Debug)]
-pub(crate) struct MediaItem {
-    pub src: Asset,
-    pub alt: &'static str,
-    pub caption: Option<&'static str>,
-    /// A video's frame size in pixels, which reserves its box before the
-    /// first frame arrives.
-    pub width: u32,
-    /// A video's frame height in pixels.
-    pub height: u32,
 }
 
 #[derive(Debug)]
@@ -61,29 +46,6 @@ const CAIRN: Project = Project {
     headline: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/cairn/1_home.mp4"),
-            alt: "Tapping +5 and +10 on the pull-ups counter until its goal tag reads goal met",
-            caption: Some("Tap to count, in fives or tens"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/cairn/2_create.mp4"),
-            alt: "Creating a burpees counter and setting its goal to 50 a day",
-            caption: Some("Make a counter with a daily goal"),
-            width: 540,
-            height: 1110,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/cairn/3_details.mp4"),
-            alt: "One counter's page: a year heatmap, totals and projection, goal pace, a 60-day trend and bests",
-            caption: Some("A year of one counter, from the heatmap down to its bests"),
-            width: 540,
-            height: 1110,
-        },
-    ],
     facts: &[
         "Hexagonal in one crate. The domain never touches Dioxus, rusqlite or the clock: today is an argument, which is what makes the stats testable and what will let them run on a watch",
         "Events are the source of truth and daily totals are derived, so changing when a day starts rebuilds history instead of losing it",
@@ -254,7 +216,6 @@ const ZWIPE: Project = Project {
     headline: "A Magic: The Gathering deck builder. Swipe right to add a card, left to skip it. I built it alone, in Rust, from the server to the app.",
     repo_url: "https://github.com/scadoshi/zwipe",
     summary: "Magic: The Gathering deck builder, live on the App Store and Google Play. One Rust codebase, server to app.",
-    media: &[],
     site: Some(Link {
         label: "zwipe.net",
         url: "https://zwipe.net",
@@ -325,7 +286,6 @@ const ORANGUI: Project = Project {
     headline: "The Rust UI kit under Zwipe, Cairn and this site, with 50 color themes.",
     repo_url: "https://github.com/scadoshi/orangui",
     summary: "The UI kit my apps and this site share.",
-    media: &[],
     facts: &[],
     snippets: &[],
     site: None,
@@ -341,31 +301,6 @@ const HALO_ACTION_IMPORTER: Project = Project {
     headline: "Production bulk import tool. Millions of records, resilient retry, incremental caching.",
     repo_url: "https://github.com/scadoshi/halo_action_importer",
     summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/halo-action-importer/full_run.mp4"),
-            alt: "Full import run with batching and only-parse validation",
-            caption: Some(
-                "Full run: batching across multiple sizes and only-parse mode validating inbound data",
-            ),
-            width: 1844,
-            height: 1134,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/halo-action-importer/showing_imported_actions.mp4"),
-            alt: "Imported actions resulting from the run",
-            caption: Some("Resulting actions imported into Halo"),
-            width: 1624,
-            height: 1062,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/halo-action-importer/logging_and_cache.mp4"),
-            alt: "Per-run log directory and cache files",
-            caption: Some("Per-run log directory and the two-tier cache"),
-            width: 1624,
-            height: 1062,
-        },
-    ],
     facts: &[
         "Recovery is per failure mode rather than blanket retry. A 401 refreshes the token once. A report that times out is tried again a minute later, up to three times. A post is never resent, since Halo may have stored it anyway, so its batch goes to retry.csv. A missing ticket is skipped for the rest of the run, and a bad row is set aside without taking the batch with it",
         "When a batch fails, actions are regrouped by ticket and retried per group. That salvages the most imports and names exactly which tickets do not exist",
@@ -449,22 +384,6 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     headline: "Shipped CLI tool. Bulk-creating custom fields across Halo Software products with cross-platform binaries.",
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
     summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/halo-custom-field-builder/full_process.mp4"),
-            alt: "Full process: debug mode, regular mode, CSV used, and logs rendered",
-            caption: Some("Full process: debug mode, regular mode, CSV used, and logs rendered"),
-            width: 1624,
-            height: 1062,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/halo-custom-field-builder/build_field_by_hand.mp4"),
-            alt: "Manually creating a custom field",
-            caption: Some("Manually creating a custom field"),
-            width: 1624,
-            height: 1062,
-        },
-    ],
     facts: &[
         "Name, Label and FieldType validate at construction, so a malformed field is rejected before anything reaches the API",
         "The OAuth token is cached and checked before every request, with a 30-second expiry buffer, so a long run or a pause in debug mode renews it rather than failing with a 401",
@@ -534,43 +453,6 @@ const MARVIN: Project = Project {
     headline: "CLI chatbot on Rig framework. Streaming, tool use, web search, context management.",
     repo_url: "https://github.com/scadoshi/marvin",
     summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/marvin/help_cmd_std_chat.mp4"),
-            alt: "Help command and a standard chat exchange",
-            caption: Some("/help and a standard chat exchange"),
-            width: 1580,
-            height: 1018,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/marvin/commands.mp4"),
-            alt: "Slash command tour",
-            caption: Some("Slash command tour"),
-            width: 1624,
-            height: 1062,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/marvin/import_chat_math_tool_call.mp4"),
-            alt: "Importing a chat and a math tool call",
-            caption: Some("Importing a chat and a math tool call"),
-            width: 1624,
-            height: 1062,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/marvin/tavily_web_tool_calls.mp4"),
-            alt: "Tavily web search tool calls",
-            caption: Some("Tavily web search tool calls"),
-            width: 1624,
-            height: 1062,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/marvin/model_switch_mid_chat.mp4"),
-            alt: "Switching Anthropic models mid-chat",
-            caption: Some("Switching Anthropic models mid-chat"),
-            width: 1624,
-            height: 1062,
-        },
-    ],
     facts: &[
         "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model constants had gone stale and were 404ing the API. Filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR, and argued in the thread that constants pinned to someone else's source of truth are the wrong primitive. Marvin fetches the model list at runtime instead",
         "Each slash command is a method on Chat in its own file, routed through one ChatInput enum. It started as one file and grew module boundaries as it earned them",
@@ -670,45 +552,6 @@ const CHICKADEE: Project = Project {
     headline: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
     repo_url: "https://github.com/scadoshi/chickadee",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/chickadee/01-cli-basics.mp4"),
-            alt: "CLI REPL: set, get, and a delete that writes a tombstone",
-            caption: Some("Set, get, and a delete that writes a tombstone rather than erasing"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/chickadee/02-wal-on-disk.mp4"),
-            alt: "Hex dump of the write-ahead log showing headers, magic bytes, keys and values",
-            caption: Some(
-                "The WAL in hex: a 10-byte header per entry, and CD marking every boundary",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/chickadee/03-durability.mp4"),
-            alt: "Process killed and restarted, with keys rebuilt by replaying the log",
-            caption: Some("Kill the process and the memtable dies with it. The log rebuilds it"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/chickadee/04-corruption-recovery.mp4"),
-            alt: "One byte flipped in the log; the bad entry is dropped and later entries survive",
-            caption: Some("One flipped byte: the bad entry is dropped, everything after it lives"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/chickadee/05-concurrent-clients.mp4"),
-            alt: "Two TCP clients reading and writing the same store on separate threads",
-            caption: Some("Two connections, two threads, one store"),
-            width: 1624,
-            height: 978,
-        },
-    ],
     facts: &[
         "Built phase by phase from the Bitcask paper up to a full LSM-tree: WAL, memtable, SSTables, bloom filters, k-way compaction, then a TCP server on top",
         "Every entry carries a 10-byte header with magic bytes and a CRC32. When a checksum fails the reader scans byte-by-byte to the next magic marker, so corruption costs one entry instead of the file",
@@ -814,7 +657,6 @@ const HERON: Project = Project {
     headline: "The server behind the numbers on this site. It reads GitHub, counts lines and tests itself, and keeps the answers in Steller.",
     repo_url: "https://github.com/scadoshi/heron",
     summary: "The service behind this site's numbers, running on Steller. It found a bug in Steller on its first day.",
-    media: &[],
     site: Some(Link {
         label: "api.scadoshi.dev/stats",
         url: "https://api.scadoshi.dev/stats",
@@ -884,7 +726,6 @@ const STELLER: Project = Project {
     headline: "A key-value store in Rust that speaks Redis's wire protocol, so a real redis-cli connects to it. I benchmarked it against Redis 8.",
     repo_url: "https://github.com/scadoshi/steller",
     summary: "A key-value store in Rust that speaks Redis's protocol. redis-cli connects to it, and I benchmarked it against Redis 8.",
-    media: &[],
     site: Some(Link {
         label: "Benchmarks",
         url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/BENCHMARKS.md",
@@ -960,13 +801,6 @@ const UPSEE: Project = Project {
     headline: "Counts pull-ups from a webcam in real time, with the pose-estimation model running on the machine, not in the cloud.",
     repo_url: "https://github.com/scadoshi/upsee",
     summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
-    media: &[MediaItem {
-        src: asset!("/assets/projects/upsee/upsee-demo.mp4"),
-        alt: "Upsee counting pullups in real time from webcam input",
-        caption: Some("Real-time pose estimation and rep counting via on-device MoveNet inference"),
-        width: 800,
-        height: 450,
-    }],
     facts: &[
         "tract is the Rust-native inference path. Three calls take an ONNX file to runnable: model_for_path, into_optimized, into_runnable. No Python, no cloud",
         "square_bounds picks the centered square and the frame is cropped to it before the resize. Skipping the distortion measurably improved keypoint confidence",
@@ -1043,13 +877,6 @@ const GOTCHA: Project = Project {
     headline: "A desk lock for macOS and Linux: it takes over the keyboard and mouse and photographs anyone who touches them.",
     repo_url: "https://github.com/scadoshi/gotcha",
     summary: "Locks the keyboard and mouse and photographs whoever touches them.",
-    media: &[MediaItem {
-        src: asset!("/assets/projects/gotcha/demo.mp4"),
-        alt: "Keyboard and mouse input triggering intruder captures",
-        caption: Some("Keyboard and mouse input triggering intruder captures"),
-        width: 1132,
-        height: 736,
-    }],
     facts: &[
         "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates",
         "Linux enumerates /dev/input/event*, filters by capability, grabs each device and polls with nix::poll. macOS installs a Core Graphics event tap on its own thread and run loop and answers Drop for every keyboard and mouse event, while the camera shoots on the main thread",
@@ -1126,42 +953,6 @@ const RUSTMAS: Project = Project {
     headline: "Advent of Code tooling in Rust. Fetches inputs, runs solutions, checks them against an independent solver, submits for stars.",
     repo_url: "https://github.com/scadoshi/rustmas",
     summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/rustmas/01-run-a-day.mp4"),
-            alt: "Running one day's solution, showing both answers and their timings",
-            caption: Some("One day, both parts, and what each one cost. Offline, from cache"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/rustmas/02-independent-solver.mp4"),
-            alt: "The same day validated against an independent solver, both parts marked correct",
-            caption: Some(
-                "Someone else's implementation, used as a regression check. No account needed",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/rustmas/03-every-year-at-once.mp4"),
-            alt: "Every written solution across eleven years running in under half a second",
-            caption: Some(
-                "Drop the filters and it runs everything, skipping unwritten days before they download",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/rustmas/04-the-cache.mp4"),
-            alt: "The cache on disk: puzzle text, input, and a SHA-256 of the cookie that fetched it",
-            caption: Some(
-                "The cache keeps the whole puzzle, plus a hash of the cookie that fetched the input",
-            ),
-            width: 1624,
-            height: 978,
-        },
-    ],
     facts: &[
         "The two clients are named for who they talk to, not which one is official. AocClient carries the session cookie and grades each part exactly once. SolverClient needs no account and answers the same question every time, which is what makes it a regression check rather than a one-shot",
         "Dispatch hands back a function pointer instead of calling it. The registry can be asked whether a day exists without holding its input, so a run over every year skips unwritten days before downloading anything for them",
@@ -1224,42 +1015,6 @@ const SHARPMAS: Project = Project {
     headline: "Advent of Code tooling in C#, rebuilt from the Rust original down to the output format.",
     repo_url: "https://github.com/scadoshi/sharpmas",
     summary: "The same tooling rebuilt in C#.",
-    media: &[
-        MediaItem {
-            src: asset!("/assets/projects/sharpmas/01-run-a-day.mp4"),
-            alt: "The C# port running one day's solution with the same output shape as Rustmas",
-            caption: Some(
-                "Same subcommands, same filters, same output. Different language under it",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/sharpmas/02-independent-solver.mp4"),
-            alt: "Answers validated against the independent solver, both parts marked correct",
-            caption: Some("The same check against the same independent solver"),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/sharpmas/03-sum-types-in-csharp.mp4"),
-            alt: "An abstract record with a private constructor and sealed nested cases",
-            caption: Some(
-                "What C# has instead of an enum: a private constructor closing the set of cases",
-            ),
-            width: 1624,
-            height: 978,
-        },
-        MediaItem {
-            src: asset!("/assets/projects/sharpmas/04-same-tool-two-languages.mp4"),
-            alt: "Rustmas and Sharpmas side by side running the same command on the same puzzle",
-            caption: Some(
-                "Side by side on the same puzzle. Same answers, same verdicts, honest timings",
-            ),
-            width: 1624,
-            height: 978,
-        },
-    ],
     facts: &[
         "ISolution<TSelf> with a static abstract Parse. Rust's trait has an associated function returning Self, and C#'s static abstract interface members are the nearest thing. A static member has nothing to dispatch on, so the runner is generic for that reason alone",
         "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend",
@@ -1331,45 +1086,6 @@ public static async Task<Solved> Solve<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The display size in an mp4's video track header: the first `tkhd` box
-    /// with a nonzero width, its width and height as 16.16 fixed point.
-    fn mp4_size(bytes: &[u8]) -> Option<(u32, u32)> {
-        let read = |i: usize| -> Option<u32> {
-            let word: [u8; 4] = bytes.get(i..i.checked_add(4)?)?.try_into().ok()?;
-            Some(u32::from_be_bytes(word) >> 16)
-        };
-        let mut from = 0;
-        while let Some(at) = bytes.get(from..)?.windows(4).position(|w| w == b"tkhd") {
-            let body = from.checked_add(at)?.checked_add(4)?;
-            // Version 1 widens the three times and the duration to 8 bytes.
-            let skip = if *bytes.get(body)? == 1 { 88 } else { 76 };
-            let size_at = body.checked_add(skip)?;
-            let (width, height) = (read(size_at)?, read(size_at.checked_add(4)?)?);
-            if width > 0 {
-                return Some((width, height));
-            }
-            from = body;
-        }
-        None
-    }
-
-    /// A video's reserved box is its file's own frame size, so swapping one
-    /// file for another without updating its size fails here.
-    #[test]
-    fn every_video_reserves_its_files_size() {
-        let mut checked = 0;
-        for project in Section::ALL.iter().flat_map(|s| s.projects()) {
-            for item in project.media {
-                let (width, height) = (item.width, item.height);
-                let path = item.src.bundled().absolute_source_path().to_owned();
-                let bytes = std::fs::read(&path).unwrap();
-                assert_eq!(mp4_size(&bytes), Some((width, height)), "{path}");
-                checked += 1_u32;
-            }
-        }
-        assert_eq!(checked, 28, "every video on the site");
-    }
 
     /// A project's headline is its page's meta description, which a search
     /// result cuts off past 160 characters.

@@ -5,7 +5,6 @@ pub(crate) mod code_block;
 pub(crate) mod cta;
 pub(crate) mod fleet;
 pub(crate) mod footer;
-pub(crate) mod gallery;
 pub(crate) mod hand;
 pub(crate) mod heatmap;
 pub(crate) mod linked_text;

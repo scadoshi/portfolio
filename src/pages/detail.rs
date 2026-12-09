@@ -1,12 +1,11 @@
 use dioxus::prelude::*;
 use orangui::icons::{self, ExternalArrow};
-use orangui::{LinkButton, NavCtaIcon};
+use orangui::{Feed, FeedSection, LinkButton, NavCtaIcon};
 
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
-use crate::components::gallery::ProjectGallery;
 use crate::components::hand::Hand;
 use crate::components::linked_text::LinkedText;
 use crate::components::orangui_showcase::OranguiShowcase;
@@ -108,9 +107,6 @@ fn detail_view(project: &'static Project, path: String) -> Element {
             if project.slug == "orangui" {
                 OranguiShowcase {}
             }
-            if !project.media.is_empty() {
-                ProjectGallery { items: project.media }
-            }
             div { class: "excerpts",
                 for snippet in project.snippets {
                     section { key: "{project.slug}-{snippet.title}", class: "excerpt",
@@ -139,9 +135,13 @@ pub fn ProjectDetail(slug: String) -> Element {
     let Some(project) = data::find_project(&slug) else {
         return rsx! {
             document::Title { "Project not found | Scotty Fermo" }
-            div { class: "not-found",
-                h1 { "Project not found" }
-                p { "No project matches \"{slug}\"." }
+            div { class: "index-page content-enter",
+                Feed {
+                    FeedSection {
+                        h1 { "Project not found" }
+                        p { "No project matches \"{slug}\"." }
+                    }
+                }
             }
         };
     };

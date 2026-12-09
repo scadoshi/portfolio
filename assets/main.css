@@ -314,25 +314,6 @@ a.panel-action:visited {
     margin-top: 1rem;
 }
 
-/* === Gallery on narrow screens === */
-
-@media (max-width: 56rem) {
-
-    /* Phone-scale media: the desktop 70vh floor makes the demo panel swallow
-       a small screen, so let the body collapse to the video and cap its height. */
-    .project-gallery .gallery-body {
-        min-height: 0;
-    }
-
-    .project-gallery .gallery-image {
-        max-height: 55vh;
-    }
-
-    .project-gallery .gallery-video {
-        --media-max-h: 55vh;
-    }
-}
-
 /* Headings kept for document outline while the panel eyebrows do the
    visible labeling. */
 .sr-only {
@@ -405,80 +386,12 @@ a.panel-action:visited {
     color: var(--text-subtle);
 }
 
-/* === Project Gallery === */
-
-/* A direct child of .project-detail, which is a flex column with its own gap,
-   so the gallery carries no margin of its own and matches the panels' width.
-   It used to be capped and centered for life inside a half-width band column. */
-.project-gallery {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-}
-
-.gallery-image {
-    display: block;
-    min-width: 0;
-    max-width: 100%;
-    max-height: 70vh;
-    height: auto;
-    object-fit: contain;
-    border-radius: var(--chip-radius);
-    animation: gallery-fade-in 0.25s ease-out;
-}
-
 @keyframes gallery-fade-in {
     from {
         opacity: 0;
     }
     to {
         opacity: 1;
-    }
-}
-
-/* A video's box takes its file's shape (`--media-w` and `--media-h`, set
-   inline) inside the media's bounds: the panel's width, and 70vh tall (55vh
-   on a phone). The box holds that size from the first paint, so nothing
-   moves as the video arrives. */
-.gallery-video {
-    --media-max-h: 70vh;
-    width: min(100%, calc(var(--media-max-h) * var(--media-w) / var(--media-h)));
-    aspect-ratio: var(--media-w) / var(--media-h);
-    border-radius: var(--chip-radius);
-}
-
-.gallery-video > .gallery-image {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-}
-
-/* Until the video's first frame can paint, or it fails to load, its box is
-   a skeleton in zwipe's ghost fill and pulse, and the video, spinner and
-   all, stays hidden. Its fade starts when the box stops pending. */
-.gallery-video-pending {
-    background-color: var(--border-muted);
-    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.gallery-video-pending > .gallery-image {
-    opacity: 0;
-    animation: none;
-}
-
-@keyframes skeleton-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    61.8% {
-        opacity: 0.4;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .gallery-video-pending {
-        animation: none;
     }
 }
 
