@@ -1600,24 +1600,23 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 /* The plain pages (projects, contribute): headings and text on the page
-   color, no panels, in a reading column. Type scale: h1 1.3125rem, h2 1.125rem,
-   h3 1rem, body 0.875rem, small 0.75rem muted (the 21/18/16/14/12 scale at a
-   16px root). */
+   color, no panels, in a reading column. Type scale: the 21/18/16/14/12 scale
+   at a 16px root, small text muted. */
 .index-page.flow {
     display: block;
     max-width: 46rem;
+    font-size: 0.875rem;
 }
 .flow h1 { font-size: 1.3125rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: 2.5rem 0 .5rem; }
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
-.flow { font-size: .875rem; }
 .flow p { margin: 0 0 .75rem; }
 .flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 .2rem; }
 .flow-channel { margin-top: 2rem; }
 
-/* A project on the index: its name on one line, what it is under it. Visited
-   and hover keep the accent name, since the global link colors outrank one
-   class. */
+/* A project on the index: its name on one line, what it is under it. The
+   visited rule keeps the accent name, since the global link colors outrank
+   one class. */
 .project-row,
 .project-row:visited {
     display: block;
@@ -1643,9 +1642,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 @media (hover: hover) {
-    .project-row:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+    a.project-row:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--accent-primary); }
     a.link-btn:hover { background: color-mix(in srgb, var(--text-primary) 18%, transparent); color: var(--text-primary); }
-    a.project-row:hover { color: var(--accent-primary); }
 }
 
 /* The external-link arrow: round-capped, in the label's color, nudging along
@@ -1661,130 +1659,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     stroke-linecap: round;
     stroke-linejoin: round;
     transition: transform 0.25s ease;
-}
-
-/* === Not Found === */
-
-/* The card, its rule, and the body come from the shared Panel; this wrapper
-   only narrows it and keeps the dead-end voice zite uses for a stopped page:
-   the title red, uppercase, centered and slowly pulsing rather than the usual
-   left-aligned accent heading. */
-.not-found-page {
-    max-width: 25rem;
-    /* bottom margin auto absorbs the free space in the flex column, pinning a
-       following footer to the bottom without stretching this card. */
-    margin: 0 auto auto;
-}
-
-.not-found-page .panel-title {
-    color: var(--color-error);
-    text-transform: uppercase;
-    text-align: center;
-    animation: not-found-pulse 1.6s ease-in-out infinite;
-}
-
-.not-found-page .panel-eyebrow-row,
-.not-found-page .card-summary {
-    justify-content: center;
-    text-align: center;
-}
-
-@keyframes not-found-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.45;
-    }
-}
-
-/* === Changelog (cairn) === */
-
-/* zwipe's changelog rules (zwipe-components' magic.css), so the two read
-   the same. */
-/* The drill-down's rows of chips, closer together than the cards. */
-.changelog-chips {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.changelog-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.changelog-filter .chip {
-    font-family: inherit;
-}
-
-.changelog-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-/* === Index pages (projects, contribute) ===
-   Type scale: h1 21px, h2 18px bold, h3 16px bold, body 14px, small 12px muted. */
-
-.index-page {
-    max-width: var(--page-max);
-    margin: 0 auto;
-    padding: 0 1.5rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-/* The plain pages (projects, contribute): headings and text on the page
-   color, no panels. */
-.index-page.flow { display: block; font-size: 14px; }
-.index-page.flow h1 { font-size: 21px; font-weight: 700; margin: 1.5rem 0 .75rem; }
-.index-page.flow h2 { font-size: 18px; font-weight: 700; margin: 2.5rem 0 .5rem; }
-.index-page.flow h3 { font-size: 16px; font-weight: 700; margin: 0; }
-.index-page.flow { font-size: .875rem; }
-.flow p { margin: 0 0 .75rem; }
-.index-page.flow .small { font-size: 12px; color: var(--text-muted); margin: 0 0 .2rem; }
-.channel { margin-top: 2rem; }
-
-/* A project on the index: its name on one line, what it is under it. */
-.project-row {
-    display: block;
-    margin: 0 -.75rem;
-    padding: .7rem .75rem;
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    color: var(--accent-primary);
-}
-.project-row p { margin: .15rem 0 0; color: var(--text-muted); }
-@media (hover: hover) {
-    .project-row:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
-    .link-btn:hover { background: color-mix(in srgb, var(--text-primary) 14%, transparent); }
-}
-
-/* A filled neutral button that leaves the page, label then arrow. */
-.link-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    height: 36px;
-    padding: 0 .9rem;
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    color: var(--text-primary);
-}
-
-.arrow {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 /* === Not Found === */
