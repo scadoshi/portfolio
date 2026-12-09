@@ -1443,7 +1443,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .flow p { margin: 0 0 .75rem; }
 .flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 .2rem; }
-.flow-channel { margin-top: 2rem; }
 
 /* A project on the index: its name on one line, what it is under it. The
    visited rule keeps the accent name, since the global link colors outrank
@@ -1955,3 +1954,6 @@ html.js:not(.splash-skip).splash-over .splash {
         transform: translate(-50%, -50%);
     }
 }
+
+/* A feed page's title, in the plain pages' scale. */
+.feed h1 { margin: 0 0 var(--space-3); font-size: 1.3125rem; font-weight: 700; }

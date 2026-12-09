@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use orangui::LinkButton;
+use orangui::{Feed, FeedChannel, FeedSection};
 
 use crate::components::page_meta::PageMeta;
 
@@ -42,14 +42,20 @@ pub fn Contribute() -> Element {
             description: "Support continued open-source Rust development from Scotty Fermo via Stripe, Buy Me a Coffee, or GitHub Sponsors.",
             path: "/contribute/",
         }
-        div { class: "index-page flow content-enter",
-            h1 { "Contribute" }
-            p { "I build open-source Rust tools. If my work has been useful, consider supporting continued development." }
-            for channel in CHANNELS {
-                section { key: "{channel.name}", class: "flow-channel",
-                    p { class: "flow-note", "{channel.cadence}" }
-                    p { "{channel.line}" }
-                    LinkButton { href: channel.href, "{channel.name}" }
+        div { class: "index-page content-enter",
+            Feed {
+                FeedSection {
+                    h1 { "Contribute" }
+                    p { "I build open-source Rust tools. If my work has been useful, consider supporting continued development." }
+                }
+                for channel in CHANNELS {
+                    FeedChannel {
+                        key: "{channel.name}",
+                        eyebrow: channel.cadence,
+                        summary: channel.line,
+                        href: channel.href,
+                        action: channel.name,
+                    }
                 }
             }
         }

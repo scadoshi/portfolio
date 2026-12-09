@@ -1,10 +1,10 @@
 use dioxus::prelude::*;
-use orangui::icons::ExternalArrow;
+use orangui::icons::{self, ExternalArrow};
 use orangui::{LinkButton, NavCtaIcon};
 
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block::CodeBlock;
-use crate::components::cta::{APP_STORE, GITHUB, GOOGLE_PLAY};
+use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
 use crate::components::gallery::ProjectGallery;
 use crate::components::hand::Hand;
@@ -49,7 +49,7 @@ fn actions(project: &Project) -> Vec<Action> {
     if let Some(path) = project.changelog_path {
         all.push(Action::Page("Changelog", path));
     }
-    all.push(Action::Square("GitHub", project.repo_url, GITHUB));
+    all.push(Action::Square("GitHub", project.repo_url, icons::GITHUB));
     if let Some(url) = project.store_url {
         all.push(Action::Square("App Store", url, APP_STORE));
     }
