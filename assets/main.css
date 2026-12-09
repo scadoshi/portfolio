@@ -1371,6 +1371,15 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     gap: 0.5rem;
 }
 
+/* On its own page the Contribute link stays and is lit the way the nav's
+   current link is: the accent over the faint fill. */
+.footer-links a.active {
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--chip-radius);
+    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: var(--nav-current);
+}
+
 .footer-built-repo,
 .footer-built-repo:visited {
     color: var(--ink-accent-primary, var(--accent-primary));

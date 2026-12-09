@@ -35,8 +35,6 @@ pub fn Navbar() -> Element {
     let mut open = use_signal(|| false);
     // Handed to ThemePicker, so Escape can close its menu too.
     let theme_open = use_signal(|| false);
-    // The link to the page you are on is left out.
-    let on_projects = matches!(use_route::<Route>(), Route::Projects {});
     // Escape closes whichever menu is open, the phone menu included.
     use_effect(move || {
         spawn(async move {
@@ -79,13 +77,12 @@ pub fn Navbar() -> Element {
                 }
             },
             links: rsx! {
-                if !on_projects {
-                    li {
-                        Link {
-                            to: Route::Projects {},
-                            onclick: move |_| open.set(false),
-                            "Projects"
-                        }
+                li {
+                    Link {
+                        to: Route::Projects {},
+                        active_class: "active",
+                        onclick: move |_| open.set(false),
+                        "Projects"
                     }
                 }
                 // Outbound CTAs as icon pills in palette slot 5. Hidden in

@@ -12,8 +12,6 @@ use crate::components::cta::CTAS;
 /// The site footer, drawn under every page.
 #[component]
 pub fn Footer() -> Element {
-    // Contribute is not offered on its own page.
-    let on_contribute = matches!(use_route::<Route>(), Route::Contribute {});
     rsx! {
         footer { class: "site-footer",
             div { class: "footer-row",
@@ -27,9 +25,7 @@ pub fn Footer() -> Element {
                         path: cta.path,
                     }
                 }
-                if !on_contribute {
-                    Link { to: Route::Contribute {}, "Contribute" }
-                }
+                Link { to: Route::Contribute {}, active_class: "active", "Contribute" }
                 }
             }
             p { class: "site-footer-note",
