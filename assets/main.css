@@ -152,10 +152,8 @@ body {
 }
 
 .theme-wrapper {
-    /* Every 4th line, drawn a notch stronger (see the ::before layers), so
-       the backdrop reads as drafting paper instead of a flat mesh. */
-    --grid-line-major: color-mix(in srgb, var(--text-primary) 9%, transparent);
     min-height: 100vh;
+    background-color: var(--bg-primary);
     color: var(--text-primary);
     display: flex;
     flex-direction: column;
@@ -1252,8 +1250,19 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
 .excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem var(--panel-gap); margin-top: 2.5rem; }
+/* Side by side, an excerpt's title, line, code and source take four shared
+   rows, so the code blocks of a pair start on the same line however many
+   lines the descriptions run. */
 @media (min-width: 56rem) {
-    .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+    .excerpt {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        margin-bottom: 2.5rem;
+    }
+    .excerpt > * { align-self: start; }
 }
 .excerpt h2 { margin-top: 0; }
 .excerpt .flow-note { margin: .5rem 0 0; }
@@ -1699,7 +1708,7 @@ rect.fleet-bar {
     background-color: currentColor;
 }
 
-.bench-caption {
+p.bench-caption {
     margin: 0.75rem 0 0;
     color: var(--text-muted);
     font-size: 0.85rem;
@@ -1868,14 +1877,6 @@ rect.fleet-bar {
     .commits-hit:hover + .commits-dot {
         r: 4;
     }
-}
-
-/* The wrapper is its own stacking context, so the GridCells layer (z-index
-   -1) stays under every panel in it, including mid-rain when each cell
-   carries a transform. The wrapper paints no background of its own; the
-   layer paints the sink. */
-.theme-wrapper {
-    isolation: isolate;
 }
 
 /* === Splash (orangui::Splash) === */

@@ -11,8 +11,8 @@ mod route;
 mod stats;
 
 use orangui::{
-    COMPONENTS_CSS, GridCells, NAV_GLIDE_JS, REVEAL_JS, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS,
-    ThemeConfig, use_persisted_theme, use_theme_wipe_follow,
+    COMPONENTS_CSS, NAV_GLIDE_JS, REVEAL_JS, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig,
+    use_persisted_theme, use_theme_wipe_follow,
 };
 pub use route::Route;
 
@@ -165,8 +165,7 @@ fn NavbarLayout() -> Element {
         shown: follow.shown,
         follow,
     });
-    // Core's css_class() is just "theme-{name}-{mode}"; the wrapper class
-    // carries this site's fixed-grid background layer.
+    // Core's css_class() is just "theme-{name}-{mode}".
     let css_class = theme.read().css_class();
     // The window's scrollbar is painted at html, above the wrapper, so the
     // theme's border color is copied up to it on every theme change.
@@ -210,10 +209,6 @@ fn NavbarLayout() -> Element {
             // Hidden until focused: the first Tab stop, past the nav.
             a { class: "skip-link", href: "#content", "Skip to content" }
             components::navbar::Navbar {}
-            // Still: drawn in place on first paint. The splash's own field
-            // rains in over it, the same seeded cells, so when the overlay
-            // fades the backdrop is already there and nothing rains twice.
-            GridCells { still: true }
             main { id: "content", class: "content", tabindex: "-1",
                 Outlet::<Route> {}
             }
