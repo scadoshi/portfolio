@@ -1085,6 +1085,8 @@ public static async Task<Solved> Solve<T>(
 
 #[cfg(test)]
 mod tests {
+    use dioxus::prelude::Routable;
+
     use super::*;
 
     /// A project's headline is its page's meta description, which a search
