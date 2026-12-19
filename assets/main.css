@@ -298,6 +298,13 @@ a.panel-action:visited {
     outline: none;
 }
 
+/* Keyboard focus is the accent on everything Tab reaches, scrolling code
+   blocks included, which no control rule covers. */
+:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 /* A long word or a bare URL breaks where it would run past the page, so a
    phone never scrolls sideways. Code keeps its lines and scrolls in its own
    box. */
@@ -1028,6 +1035,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .code-content {
+    /* The browser gives pre its own monospace, which beats the inherited
+       site font; inherit puts JetBrains Mono back. */
+    font-family: inherit;
     padding: 1rem;
     overflow-x: auto;
     font-size: 0.85rem;
@@ -1515,6 +1525,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Stacked, the chart keeps its readable width and scrolls sideways, as
+       on the Steller page, instead of shrinking its labels. */
+    .home .proof .chart-plot {
+        min-width: 40rem;
+    }
+
     .home .intro {
         font-size: 1.125rem;
     }
@@ -1615,22 +1631,10 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 /* The shared Chip is a button here; it needs the font restated, as zite's
-   filter rows do. Hover lives here rather than in the shared sheet, which the
-   app's WebView also loads, where a hover can stick after a tap. */
+   filter rows do. Its shadow and hover are the kit's. */
 .theme-wrapper .fleet-metrics .chip {
     font: inherit;
     font-size: 0.75rem;
-}
-
-@media (hover: hover) {
-    .theme-wrapper .fleet-metrics .chip:not(.selected):hover {
-        border-color: var(--accent-primary);
-        color: var(--accent-primary);
-    }
-
-    .theme-wrapper .fleet-metrics .chip:hover {
-        transform: translateY(-2px);
-    }
 }
 
 rect.fleet-bar {
@@ -1649,13 +1653,6 @@ rect.fleet-bar {
     .fleet-value {
         transition: none;
         transform: none;
-    }
-
-    @media (hover: hover) {
-        .theme-wrapper .fleet-metrics .chip:hover {
-            transition: none;
-            transform: none;
-        }
     }
 }
 
@@ -1701,17 +1698,6 @@ rect.fleet-bar {
 .theme-wrapper .bench-commands .chip {
     font: inherit;
     font-size: 0.75rem;
-}
-
-@media (hover: hover) {
-    .theme-wrapper .bench-commands .chip:not(.selected):hover {
-        border-color: var(--accent-primary);
-        color: var(--accent-primary);
-    }
-
-    .theme-wrapper .bench-commands .chip:hover {
-        transform: translateY(-2px);
-    }
 }
 
 .bench-chart {
@@ -1801,8 +1787,9 @@ p.bench-caption {
     position: relative;
     width: 90%;
     /* Never narrower than a readable figure: on a phone .chart-scroll scrolls
-       sideways instead of the chart shrinking. */
-    min-width: 36rem;
+       sideways instead of the chart shrinking. 40rem is the 640-unit
+       viewBox, so the 11px labels draw at 11px. */
+    min-width: 40rem;
     margin-inline: auto;
 }
 

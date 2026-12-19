@@ -16,9 +16,9 @@ impl Metric {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Tests => "tests",
-            Self::Lines => "lines",
-            Self::Lints => "clippy lints",
+            Self::Tests => "Tests",
+            Self::Lines => "Lines",
+            Self::Lints => "Clippy lints",
         }
     }
 

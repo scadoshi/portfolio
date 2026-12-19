@@ -205,13 +205,13 @@ pub fn Benchmark() -> Element {
                 text {
                     class: "bench-axis",
                     x: "{LEFT + (WIDTH - LEFT - RIGHT) / 2.0}", y: "{HEIGHT - 6.0}", text_anchor: "middle",
-                    "concurrent clients, log scale"
+                    "Concurrent clients, log scale"
                 }
                 text {
                     class: "bench-axis",
                     transform: "rotate(-90)",
                     x: "{-(TOP + (HEIGHT - TOP - BOTTOM) / 2.0)}", y: "12", text_anchor: "middle",
-                    "requests per second"
+                    "Requests per second"
                 }
                 // The two series, with a dot on every measured point. pathLength
                 // 1 so one dash animation draws either curve; the dots pop in
