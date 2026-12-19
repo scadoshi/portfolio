@@ -84,7 +84,8 @@ html.js:not(.hydrated) .heat-halo {
     font-family: "JetBrains Mono", monospace;
     /* The viewport-height term keeps the mark from eating a short screen,
        where everything under it is what the page is actually about. */
-    font-size: clamp(0.45rem, min(2.1vw, 2.2vh), 1.1rem);
+    --logo-size: clamp(0.45rem, min(2.1vw, 2.2vh), 1.1rem);
+    font-size: var(--logo-size);
     line-height: 0.9;
     white-space: pre;
     text-align: left;
@@ -1123,16 +1124,17 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .project-visual { flex: 1 1 30rem; min-width: 0; }
 .project-text { flex: 1 1 22rem; min-width: 0; max-width: 46rem; }
 
-/* Facts: plain list items with a small square bullet in the muted color. */
+/* Facts: plain list items with a small round dot in the muted color. */
 .flow ul.facts { list-style: none; margin: 0 0 1rem; padding: 0; }
 .flow ul.facts li { position: relative; padding-left: 1.1rem; margin-bottom: .35rem; }
 .flow ul.facts li::before {
     content: "";
     position: absolute;
     left: 0;
-    top: .6em;
-    width: 5px;
-    height: 5px;
+    top: .55em;
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
     background: var(--text-muted);
 }
 
@@ -1368,6 +1370,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .home .logo {
+    /* Again here, since the kit's feed heading size outranks a bare class. */
+    font-size: var(--logo-size);
     margin: 0 0 1.25rem;
 }
 
@@ -1395,7 +1399,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .home .prow .project-row h2 {
-    font-size: 1.75rem;
+    font-size: 2rem;
     line-height: 1.15;
     margin-bottom: 0.6rem;
 }
@@ -1513,6 +1517,10 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
     .home .intro {
         font-size: 1.125rem;
+    }
+
+    .home .prow .project-row h2 {
+        font-size: 1.75rem;
     }
 }
 
