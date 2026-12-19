@@ -1540,9 +1540,13 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     }
 
     /* Stacked, the chart keeps its readable width and scrolls sideways, as
-       on the Steller page, instead of shrinking its labels. */
+       on the Steller page, instead of shrinking its labels. It also stops
+       growing at 58rem, where its 11-unit labels draw at 16px, and sits at
+       the column's left edge like the hand above it. */
     .home .proof .chart-plot {
         min-width: 40rem;
+        max-width: 58rem;
+        margin-inline: 0;
     }
 }
 
