@@ -941,6 +941,15 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     padding: 0.4rem 0 0.8rem;
 }
 
+/* The demo header's title is an h2, so the page keeps one h1. It takes the
+   size and margins .flow h1 gives a kit header title on this page. */
+.theme-wrapper .phone-screen .page-header > h2 {
+    font-size: 1.3125rem;
+    font-weight: 700;
+    margin: 1.5rem 0 .75rem;
+    color: var(--text-primary);
+}
+
 .theme-wrapper .phone-screen .settings-sections {
     width: calc(100% - 1.5rem);
 }

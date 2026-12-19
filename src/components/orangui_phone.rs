@@ -13,8 +13,8 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use orangui::{
     ActionBar, AlertDialog, BottomSheet, Button, ButtonVariant, Chip, DarkModeButton, DialogAction,
-    DialogHostView, HintKey, IconButton, InfoButton, ModeIcon, PageHeader, TOAST_NORMAL,
-    ThemeConfig, ThemeSheet, ToastStack, display_theme_name, icons, use_dialog_host,
+    DialogHostView, HintKey, IconButton, InfoButton, ModeIcon, TOAST_NORMAL, ThemeConfig,
+    ThemeSheet, ToastStack, display_theme_name, icons, use_dialog_host,
 };
 
 use super::navbar::ThemeWipe;
@@ -245,7 +245,11 @@ fn PhoneApp(site: Signal<ThemeConfig>, picked: Signal<ThemeConfig>) -> Element {
     rsx! {
         div { class: "phone-app",
             div { class: "phone-status" }
-            PageHeader { title: "Orangui".to_string(), leading: rsx! {} }
+            // The kit header's markup with an h2 title: the page around the
+            // phone has its own h1.
+            header { class: "page-header",
+                h2 { "Orangui" }
+            }
             div { class: "screen-content",
                 div { class: "settings-sections",
                     div { class: "settings-list",
