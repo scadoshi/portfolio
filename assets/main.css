@@ -1531,11 +1531,10 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     background: var(--border-secondary);
 }
 
-@media (max-width: 760px) {
-    .home .feed-section {
-        padding-block: 2.5rem;
-    }
-
+/* One column below 1300px: from 1300 up the two-column chart is at its
+   widest (the page's 80rem cap), so narrower screens stack instead of
+   squeezing it. */
+@media (max-width: 1299px) {
     .home .prow {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1544,6 +1543,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
        on the Steller page, instead of shrinking its labels. */
     .home .proof .chart-plot {
         min-width: 40rem;
+    }
+}
+
+@media (max-width: 760px) {
+    .home .feed-section {
+        padding-block: 2.5rem;
     }
 
     .home .intro {
