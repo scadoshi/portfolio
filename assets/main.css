@@ -1046,6 +1046,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin: 0;
 }
 
+/* The frame clips anything outside it, so a focused block draws its ring
+   inside. */
+.code-content:focus-visible {
+    outline-offset: -2px;
+}
+
 .code-content code {
     font-family: "JetBrains Mono", monospace;
     white-space: pre;
