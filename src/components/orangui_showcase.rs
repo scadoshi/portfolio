@@ -798,7 +798,7 @@ fn ChartShowcase() -> Element {
             p { class: "kit-use",
                 "A value over time. The line never overshoots a point, and hovering names the month."
             }
-            div { class: "chart-scroll scroll-fade-x",
+            div { class: "chart-scroll",
                 div { class: "kit-plot", onmouseleave: move |_| tip.set(None),
                     // Keyed on the panel's replay count: a new key, a new SVG,
                     // and the line draws again.
@@ -947,7 +947,7 @@ fn HeatShowcase() -> Element {
             p { class: "kit-use",
                 "A year, one cell a day, darker when busier. The three busiest days glow. The tags underneath sum it up; on a phone, a tapped day's tags take their place for a few seconds."
             }
-            div { class: "chart-scroll scroll-fade-x kit-heat",
+            div { class: "chart-scroll kit-heat",
                 div { class: "kit-heat-plot", onmouseleave: move |_| tip.set(None),
                     // Keyed on the panel's replay count: a new SVG, and the
                     // cells sweep in again.

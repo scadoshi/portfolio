@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use orangui::icons::{self, ExternalArrow};
-use orangui::{Feed, FeedSection, LinkButton, NavCtaIcon};
+use orangui::{LinkButton, NavCtaIcon};
 
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block::CodeBlock;
@@ -135,13 +135,11 @@ pub fn ProjectDetail(slug: String) -> Element {
     let Some(project) = data::find_project(&slug) else {
         return rsx! {
             document::Title { "Project not found | Scotty Fermo" }
-            div { class: "index-page content-enter",
-                Feed {
-                    FeedSection {
-                        h1 { "Project not found" }
-                        p { "No project matches \"{slug}\"." }
-                    }
-                }
+            // The reading column, as the plain pages; the nav's Projects link
+            // is the way on, so the page adds no button.
+            div { class: "index-page flow content-enter",
+                h1 { "Project not found" }
+                p { "No project matches \"{slug}\"." }
             }
         };
     };

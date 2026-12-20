@@ -1270,20 +1270,13 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .flow p { margin: 0 0 var(--space-3); }
 .flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 var(--space-1); }
 
-/* A project on the index: its name on one line, what it is under it. The
-   name takes the kit's link ink like every other link, and the visited rule
-   keeps it, since the global link colors outrank one class. */
-.project-row,
-.project-row:visited {
-    display: block;
-    margin: 0 calc(var(--space-3) * -1);
-    padding: var(--space-3) var(--space-3);
-    border-radius: var(--chip-radius);
-    color: var(--ink-accent-primary, var(--accent-primary));
-}
-.project-row h2,
-.project-row h3 { margin: 0; }
-.project-row p { margin: .15rem 0 0; color: var(--text-muted); }
+/* A project on the index is the kit's row link (.row-link): its name in the
+   link ink, its line muted under it, a fill on hover and press. It sits out
+   by its padding so the text lines up with the column, and the page's own
+   heading and paragraph margins are reset inside it. */
+.project-row { margin: 0 calc(var(--space-3) * -1); }
+.flow .project-row .row-link-title { margin: 0; }
+.flow .project-row .row-link-summary { margin: var(--space-1) 0 0; }
 
 /* === Home: one feed of full-bleed bands === */
 
@@ -1345,9 +1338,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .home .prow .project-row {
-    margin: 0;
-    padding: 0;
-    max-width: 34rem;
+    max-width: calc(34rem + var(--space-3) * 2);
 }
 
 .home .prow .project-row h2 {
@@ -1570,13 +1561,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin-bottom: var(--space-4);
 }
 
-/* The shared Chip is a button here; it needs the font restated, as zite's
-   filter rows do. Its shadow and hover are the kit's. */
-.theme-wrapper .fleet-metrics .chip {
-    font: inherit;
-    font-size: 0.75rem;
-}
-
 rect.fleet-bar {
     fill: var(--accent-primary);
     transition: width 0.6s cubic-bezier(0.33, 1, 0.68, 1);
@@ -1604,7 +1588,7 @@ rect.fleet-bar {
 
 .fleet-value {
     fill: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1635,11 +1619,6 @@ rect.fleet-bar {
     margin-bottom: var(--space-4);
 }
 
-.theme-wrapper .bench-commands .chip {
-    font: inherit;
-    font-size: 0.75rem;
-}
-
 .bench-chart {
     display: block;
     width: 100%;
@@ -1655,7 +1634,7 @@ rect.fleet-bar {
 .bench-tick,
 .bench-axis {
     fill: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .bench-dot {
@@ -1728,7 +1707,7 @@ p.bench-caption {
     width: 90%;
     /* Never narrower than a readable figure: on a phone .chart-scroll scrolls
        sideways instead of the chart shrinking. 40rem is the 640-unit
-       viewBox, so the 11px labels draw at 11px. */
+       viewBox, so the 12px labels draw at 12px. */
     min-width: 40rem;
     margin-inline: auto;
 }
@@ -1843,7 +1822,7 @@ p.bench-caption {
 
 .commits-tick {
     fill: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .commits-area {
