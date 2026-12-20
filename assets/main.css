@@ -1269,6 +1269,13 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     width: 100%;
 }
 
+/* A feed page (Changelog, Privacy, Contribute) reads in the same column as
+   the plain pages: 46rem less the page's side padding, so its title lines up
+   with Projects' and Page not found's. */
+.index-page:not(.flow) > .feed {
+    max-width: calc(46rem - 2 * var(--space-5));
+}
+
 /* The plain pages (projects, contribute): headings and text on the page
    color, no panels, in a reading column. Type scale: the 21/18/16/14/12 scale
    at a 16px root, small text muted. */
