@@ -91,7 +91,7 @@ html.js:not(.hydrated) .heat-halo {
     text-align: left;
     display: inline-block;
     color: var(--logo);
-    margin: 0 0 1rem;
+    margin: 0 0 var(--space-4);
     font-weight: normal;
 }
 
@@ -155,33 +155,16 @@ body {
     flex-direction: column;
 }
 
-/* The kit's link buttons keep their own colors, visited or not. */
+/* One link color, the kit's: the accent, never underlined, visited or not.
+   The kit's link buttons keep their own colors. An inline text link (no
+   class) takes the kit's hover, a slight brighten, and its focus ring. */
 a:where(:not(.link-btn)),
 a:where(:not(.link-btn)):visited {
-    color: var(--palette-1);
+    color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
     transition: color 0.2s;
 }
 
-/* An inline text link, which has no class: the accent marks it, with no
-   underline, as on zwipe.net and app.zwipe.net. The kit's hover then
-   brightens it a little and its focus adds a ring. */
-:where(a):not([class]),
-:where(a):not([class]):visited {
-    color: var(--ink-accent-primary, var(--accent-primary));
-    text-decoration: none;
-}
-
-/* Hover states that actually answer the cursor: links with a class (the
-   brand, pills) brighten toward the text color, panels lift a few pixels
-   with a deeper shadow. An inline text link takes the kit's hover instead. Both sit inside
-   (hover: hover) so touch devices never get a stuck state.
-
-   The panel rules carry the .theme-wrapper prefix on purpose: the crate's
-   components.css is inlined in a <style> block AFTER the main.css <link>,
-   so a bare .panel-card here loses the cascade to the crate's
-   `transition: border-color 0.2s` and the lift snaps with no transition
-   at all. The extra class outranks it regardless of order. */
 /* Selected text in the accent tint instead of the browser's default blue,
    which clashes with every theme in the palette. */
 ::selection {
@@ -189,39 +172,15 @@ a:where(:not(.link-btn)):visited {
     color: var(--text-primary);
 }
 
+/* An external link's arrow nudges up and right under a mouse. */
 @media (hover: hover) {
-    a[class]:not(.tag, .footer-built-repo, .link-btn):hover {
-        /* 30% keeps a trace of the accent hue but reads as a clear
-           brighten; the earlier 55% mix was too close to the resting
-           color to register as a hover at all. */
-        color: color-mix(
-            in srgb,
-            var(--palette-1) 30%,
-            var(--text-primary)
-        );
-    }
-
     a:hover .external-arrow {
         transform: translate(0.12em, -0.12em);
     }
-
-    .theme-wrapper .panel-card {
-        transition:
-            border-color 0.4s ease,
-            transform 0.4s ease,
-            box-shadow 0.4s ease;
-    }
-
-    .theme-wrapper .panel-card:hover {
-        transform: translateY(-3px);
-        box-shadow: var(--shadow-md);
-    }
 }
 
-/* Respect reduced-motion for the lift and the entrance animations alike. */
 @media (prefers-reduced-motion: reduce) {
     @media (hover: hover) {
-        .theme-wrapper .panel-card:hover,
         a:hover .external-arrow {
             transform: none;
         }
@@ -253,16 +212,6 @@ a.panel-action:visited {
     }
 }
 
-.nav-brand {
-    text-decoration: none;
-}
-
-@media (hover: hover) {
-    .nav-brand:hover {
-        color: var(--palette-5);
-    }
-}
-
 /* === Dropdowns === */
 
 /* === Theme Picker === */
@@ -280,7 +229,7 @@ a.panel-action:visited {
     top: 0.5rem;
     left: 0.5rem;
     z-index: 1000;
-    padding: 0.5rem 0.9rem;
+    padding: var(--space-2) var(--space-4);
     border: 2px solid var(--accent-primary);
     border-radius: var(--chip-radius);
     background: var(--bg-primary);
@@ -318,8 +267,8 @@ a.panel-action:visited {
 .tag-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
 }
 
 /* Headings kept for document outline while the panel eyebrows do the
@@ -341,19 +290,12 @@ a.panel-action:visited {
 /* Card chrome (panel, eyebrow, title, status pills, actions) is the shared
    orangui::Panel; only the card body content stays below. */
 
-.card-summary {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-    margin-bottom: 0.75rem;
-    line-height: 1.5;
-}
-
 /* Measured numbers at the foot of a card's body, and under a detail page's
    headline. Tighter than a tag row so they read as one strip. */
 .measured {
-    gap: 0.4rem;
-    margin-top: 0.75rem;
-    margin-bottom: 1rem;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 /* === Project Detail === */
@@ -368,7 +310,7 @@ a.panel-action:visited {
 .project-detail {
     max-width: var(--page-max);
     margin: 0 auto;
-    padding: 0 1.5rem 1rem;
+    padding: 0 var(--space-5) var(--space-4);
     display: flex;
     flex-direction: column;
     gap: var(--panel-gap);
@@ -391,12 +333,12 @@ a.panel-action:visited {
 }
 
 .project-section ul {
-    margin-left: 1.5rem;
-    margin-top: 0.5rem;
+    margin-left: var(--space-5);
+    margin-top: var(--space-2);
 }
 
 .project-section li {
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
     color: var(--text-subtle);
 }
 
@@ -406,21 +348,6 @@ a.panel-action:visited {
     }
     to {
         opacity: 1;
-    }
-}
-
-/* The gallery's layout is orangui's SITE_CSS; this is the
-   portfolio's look on top of it. */
-.gallery-nav {
-    transition:
-        opacity 0.15s,
-        background 0.15s;
-}
-
-@media (hover: hover) {
-    .gallery-nav:hover {
-        opacity: 1;
-        background: var(--bg-sink);
     }
 }
 
@@ -440,7 +367,7 @@ a.panel-action:visited {
 /* A feed section per piece. Each opens on a line saying when to use the
    piece, and its actions row links the source. */
 .flow .kit-part h2 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--space-2);
 }
 
 .kit-part-eyebrow {
@@ -458,18 +385,18 @@ a.panel-action:visited {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-top: 1rem;
+    margin-top: var(--space-4);
 }
 
 .kit-use {
-    margin-bottom: 1rem;
+    margin-bottom: var(--space-4);
     color: var(--text-subtle);
     line-height: 1.6;
 }
 
 .kit-label {
     display: block;
-    margin: 0.9rem 0 0.45rem;
+    margin: var(--space-4) 0 var(--space-2);
     color: var(--text-subtle);
 }
 
@@ -480,8 +407,8 @@ p.kit-label {
 }
 
 .kit-note {
-    margin-top: 1rem;
-    font-size: 0.8rem;
+    margin-top: var(--space-4);
+    font-size: 0.75rem;
     color: var(--text-muted);
 }
 
@@ -489,7 +416,7 @@ p.kit-label {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .kit-row .btn-xs {
@@ -530,7 +457,7 @@ p.kit-label {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: var(--space-1);
 }
 
 .theme-wrapper .kit-button-row .btn-xs {
@@ -571,7 +498,7 @@ p.kit-label {
 .kit-swatches {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .kit-swatch {
@@ -579,21 +506,21 @@ p.kit-label {
     align-items: flex-end;
     justify-content: center;
     height: 2.75rem;
-    padding-bottom: 0.2rem;
+    padding-bottom: var(--space-1);
     border-radius: var(--chip-radius);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--bg-primary);
 }
 
 .kit-decode {
     display: flex;
     align-items: flex-end;
-    gap: 1.5rem;
+    gap: var(--space-5);
 }
 
 .kit-decode-art {
     font-family: "JetBrains Mono", monospace;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
@@ -603,7 +530,7 @@ p.kit-label {
    for the arrows. */
 .theme-wrapper .gallery-body.kit-slides {
     min-height: 0;
-    padding: 0 3.25rem;
+    padding: 0 var(--space-7);
 }
 
 .theme-wrapper .kit-slide {
@@ -611,21 +538,21 @@ p.kit-label {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
+    gap: var(--space-1);
     width: 100%;
     min-height: 7.5rem;
     border-radius: var(--panel-radius);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     animation: gallery-fade-in 0.25s ease-out;
 }
 
 .kit-slide-name {
-    font-size: 1.3rem;
+    font-size: 1.3125rem;
     font-weight: 700;
 }
 
 .kit-slides + .gallery-footer {
-    margin-top: 0.9rem;
+    margin-top: var(--space-4);
 }
 
 /* The line chart fits a half-width panel; on a phone it scrolls sideways
@@ -643,8 +570,8 @@ p.kit-label {
 /* The heat grid keeps a readable cell on a phone and scrolls sideways, with
    room for a halo on the edge cells. */
 .kit-heat {
-    padding-right: 3px;
-    padding-bottom: 3px;
+    padding-right: var(--space-1);
+    padding-bottom: var(--space-1);
 }
 
 .kit-heat-plot {
@@ -670,7 +597,7 @@ p.kit-label {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    gap: 2rem;
+    gap: var(--space-6);
 }
 
 /* The list's top edge meets the phone's. */
@@ -938,7 +865,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .theme-wrapper .phone-screen .page-header {
-    padding: 0.4rem 0 0.8rem;
+    padding: var(--space-2) 0 var(--space-3);
 }
 
 /* The demo header's title is an h2, so the page keeps one h1. It takes the
@@ -946,7 +873,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .theme-wrapper .phone-screen .page-header > h2 {
     font-size: 1.3125rem;
     font-weight: 700;
-    margin: 1.5rem 0 .75rem;
+    margin: var(--space-5) 0 var(--space-3);
     color: var(--text-primary);
 }
 
@@ -955,7 +882,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .theme-wrapper .phone-screen .action-bar {
-    padding-bottom: 1.1rem;
+    padding-bottom: var(--space-4);
 }
 
 /* Sheets measure against the phone, not the window. */
@@ -1037,7 +964,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 /* === Code Blocks === */
 
 .code-block {
-    margin: 1.5rem 0;
+    margin: var(--space-5) 0;
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     border-radius: var(--panel-radius);
     overflow: hidden;
@@ -1047,9 +974,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     /* The browser gives pre its own monospace, which beats the inherited
        site font; inherit puts JetBrains Mono back. */
     font-family: inherit;
-    padding: 1rem;
+    padding: var(--space-4);
     overflow-x: auto;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.5;
     color: var(--text-primary);
     margin: 0;
@@ -1143,15 +1070,15 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .project-top {
     display: flex;
     flex-wrap: wrap;
-    gap: 2rem 3rem;
+    gap: var(--space-6) var(--space-7);
     align-items: flex-start;
 }
 .project-visual { flex: 1 1 30rem; min-width: 0; }
 .project-text { flex: 1 1 22rem; min-width: 0; max-width: 46rem; }
 
 /* Facts: plain list items with a small round dot in the muted color. */
-.flow ul.facts { list-style: none; margin: 0 0 1rem; padding: 0; }
-.flow ul.facts li { position: relative; padding-left: 1.1rem; margin-bottom: .35rem; }
+.flow ul.facts { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.flow ul.facts li { position: relative; padding-left: var(--space-4); margin-bottom: var(--space-1); }
 .flow ul.facts li::before {
     content: "";
     position: absolute;
@@ -1166,7 +1093,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 /* The words first, then the logo squares, one gap apart. */
 .link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
-.excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem var(--panel-gap); margin-top: 2.5rem; }
+.excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6) var(--panel-gap); margin-top: var(--space-6); }
 /* Side by side, an excerpt's title, line, code and source take four shared
    rows, so the code blocks of a pair start on the same line however many
    lines the descriptions run. */
@@ -1177,12 +1104,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
         grid-row: span 4;
         grid-template-rows: subgrid;
         row-gap: 0;
-        margin-bottom: 2.5rem;
+        margin-bottom: var(--space-6);
     }
     .excerpt > * { align-self: start; }
 }
 .excerpt h2 { margin-top: 0; }
-.excerpt .flow-note { margin: .5rem 0 0; }
+.excerpt .flow-note { margin: var(--space-2) 0 0; }
 
 /* === The hand of three === */
 
@@ -1290,7 +1217,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .changelog-chips {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .changelog-chips + .link-row {
@@ -1300,7 +1227,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .changelog-filter {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .changelog-filter .chip {
@@ -1319,7 +1246,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .index-page {
     max-width: var(--page-max);
     margin: 0 auto;
-    padding: 0 1.5rem 1rem;
+    padding: 0 var(--space-5) var(--space-4);
     display: flex;
     flex-direction: column;
     gap: var(--panel-gap);
@@ -1337,11 +1264,11 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     display: block;
     max-width: 46rem;
 }
-.flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
-.flow h2 { font-size: 1.125rem; font-weight: 700; margin: 2.5rem 0 .5rem; }
+.flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: var(--space-5) 0 var(--space-3); }
+.flow h2 { font-size: 1.125rem; font-weight: 700; margin: var(--space-6) 0 var(--space-2); }
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
-.flow p { margin: 0 0 .75rem; }
-.flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 .2rem; }
+.flow p { margin: 0 0 var(--space-3); }
+.flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 var(--space-1); }
 
 /* A project on the index: its name on one line, what it is under it. The
    visited rule keeps the accent name, since the global link colors outrank
@@ -1349,8 +1276,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .project-row,
 .project-row:visited {
     display: block;
-    margin: 0 -.75rem;
-    padding: .7rem .75rem;
+    margin: 0 calc(var(--space-3) * -1);
+    padding: var(--space-3) var(--space-3);
     border-radius: var(--chip-radius);
     color: var(--accent-primary);
 }
@@ -1386,18 +1313,18 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .home .feed-section {
-    padding-block: 3.5rem;
+    padding-block: var(--space-7);
 }
 
 /* The intro starts under the header line, not under another rule. */
 .home .feed-section:first-child {
-    padding-top: 1.5rem;
+    padding-top: var(--space-5);
 }
 
 .home .logo {
     /* Again here, since the kit's feed heading size outranks a bare class. */
     font-size: var(--logo-size);
-    margin: 0 0 1.25rem;
+    margin: 0 0 var(--space-5);
 }
 
 /* The role and the about text, one paragraph at one size and color. */
@@ -1413,7 +1340,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .home .prow {
     display: grid;
     grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
-    gap: 1.5rem 4.5rem;
+    gap: var(--space-5) var(--space-7);
     align-items: center;
 }
 
@@ -1426,7 +1353,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .home .prow .project-row h2 {
     font-size: 2rem;
     line-height: 1.15;
-    margin-bottom: 0.6rem;
+    margin-bottom: var(--space-2);
 }
 
 .home .prow .project-row p {
@@ -1476,12 +1403,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 
 .home .proof .code-block {
-    margin: 0.9rem 0;
+    margin: var(--space-4) 0;
 }
 
 .home .proof .code-content {
-    font-size: 0.9rem;
-    padding: 1.1rem 1.25rem;
+    font-size: 0.875rem;
+    padding: var(--space-4);
 }
 
 /* The sign column keeps its width on a line with no sign, then three spaces
@@ -1502,12 +1429,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 .home .fix-caption a {
     display: inline-block;
-    margin-top: 0.25rem;
+    margin-top: var(--space-1);
 }
 
 /* The all-projects link, then the heatmap under it. */
 .home .feed-section:last-child p {
-    margin: 0 0 1.25rem;
+    margin: 0 0 var(--space-5);
 }
 
 .home .heatmap {
@@ -1552,7 +1479,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 @media (max-width: 760px) {
     .home .feed-section {
-        padding-block: 2.5rem;
+        padding-block: var(--space-6);
     }
 
     .home .intro {
@@ -1569,48 +1496,37 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .not-found {
     max-width: 800px;
     margin: 0 auto;
-    padding: 4rem 2rem;
+    padding: var(--space-7) var(--space-6);
     text-align: center;
 }
 
 .not-found h1 {
     color: var(--border-error);
-    margin-bottom: 1rem;
+    margin-bottom: var(--space-4);
 }
 
 /* === Footer === */
 
-/* The copyright and the calls to action (the nav's icon pills and a
-   Contribute link) in one centered row. Where the row has no room, as on a
-   phone, the copyright takes its own centered line above the pills. */
+/* The copyright and the calls to action (the nav's icon squares and a
+   Contribute link) in one centered row. The links are the kit's nav links,
+   so the squares sit as close as the nav's and Contribute, on its own page,
+   is lit as the nav's current link is. Where the row has no room, as on a
+   phone, the copyright takes its own centered line above them. */
 .footer-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1rem;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-4);
 }
 
 .footer-copy {
     margin: 0;
 }
 
-.footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+.footer-row .nav-links {
     justify-content: center;
-    gap: 0.5rem;
-}
-
-/* On its own page the Contribute link stays and is lit the way the nav's
-   current link is: the accent over the faint fill. */
-.footer-links a.active {
-    padding: 0.35rem 0.75rem;
-    border-radius: var(--chip-radius);
-    color: var(--ink-accent-primary, var(--accent-primary));
-    background-color: var(--nav-current);
 }
 
 .footer-built-repo,
@@ -1650,8 +1566,8 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .theme-wrapper .fleet-metrics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 }
 
 /* The shared Chip is a button here; it needs the font restated, as zite's
@@ -1693,7 +1609,7 @@ rect.fleet-bar {
 }
 
 .fleet-caption {
-    margin-top: 0.75rem;
+    margin-top: var(--space-3);
 }
 
 /* The fleet's entrance: each bar grows from the left on its own delay and
@@ -1715,8 +1631,8 @@ rect.fleet-bar {
 .bench-commands {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 }
 
 .theme-wrapper .bench-commands .chip {
@@ -1769,9 +1685,9 @@ rect.fleet-bar {
 
 .bench-legend {
     display: flex;
-    gap: 1.25rem;
-    margin-top: 0.5rem;
-    font-size: 0.8rem;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+    font-size: 0.75rem;
 }
 
 .bench-key::before {
@@ -1779,21 +1695,21 @@ rect.fleet-bar {
     display: inline-block;
     width: 1.25rem;
     height: 2px;
-    margin-right: 0.4rem;
+    margin-right: var(--space-2);
     vertical-align: middle;
     background-color: currentColor;
 }
 
 p.bench-caption {
-    margin: 0.75rem 0 0;
+    margin: var(--space-3) 0 0;
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
 }
 
 /* === Home: the contribution heatmap === */
 
 .heatmap {
-    margin: 1.25rem 0;
+    margin: var(--space-5) 0;
 }
 
 /* A quiet figure at the column's left, small enough to fit a phone. */
