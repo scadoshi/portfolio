@@ -251,7 +251,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 12] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 17] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -324,10 +324,41 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 12] = [
         "the Orangui page chart's hit areas, chart interaction rather than a control",
         "ui-decisions portfolio/first-pass/p-calls.md line 6, P2 (composer 2026-12-20)",
     ),
+    (
+        SPACING,
+        "main.css .hand-slot { margin-left: -105px } (off the scale)",
+        "the hand's card overlap: half a 210px card, so the fan centers on the slot",
+        "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
+    ),
+    (
+        SPACING,
+        "main.css .hand-slot { margin-left: -75px } (off the scale)",
+        "the hand's card overlap on a phone: half a 150px card",
+        "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
+    ),
+    (
+        SPACING,
+        "main.css .chart-scroll { padding-top: 2.25rem } (off the scale)",
+        "room inside the sideways-scrolling chart for the hover tip over its top row",
+        "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
+    ),
+    (
+        SPACING,
+        "main.css .chart-scroll { margin-top: -2.25rem } (off the scale)",
+        "gives the tip's room back to the page, so the chart sits where it would without it",
+        "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
+    ),
+    (
+        TYPE,
+        "main.css .orangutan-frame { font-size: clamp(0.28rem, 0.74vw, 0.68rem) }",
+        "the orangutan art's fluid size: brand art scaled to its window, not text",
+        "ui-decisions portfolio/first-pass/p-calls.md line 20, After lead 229 (composer 2026-12-20)",
+    ),
 ];
 
 /// The checks a [`NAMED_ALLOWS`] entry names.
 const LINES: &str = "lines";
+const SPACING: &str = "spacing";
 const TYPE: &str = "type";
 
 /// A reported item with its `:line` dropped, as [`NAMED_ALLOWS`] names it.
@@ -1034,7 +1065,7 @@ fn spacing_names_a_step_of_the_kit_scale() {
     report(
         "spacings typed by hand",
         "every padding, margin and gap names var(--space-1..7): 4, 8, 12, 16, 24, 32, 48px",
-        &found,
+        &unallowed(SPACING, found),
     );
 }
 
