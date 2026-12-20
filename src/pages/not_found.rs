@@ -2,7 +2,6 @@
 //! `static_routes()` skips it.
 
 use dioxus::prelude::*;
-use orangui::{Feed, FeedSection};
 
 use crate::components::page_meta::PageMeta;
 
@@ -16,15 +15,12 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         }
         // Keep dead paths out of search results.
         document::Meta { name: "robots", content: "noindex" }
-        // Deliberately a dead end, the nav is right there.
-        div { class: "index-page content-enter",
-            Feed {
-                FeedSection {
-                    h1 { "Page not found" }
-                    p {
-                        "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
-                    }
-                }
+        // The reading column, as the plain pages and Project not found. No
+        // button: the nav is the way on.
+        div { class: "index-page flow content-enter",
+            h1 { "Page not found" }
+            p {
+                "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
             }
         }
     }

@@ -158,8 +158,10 @@ pub fn OranguiShowcase() -> Element {
 
 // == the sections ==
 
-/// One piece of the kit as a feed section: an optional eyebrow and status
-/// pill, the title, the body, then a row of actions linking the source.
+/// One piece of the kit as a section of the page's feed: an optional eyebrow
+/// and status pill, the title, the body, then a row of actions linking the
+/// source. A plain section, not the kit's `FeedSection`, so no line runs
+/// between the parts: their headings and spacing part them.
 #[component]
 pub(super) fn KitSection(
     #[props(default)] eyebrow: Option<String>,
@@ -170,7 +172,7 @@ pub(super) fn KitSection(
     children: Element,
 ) -> Element {
     rsx! {
-        section { class: "feed-section kit-part",
+        section { class: "kit-part",
             if eyebrow.is_some() || status_done.is_some() {
                 div { class: "kit-part-eyebrow",
                     if let Some(eyebrow) = eyebrow {
@@ -755,8 +757,10 @@ const MONTHS: [(&str, u32); 12] = [
     ("Nov", 44),
     ("Dec", 57),
 ];
-const CHART_W: f64 = 480.0;
-const CHART_H: f64 = 200.0;
+/// The chart's viewBox. The plot draws at exactly this many CSS pixels
+/// (`.kit-plot` is 40rem), so its 12px labels draw at 12px.
+const CHART_W: f64 = 640.0;
+const CHART_H: f64 = 260.0;
 const CHART_LEFT: f64 = 30.0;
 const CHART_RIGHT: f64 = 12.0;
 const CHART_TOP: f64 = 12.0;

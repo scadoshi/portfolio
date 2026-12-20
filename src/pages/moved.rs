@@ -23,7 +23,8 @@ pub fn Moved(to: &'static str) -> Element {
             path: to,
         }
         document::Meta { http_equiv: "refresh", content: "0; url={to}" }
-        div { class: "not-found",
+        // The reading column, as the plain pages and Page not found.
+        div { class: "index-page flow content-enter",
             h1 { "Moved" }
             p {
                 "This page is now at "

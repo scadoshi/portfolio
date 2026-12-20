@@ -364,8 +364,14 @@ a.panel-action:visited {
 
 /* === Orangui's showcase === */
 
-/* A feed section per piece. Each opens on a line saying when to use the
-   piece, and its actions row links the source. */
+/* A section per piece. Each opens on a line saying when to use the piece,
+   and its actions row links the source. No line between pieces: the kit
+   feed section's padding parts them, with a heading at the top of each. */
+.kit-part {
+    position: relative;
+    padding-block: var(--space-5);
+}
+
 .flow .kit-part h2 {
     margin: 0 0 var(--space-2);
 }
@@ -555,11 +561,12 @@ p.kit-label {
     margin-top: var(--space-4);
 }
 
-/* The line chart fits a half-width panel; on a phone it scrolls sideways
-   inside .chart-scroll. */
+/* The line chart draws at a fixed size, its 640-unit viewBox at 40rem, so
+   its 12px labels draw at 12px at every width; on a phone it scrolls
+   sideways inside .chart-scroll. */
 .kit-plot {
     position: relative;
-    min-width: 24rem;
+    width: 40rem;
 }
 
 .theme-wrapper .kit-diagram .diagram {
@@ -1234,6 +1241,11 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     font-family: inherit;
 }
 
+/* The releases start a step below the page's controls, in the same section. */
+.link-row + .changelog-list {
+    margin-top: var(--space-6);
+}
+
 .changelog-list {
     display: flex;
     flex-direction: column;
@@ -1480,20 +1492,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     .home .prow .project-row h2 {
         font-size: 1.75rem;
     }
-}
-
-/* === Not Found === */
-
-.not-found {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: var(--space-7) var(--space-6);
-    text-align: center;
-}
-
-.not-found h1 {
-    color: var(--border-error);
-    margin-bottom: var(--space-4);
 }
 
 /* === Footer === */

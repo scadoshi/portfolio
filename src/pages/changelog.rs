@@ -48,8 +48,10 @@ pub fn CairnChangelog() -> Element {
                         }
                         ChangelogCollapseAll { selected, set: collapse }
                     }
+                    // One section, so no line sits between the controls and
+                    // the releases; the releases part by their gap.
+                    ChangelogCards { selected, collapse }
                 }
-                FeedSection { ChangelogCards { selected, collapse } }
             }
         }
     }
