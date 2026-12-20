@@ -251,7 +251,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 17] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -353,6 +353,12 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 17] = [
         "main.css .orangutan-frame { font-size: clamp(0.28rem, 0.74vw, 0.68rem) }",
         "the orangutan art's fluid size: brand art scaled to its window, not text",
         "ui-decisions portfolio/first-pass/p-calls.md line 20, After lead 229 (composer 2026-12-20)",
+    ),
+    (
+        "local copies",
+        "src/components/heatmap.rs fn Heatmap is a local copy of orangui::Heatmap",
+        "the site's small, quiet heatmap on the kit's HeatGrid, date only; the kit's Heatmap carries zwipe's readout",
+        "ui-decisions portfolio/first-pass/p-calls.md line 10, P6 (composer 2026-12-20)",
     ),
 ];
 
