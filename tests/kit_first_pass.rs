@@ -30,7 +30,7 @@ fn kit_css() -> String {
 
 /// Classes of the kit's own buttons, links and keys. A clickable that carries a class carries
 /// one of these. Each must still be styled by the kit (checked), so the list can't rot.
-const KIT_CLICKABLE: [&str; 17] = [
+const KIT_CLICKABLE: [&str; 18] = [
     "btn",
     "btn-xs",
     "btn-action",
@@ -43,6 +43,7 @@ const KIT_CLICKABLE: [&str; 17] = [
     "nav-dropdown-item",
     "panel-action",
     "release-card-link",
+    "row-link",
     "gallery-nav",
     "hint-close",
     "alert-dialog-cancel",
