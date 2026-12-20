@@ -44,7 +44,7 @@ pub(crate) struct Link {
 const CAIRN: Project = Project {
     name: "Cairn",
     slug: "cairn",
-    headline_template: "Lifetime rep counter for iOS. Local SQLite, no server, no account. Nine months of my own training data.",
+    headline_template: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     facts: &[

@@ -15,7 +15,7 @@ pub(crate) const ROLE: &str =
     "Software engineer at Halo Software. C# at work, Rust on my own time.";
 
 /// The about text, which follows the role in the same paragraph.
-pub(crate) const ABOUT: &str = "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. On my own time I build storage and protocol code in Rust.";
+pub(crate) const ABOUT: &str = "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. Most of my Rust is storage and protocol code.";
 
 /// What a line of an excerpt did to the code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
