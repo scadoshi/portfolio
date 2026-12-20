@@ -182,7 +182,7 @@ pub fn Heatmap() -> Element {
                     }
                 }
                 if let Some(tip) = tip() {
-                    ChartTip { text: tip.text, left: tip.left, top: tip.top, class: "tag tag-muted heat-float" }
+                    ChartTip { text: tip.text, left: tip.left, top: tip.top, class: "tag tag-fact heat-float" }
                 }
             }
         }

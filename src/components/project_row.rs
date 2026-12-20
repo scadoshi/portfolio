@@ -1,5 +1,6 @@
 //! One project as a row: its name on a line, what it is under it, the whole
-//! row a link to the project's page.
+//! row a link to the project's page. It wears the kit's row link classes on
+//! the router's `Link`, since the kit's `RowLink` draws a plain `a`.
 
 use dioxus::prelude::*;
 
@@ -25,12 +26,12 @@ pub(crate) fn ProjectRow(
     rsx! {
         Link {
             to: Route::ProjectDetail { slug: slug.to_string() },
-            class: "project-row",
+            class: "row-link project-row",
             match level {
-                Level::H2 => rsx! { h2 { "{name}" } },
-                Level::H3 => rsx! { h3 { "{name}" } },
+                Level::H2 => rsx! { h2 { class: "row-link-title", "{name}" } },
+                Level::H3 => rsx! { h3 { class: "row-link-title", "{name}" } },
             }
-            p { "{summary}" }
+            p { class: "row-link-summary", "{summary}" }
         }
     }
 }
