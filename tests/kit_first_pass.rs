@@ -251,7 +251,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 7] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 12] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -293,6 +293,36 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 7] = [
         "src/pages/home.rs: the kit draws a line between its 2 or more feed sections",
         "Home's full-bleed lines between its sections",
         "portfolio/decisions.md Home A5 (Scotty 2026-12-10)",
+    ),
+    (
+        "clickables",
+        "src/main.rs <a class=\"skip-link\">",
+        "the skip link, shown only on Tab; the kit has none yet",
+        "ui-decisions portfolio/first-pass/p-calls.md line 8, P4 (composer 2026-12-20)",
+    ),
+    (
+        "local copies",
+        "main.css .skip-link { border-radius: var(--chip-radius) }: paints the site's own .skip-link, not a kit control",
+        "the skip link's corner, shown only on Tab; the kit has none yet",
+        "ui-decisions portfolio/first-pass/p-calls.md line 8, P4 (composer 2026-12-20)",
+    ),
+    (
+        "local copies",
+        "main.css .skip-link { background: var(--bg-primary) }: paints the site's own .skip-link, not a kit control",
+        "the skip link's fill, shown only on Tab; the kit has none yet",
+        "ui-decisions portfolio/first-pass/p-calls.md line 8, P4 (composer 2026-12-20)",
+    ),
+    (
+        "clickables",
+        "src/components/benchmark.rs <rect class=\"bench-hit\">",
+        "the Steller chart's hit areas, chart interaction rather than a control",
+        "ui-decisions portfolio/first-pass/p-calls.md line 6, P2 (composer 2026-12-20)",
+    ),
+    (
+        "clickables",
+        "src/components/orangui_showcase.rs <rect class=\"commits-hit\">",
+        "the Orangui page chart's hit areas, chart interaction rather than a control",
+        "ui-decisions portfolio/first-pass/p-calls.md line 6, P2 (composer 2026-12-20)",
     ),
 ];
 
@@ -1189,7 +1219,7 @@ fn the_site_keeps_no_local_copy_of_a_kit_component() {
     report(
         "local copies of kit components",
         "use orangui's component and its own look",
-        &found,
+        &unallowed("local copies", found),
     );
 }
 
