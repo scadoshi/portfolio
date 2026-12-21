@@ -1872,14 +1872,16 @@ p.bench-caption {
    On a touch screen every control answers a tap 44px across, however
    small it draws: a box centered on it, at least 44px each way, takes the
    tap without changing how it looks (the nav's icons and hamburger, the
-   menu toggles, the theme controls, linked tags, chips and buttons).
+   menu toggles, the theme controls, linked tags and buttons). Chips sit
+   closer than 44px, so they keep only the kit's reach, which stops at the
+   middle of the gap and leaves each tap to the nearest chip.
    `:where` keeps a control that sets its own position where it is. */
 @media (pointer: coarse) {
     :where(button, [role="button"], .chip, a.tag, a.nav-cta, a.panel-action, a.nav-brand) {
         position: relative;
     }
 
-    :is(button, [role="button"], .chip, a.tag, a.nav-cta, a.panel-action, a.nav-brand)::after {
+    :is(button, [role="button"], a.tag, a.nav-cta, a.panel-action, a.nav-brand):not(.chip)::after {
         content: "";
         position: absolute;
         top: 50%;

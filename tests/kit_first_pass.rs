@@ -188,8 +188,8 @@ const NOT_A_CONTROL_CORNER: [(&str, &str); 6] = [
 
 /// Rules that size something other than a control's box, each with why.
 const NOT_A_CONTROL_SIZE: [(&str, &str); 1] = [(
-    ":is(button, [role=\"button\"], .chip, a.tag, a.nav-cta, a.panel-action, a.nav-brand)::after",
-    "the 44px touch target around every control",
+    ":is(button, [role=\"button\"], a.tag, a.nav-cta, a.panel-action, a.nav-brand):not(.chip)::after",
+    "the 44px touch target around every control but chips",
 )];
 
 /// The radii a rule may set: the kit's panel and chip radii.
