@@ -474,7 +474,7 @@ fn DialogShowcase() -> Element {
             title: "AlertDialog",
             actions: rsx! {
                 button {
-                    class: "panel-action btn-danger",
+                    class: "panel-action",
                     onclick: move |_| confirm_open.set(true),
                     "Delete something"
                 }

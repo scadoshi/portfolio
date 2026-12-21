@@ -439,13 +439,6 @@ p.kit-label {
     margin-bottom: 0;
 }
 
-/* A destructive button in a panel's action row is red like every other
-   destructive button; the action row's own border and color would win. */
-.theme-wrapper .panel-action.btn-danger {
-    border-color: var(--color-error);
-    color: var(--color-error);
-}
-
 /* A button in a panel's action row that has nothing to do yet, as Undo
    before a save. */
 .panel-action:disabled {
