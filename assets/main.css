@@ -471,9 +471,18 @@ p.kit-label {
     z-index: 1;
 }
 
-/* The row's last menu hangs from its trigger's right edge, back over the
-   row, so it never runs past a phone's screen. Closed menus stay laid out,
-   so one jutting right would widen the page even shut. */
+/* The row's first menu hangs from its trigger's left edge, out over the
+   row, so it never runs past the screen's left edge. It is picked as the
+   dropdown with none before it, not :first-child, because an open menu
+   puts its click-away backdrop in front of its dropdown. The kit hangs the
+   others from their right edge; the last one is set back to that, since
+   closed menus stay laid out and one jutting right would widen the page
+   even shut. */
+.kit-dropdown .nav-dropdown:not(.nav-dropdown ~ .nav-dropdown) .nav-dropdown-content {
+    left: 0;
+    right: auto;
+}
+
 .kit-dropdown .nav-dropdown:last-child .nav-dropdown-content {
     left: auto;
     right: 0;
