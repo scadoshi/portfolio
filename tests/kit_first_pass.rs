@@ -252,7 +252,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 20] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -294,6 +294,12 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
         "src/pages/home.rs: the kit draws a line between its 2 or more feed sections",
         "Home's full-bleed lines between its sections",
         "portfolio/decisions.md Home A5 (Scotty 2026-12-10)",
+    ),
+    (
+        LINES,
+        "src/pages/contribute.rs: the kit draws a line between its 2 or more feed sections",
+        "the lines between Contribute's FeedChannel channels, which P1 keeps",
+        "ui-decisions portfolio/first-pass/p-calls.md line 38, After lead 236 (composer 2026-12-21)",
     ),
     (
         "clickables",
@@ -360,6 +366,12 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
         "src/components/heatmap.rs fn Heatmap is a local copy of orangui::Heatmap",
         "the site's small, quiet heatmap on the kit's HeatGrid, date only; the kit's Heatmap carries zwipe's readout",
         "ui-decisions portfolio/first-pass/p-calls.md line 10, P6 (composer 2026-12-20)",
+    ),
+    (
+        "local copies",
+        "src/components/orangui_phone.rs <header class=\"page-header\"> draws the kit's PageHeader by hand",
+        "the phone mock's header keeps the page to one h1; the kit's PageHeader always renders an h1",
+        "ui-decisions portfolio/first-pass/p-calls.md line 39, After lead 236 (composer 2026-12-21)",
     ),
 ];
 
