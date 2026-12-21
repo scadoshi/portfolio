@@ -1083,7 +1083,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     align-items: flex-start;
 }
 .project-visual { flex: 1 1 30rem; min-width: 0; }
-.project-text { flex: 1 1 22rem; min-width: 0; max-width: 46rem; }
+/* The words take what the visual leaves, and with no visual the whole
+   page width, the same as the code below. */
+.project-text { flex: 1 1 22rem; min-width: 0; }
 
 /* Facts: plain list items with a small round dot in the muted color. */
 .flow ul.facts { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
