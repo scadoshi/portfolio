@@ -1254,6 +1254,15 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     gap: var(--panel-gap);
 }
 
+/* Contribute's channels sit in the intro's section and part by their gap,
+   with no line between them. */
+.contribute-channels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-7);
+    margin-top: var(--space-6);
+}
+
 /* === Index pages (projects, contribute) ===
    Type scale: h1 21px, h2 18px bold, h3 16px bold, body 14px, small 12px muted. */
 

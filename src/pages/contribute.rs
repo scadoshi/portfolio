@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use orangui::{Feed, FeedChannel, FeedSection};
+use orangui::{Feed, FeedSection, LinkButton};
 
 use crate::components::page_meta::PageMeta;
 
@@ -44,17 +44,19 @@ pub fn Contribute() -> Element {
         }
         div { class: "index-page content-enter",
             Feed {
+                // One section, so no line sits between the channels; they
+                // part by their gap.
                 FeedSection {
                     h1 { "Contribute" }
                     p { "I build open-source Rust tools. If my work has been useful, consider supporting continued development." }
-                }
-                for channel in CHANNELS {
-                    FeedChannel {
-                        key: "{channel.name}",
-                        eyebrow: channel.cadence,
-                        summary: channel.line,
-                        href: channel.href,
-                        action: channel.name,
+                    div { class: "contribute-channels",
+                        for channel in CHANNELS {
+                            div { key: "{channel.name}",
+                                p { class: "feed-eyebrow", "{channel.cadence}" }
+                                p { "{channel.line}" }
+                                LinkButton { href: channel.href, "{channel.name}" }
+                            }
+                        }
                     }
                 }
             }
