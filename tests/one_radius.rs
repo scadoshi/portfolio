@@ -16,7 +16,7 @@ const CSS: &str = include_str!("../assets/main.css");
 const ALLOWED: [&str; 2] = ["var(--panel-radius)", "var(--chip-radius)"];
 
 /// Rules whose shape is no container, chip or button, each keeping its own radius.
-const OUT_OF_SCOPE: [&str; 6] = [
+const OUT_OF_SCOPE: [&str; 7] = [
     // The phone mockup: its frame, its notch, its screen, and the kit's settings list scaled
     // down inside it.
     ".phone",
@@ -27,6 +27,8 @@ const OUT_OF_SCOPE: [&str; 6] = [
     ".footer-built-repo:focus-visible",
     // A list bullet, a round dot.
     ".flow ul.facts li::before",
+    // Home's picture, a squircle Scotty asked for.
+    ".splash-avatar",
 ];
 
 /// `css` without its comments, the same length so offsets still line up.

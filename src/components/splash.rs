@@ -1,5 +1,5 @@
 //! Home's first screen: the real contribution grid seen from inside a
-//! globe, filling the screen, with the block-letter name flat over it. The
+//! globe, filling the screen, with the block-letter name flat over its middle. The
 //! grid is a graphic only: no hover, no dates, no numbers.
 //!
 //! The year runs in bands of whole weeks, one under the other, two on a wide
@@ -8,13 +8,14 @@
 //! faintest, and they grow and tilt toward the edges.
 //!
 //! The cells fly in from the middle on the first visit of a session (the
-//! shell's script adds `splash-play` to the document), then the name arrives
-//! and the grid dims so the name reads. Without that class, under reduced
-//! motion or with no script, the settled state shows. Scrolling dissolves the
-//! screen and brings the page in.
+//! shell's script adds `splash-play` to the document) while the name decodes
+//! out of noise, then the grid dims so the name reads. The name is served
+//! blank so it never shows before it decodes; under reduced motion or with no
+//! script the sheet draws it settled. Scrolling dissolves the screen and
+//! brings the page in.
 
 use dioxus::prelude::*;
-use orangui::Replay;
+use orangui::{Decode, Replay, SplashGate};
 
 use crate::components::heatmap::{days_from_civil, weekday};
 use crate::stats;
@@ -22,8 +23,9 @@ use crate::stats;
 /// The name as block glyphs, drawn as text over the grid.
 const NAME: &str = include_str!("../../assets/scotty.txt");
 
-/// Scotty's current GitHub picture, loaded straight from GitHub.
-const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
+/// When the name starts to decode, in milliseconds after the screen mounts:
+/// once the middle cells have landed.
+const NAME_AT_MS: u32 = 350;
 
 /// How many rings the grid flies in as, center first.
 const RINGS: usize = 24;
@@ -265,8 +267,24 @@ fn grid(globe: &Globe, days: &[(usize, usize, usize)]) -> Element {
     }
 }
 
-/// The splash: the year on the inside of a globe with the picture and the
-/// name flat in front of it.
+/// Holds the [`Decode`] in `children` until [`NAME_AT_MS`] after mount.
+#[component]
+fn Gated(children: Element) -> Element {
+    let mut open = use_signal(|| false);
+    use_context_provider(|| SplashGate(open));
+    use_future(move || async move {
+        let mut wait = document::eval(&format!(
+            "await new Promise((r) => setTimeout(r, {NAME_AT_MS})); dioxus.send(true);"
+        ));
+        // A closed channel opens the gate too, so the name never stays blank.
+        let _ = wait.recv::<bool>().await;
+        open.set(true);
+    });
+    children
+}
+
+/// The splash: the year on the inside of a globe with the name flat in front
+/// of it.
 /// Uses the build's snapshot only, so live numbers arriving later never
 /// reshade it.
 #[component]
@@ -285,15 +303,13 @@ pub(crate) fn Splash() -> Element {
                     }
                 }
                 div { class: "splash-front",
-                    div { class: "splash-mark", "aria-hidden": "true",
-                        img {
-                            class: "splash-avatar",
-                            src: AVATAR,
-                            width: "256",
-                            height: "256",
-                            alt: "",
+                    Gated {
+                        pre {
+                            class: "splash-name",
+                            "aria-hidden": "true",
+                            "data-art": NAME,
+                            Decode { text: NAME }
                         }
-                        pre { class: "splash-name", "{NAME}" }
                     }
                 }
             }

@@ -27,6 +27,9 @@ const JSON_LD: &str = r#"{
   "knowsAbout": ["Rust", "Full-stack development", "Mobile apps", "Servers", "Key-value stores"]
 }"#;
 
+/// Scotty's current GitHub picture, loaded straight from GitHub.
+const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
+
 /// One row's proof, set beside its project.
 fn proof(proof: &'static Proof) -> Element {
     match proof {
@@ -119,9 +122,16 @@ pub fn Home() -> Element {
                 FeedSection {
                     div { class: "splash-after",
                         div { class: "splash-lead",
-                            p { class: "splash-headline", "Rust that runs." }
-                            div { class: "splash-role",
-                                p { "{home_rows::ROLE}" }
+                            img {
+                                class: "splash-avatar",
+                                src: AVATAR,
+                                width: "256",
+                                height: "256",
+                                alt: "",
+                            }
+                            div {
+                                p { class: "splash-headline", "Rust that runs." }
+                                p { class: "splash-role", "{home_rows::ROLE}" }
                             }
                         }
                         div { class: "splash-sections",

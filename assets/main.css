@@ -1929,10 +1929,8 @@ p.bench-caption {
     }
 }
 
-/* The first screen, all of it under the header. A cell's step, 3.4% of the
-   screen's width, sizes the mark. */
+/* The first screen, all of it under the header. */
 .splash {
-    --splash-step: max(15px, 3.4vw);
     position: relative;
     width: 100vw;
     min-height: calc(100svh - var(--splash-nav));
@@ -1944,11 +1942,16 @@ p.bench-caption {
     place-items: center;
 }
 
-/* The globe, seen from inside, stretched over the whole screen. */
+/* The globe, seen from inside, stretched over the whole screen, its edges
+   fading a little into the page. */
 .splash-field {
     position: absolute;
     inset: 0;
     overflow: hidden;
+    mask-image:
+        linear-gradient(to right, rgb(0 0 0 / 0.25), #000 9%, #000 91%, rgb(0 0 0 / 0.25)),
+        linear-gradient(to bottom, rgb(0 0 0 / 0.25), #000 9%, #000 91%, rgb(0 0 0 / 0.25));
+    mask-composite: intersect;
 }
 
 .splash-grid {
@@ -1982,52 +1985,65 @@ p.bench-caption {
     opacity: 0.65;
 }
 
-/* The picture and the block-letter name as one group, centered on the
-   screen. The name's 48 columns of JetBrains Mono are 28.8em wide, its 11
-   lines 9.9em tall and its ink about 10.2em; the picture is three quarters of
-   the ink, 7.6em, centered on it and 1.5em to its left, 37.9em in all. The
-   group is as big as fits inside the screen less a margin each side. */
+/* The block-letter name, alone in the middle of the screen: 48 columns of
+   JetBrains Mono, 28.8em wide. */
 .splash-front {
     position: relative;
 }
 
-.splash-mark {
-    display: flex;
-    align-items: center;
-    gap: 1.5em;
-    font-size: min(
-        (100vw - 2 * max(var(--space-4), 5vw)) / 37.9,
-        7 * var(--splash-step) / 10.4
-    );
-}
-
 /* The block glyphs' ink sits a little left in their line boxes. */
 .splash-name {
+    position: relative;
+    width: 28.8em;
     margin: 0;
     font-family: "JetBrains Mono", monospace;
-    font-size: 1em;
+    font-size: clamp(6px, 1.15vw, 16.5px);
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
     translate: 0.045em 0;
 }
 
-/* The headline, then the avatar and the role line on the right. */
+/* The name is served blank for the decode, its art in `data-art`. Without
+   script, or for less motion, the art is drawn settled over it instead. */
+.splash-name::before {
+    position: absolute;
+    inset: 0;
+    color: var(--logo);
+}
+
+:root:not(.js) .splash-name {
+    color: transparent;
+}
+
+:root:not(.js) .splash-name::before {
+    content: attr(data-art);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splash-name {
+        color: transparent;
+    }
+
+    .splash-name::before {
+        content: attr(data-art);
+    }
+}
+
+/* The picture, then the headline and the role line. */
 .home .feed-section:nth-child(2) {
     padding-top: var(--space-6);
 }
 
 .splash-lead {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: var(--space-5) var(--space-7);
-    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-6);
     margin-bottom: var(--space-7);
 }
 
 .home p.splash-headline {
-    margin: 0;
+    margin: 0 0 var(--space-4);
     font-family: "JetBrains Mono", monospace;
     font-size: clamp(2.25rem, 6vw, 5rem);
     font-weight: 700;
@@ -2036,14 +2052,8 @@ p.bench-caption {
     color: var(--text-primary);
 }
 
-.splash-role {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    max-width: 22rem;
-}
-
-.splash-role p {
+.home p.splash-role {
+    max-width: 32rem;
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.5;
@@ -2052,9 +2062,9 @@ p.bench-caption {
 
 .splash-avatar {
     flex: none;
-    width: 7.6em;
-    height: 7.6em;
-    border-radius: var(--panel-radius);
+    width: 10rem;
+    height: 10rem;
+    border-radius: 22%;
     corner-shape: squircle;
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
@@ -2165,7 +2175,15 @@ p.bench-caption {
 
 @media (max-width: 760px) {
     .splash-lead {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-5);
         margin-bottom: var(--space-6);
+    }
+
+    .splash-avatar {
+        width: 8rem;
+        height: 8rem;
     }
 }
 
@@ -2235,8 +2253,8 @@ p.bench-caption {
 }
 
 /* First visit of a session: the cells fly in from the middle of the grid,
-   ring by ring, busier days a little later; then the name
-   arrives, the shades sit back and the rest eases up. About 1.15s in all. */
+   ring by ring, busier days a little later, as the name decodes
+   over them; then the shades sit back and the rest eases up. */
 @media (prefers-reduced-motion: no-preference) {
     :is(html.splash-play .splash, .splash-replay) .splash-fly {
         transform-box: view-box;
@@ -2246,10 +2264,6 @@ p.bench-caption {
 
     :is(html.splash-play .splash, .splash-replay) .splash-dim {
         animation: splash-dim 300ms ease-out 850ms backwards;
-    }
-
-    :is(html.splash-play .splash, .splash-replay) .splash-mark {
-        animation: splash-name 320ms cubic-bezier(.2, .8, .3, 1) 520ms backwards;
     }
 
     html.splash-play .splash-after {
@@ -2267,13 +2281,6 @@ p.bench-caption {
 @keyframes splash-dim {
     from {
         opacity: 1;
-    }
-}
-
-@keyframes splash-name {
-    from {
-        opacity: 0;
-        transform: scale(1.08);
     }
 }
 
