@@ -2039,7 +2039,6 @@ p.bench-caption {
     display: flex;
     align-items: center;
     gap: var(--space-6);
-    margin-bottom: var(--space-6);
     padding-bottom: var(--space-6);
     border-bottom: 1px solid var(--border-secondary);
 }
@@ -2071,7 +2070,7 @@ p.bench-caption {
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* Three numbered projects side by side, a rule under the intro above them and
+/* Three numbered projects side by side, a rule over them, under them and
    between each, down the gaps side by side and across them stacked. */
 .splash-sections {
     display: grid;
@@ -2080,9 +2079,12 @@ p.bench-caption {
     align-items: start;
 }
 
+/* Its space to the rules above and below is its own padding, so a rule beside
+   it runs on to meet them. */
 .splash-section {
     position: relative;
     min-width: 0;
+    padding-block: var(--space-6);
 }
 
 .home p.splash-label {
@@ -2180,7 +2182,8 @@ p.bench-caption {
 }
 
 .splash-sections {
-    margin-bottom: var(--space-7);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--border-secondary);
 }
 
 .home .splash-after .intro {
@@ -2195,11 +2198,10 @@ p.bench-caption {
 @media (max-width: 1099px) {
     .splash-sections {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-6);
+        gap: 0;
     }
 
     .splash-section + .splash-section {
-        padding-top: var(--space-6);
         border-top: 1px solid var(--border-secondary);
     }
 }
