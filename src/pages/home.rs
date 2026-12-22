@@ -49,13 +49,17 @@ fn proof(proof: &'static Proof) -> Element {
 fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt) -> Element {
     let html = code_block::highlighted(excerpt.code.trim());
     let marks = excerpt.marks.iter().copied();
+    // Only the changed lines: a third of the splash is too narrow for the
+    // context around them.
     let lines: Vec<(Mark, Option<&'static str>, &'static str)> = match html {
         Some(html) => marks
             .zip(html.split('\n'))
+            .filter(|(mark, _)| *mark != Mark::Context)
             .map(|(mark, line)| (mark, Some(line), ""))
             .collect(),
         None => marks
             .zip(excerpt.code.lines())
+            .filter(|(mark, _)| *mark != Mark::Context)
             .map(|(mark, line)| (mark, None, line))
             .collect(),
     };

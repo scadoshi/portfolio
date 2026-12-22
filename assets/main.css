@@ -1907,11 +1907,21 @@ p.bench-caption {
     padding: 0;
 }
 
+/* The field starts right on the header's line. */
+.nav-wrapper:has(+ .content .splash) {
+    margin-bottom: 0;
+}
+
 .splash {
     width: 100vw;
     margin-left: calc(50% - 50vw);
     pointer-events: none;
     --splash-name: var(--text-primary);
+    --splash-heat: var(--heat-color, var(--accent-primary));
+    --splash-f1: color-mix(in srgb, var(--splash-heat) 30%, var(--bg-primary));
+    --splash-f2: color-mix(in srgb, var(--splash-heat) 55%, var(--bg-primary));
+    --splash-f3: color-mix(in srgb, var(--splash-heat) 80%, var(--bg-primary));
+    --splash-f4: var(--splash-heat);
 }
 
 .splash-field {
@@ -1937,6 +1947,13 @@ p.bench-caption {
 .splash .nm {
     fill: var(--splash-name);
 }
+
+/* The shade a name cell flashes on its way in, read by the flash through
+   currentColor. */
+.splash .nm[data-f="f1"] { color: var(--splash-f1); }
+.splash .nm[data-f="f2"] { color: var(--splash-f2); }
+.splash .nm[data-f="f3"] { color: var(--splash-f3); }
+.splash .nm[data-f="f4"] { color: var(--splash-f4); }
 
 .splash .nm-bevel {
     fill: color-mix(in srgb, var(--splash-name) 40%, var(--bg-primary));
@@ -1997,8 +2014,6 @@ p.bench-caption {
 }
 
 .splash-section {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
 }
 
@@ -2009,11 +2024,48 @@ p.bench-caption {
 }
 
 .splash-section .proof {
-    min-height: 15rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
     margin-bottom: var(--space-5);
+}
+
+/* The hand at its phone size, so its fan stays inside a third. */
+.splash-section .hand {
+    height: 270px;
+    margin: 0;
+    --ks: 0.775;
+    --kr: 0.92;
+}
+
+.splash-section .hand-slot {
+    width: 150px;
+    margin-left: -75px;
+}
+
+.home .splash-section .code-content {
+    font-size: 0.75rem;
+    padding: var(--space-3);
+}
+
+/* Three across, each part on a shared row, so the proofs end on one line and
+   the names, lines and buttons start on one. */
+@media (min-width: 1100px) {
+    .splash-sections {
+        grid-template-rows: repeat(5, auto);
+        row-gap: 0;
+    }
+
+    .splash-section {
+        display: grid;
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+    }
+
+    .splash-section .proof {
+        align-self: end;
+    }
+
+    .splash-section .link-btn {
+        align-self: start;
+    }
 }
 
 .home .splash-section h2 {
@@ -2029,12 +2081,16 @@ p.bench-caption {
 }
 
 .splash-section .link-btn {
-    align-self: flex-start;
+    justify-self: start;
+}
+
+.splash-sections {
+    margin-bottom: var(--space-7);
 }
 
 .home .splash-after .intro {
     max-width: none;
-    margin: var(--space-7) 0 var(--space-4);
+    margin: 0 0 var(--space-4);
 }
 
 .home p.splash-all {
@@ -2047,9 +2103,6 @@ p.bench-caption {
         gap: var(--space-6);
     }
 
-    .splash-section .proof {
-        min-height: 0;
-    }
 }
 
 @media (max-width: 760px) {
@@ -2122,19 +2175,19 @@ p.bench-caption {
 }
 
 @keyframes splash-flash-1 {
-    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 30%, var(--bg-primary)); }
+    from, 50% { fill: currentColor; }
 }
 
 @keyframes splash-flash-2 {
-    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 55%, var(--bg-primary)); }
+    from, 50% { fill: currentColor; }
 }
 
 @keyframes splash-flash-3 {
-    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 80%, var(--bg-primary)); }
+    from, 50% { fill: currentColor; }
 }
 
 @keyframes splash-flash-4 {
-    from, 50% { fill: var(--heat-color, var(--accent-primary)); }
+    from, 50% { fill: currentColor; }
 }
 
 /* In a three-across column the chart takes the column's width, not the
