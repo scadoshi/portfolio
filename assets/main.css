@@ -106,6 +106,9 @@ samp,
 .font-fixed,
 .nav-logo,
 .heat-label {
+    /* The kit's own rules for these read --font-ui and load after this
+       sheet, so the variable changes with the face. */
+    --font-ui: var(--font-mono);
     font-family: var(--font-mono);
 }
 
