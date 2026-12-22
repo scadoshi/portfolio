@@ -2039,7 +2039,9 @@ p.bench-caption {
     display: flex;
     align-items: center;
     gap: var(--space-6);
-    margin-bottom: var(--space-7);
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--border-secondary);
 }
 
 .home p.splash-headline {
@@ -2069,7 +2071,8 @@ p.bench-caption {
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* Three numbered projects side by side, apart by a gap and no rule. */
+/* Three numbered projects side by side, a rule under the intro above them and
+   between each, down the gaps side by side and across them stacked. */
 .splash-sections {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2078,6 +2081,7 @@ p.bench-caption {
 }
 
 .splash-section {
+    position: relative;
     min-width: 0;
 }
 
@@ -2091,17 +2095,30 @@ p.bench-caption {
     margin-bottom: var(--space-5);
 }
 
-/* The hand at its phone size, so its fan stays inside a third. */
+/* The hand sized from its column, so the whole fan, turned corners and shadow
+   included, stays in its own box. At a card width of --w the fan is 2.53 --w
+   wide, its turned side cards reach 0.11 --w under their resting line and the
+   raised middle card 1.5 --w over it. */
+.splash-section .proof:has(.hand) {
+    container-type: inline-size;
+}
+
 .splash-section .hand {
-    height: 270px;
+    --w: min(150px, (100cqw - 1.5rem) / 2.53);
+    height: calc(var(--w) * 1.5 + 30px);
     margin: 0;
-    --ks: 0.775;
     --kr: 0.92;
 }
 
 .splash-section .hand-slot {
-    width: 150px;
-    margin-left: -75px;
+    bottom: calc(var(--w) * 0.11 + 16px);
+    width: var(--w);
+    margin-left: calc(var(--w) / -2);
+    translate: calc(var(--x) / 80px * var(--w) * 0.41) 10px;
+}
+
+.splash-section .hand-slot:nth-child(2) {
+    translate: 0 -12px;
 }
 
 .home .splash-section .code-content {
@@ -2125,6 +2142,16 @@ p.bench-caption {
         display: grid;
         grid-row: span 5;
         grid-template-rows: subgrid;
+    }
+
+    /* The rule down the middle of the gap, taking none of a column's width. */
+    .splash-section + .splash-section::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(var(--space-6) / -2);
+        border-left: 1px solid var(--border-secondary);
     }
 
     .splash-section .proof {
@@ -2171,6 +2198,10 @@ p.bench-caption {
         gap: var(--space-6);
     }
 
+    .splash-section + .splash-section {
+        padding-top: var(--space-6);
+        border-top: 1px solid var(--border-secondary);
+    }
 }
 
 @media (max-width: 760px) {
@@ -2178,7 +2209,6 @@ p.bench-caption {
         flex-direction: column;
         align-items: flex-start;
         gap: var(--space-5);
-        margin-bottom: var(--space-6);
     }
 
     .splash-avatar {
