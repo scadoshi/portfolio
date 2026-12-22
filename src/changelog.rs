@@ -124,6 +124,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "With no counters yet, Home centers the way to make one above the quote",
         "A streak of one reads 1 day",
         "The Pulse celebration's rings follow the rounded corners of the phone's screen",
+        "Today, this month and this year read as a count over the ring's target",
     ],
 }];
 
