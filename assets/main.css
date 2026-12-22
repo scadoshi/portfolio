@@ -1352,9 +1352,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin: 0 0 var(--space-5);
 }
 
-/* The role and the about text, one paragraph at one size and color. */
+/* The role and the about text, one paragraph at one size and color, across
+   the page's full content width like the project intros. */
 .home .intro {
-    max-width: 46rem;
     margin: 0;
     font-size: 1.25rem;
     line-height: 1.55;
