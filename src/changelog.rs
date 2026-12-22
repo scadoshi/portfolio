@@ -121,11 +121,13 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "Home counters with a goal show rings that fill for today, this month and this year, beside their figures, and move with every tap",
         "Home's totals sit in one row, with goals met as a count over its total",
         "A new counter's rings show from the start, and the first tap no longer pushes Home down",
-        "With no counters yet, Home centers the way to make one above the quote",
+        "With no counters yet, Home centers a Create new counter button above the quote",
+        "Home's title is centered over a line, as on the other screens",
         "A streak of one reads 1 day",
         "The Pulse celebration's rings follow the rounded corners of the phone's screen",
         "Today, this month and this year read as a count over the ring's target",
-        "Home shortens big numbers from a thousand up, to two decimals at most",
+        "Home's top totals shorten big numbers from a thousand up, to two decimals at most",
+        "A goal counter on Home sets its figures in two rows of two beside the rings, with full numbers",
     ],
 }];
 
