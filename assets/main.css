@@ -2040,6 +2040,19 @@ p.bench-caption {
     align-items: center;
     gap: var(--space-6);
     padding-bottom: var(--space-6);
+    position: relative;
+}
+
+/* The rules run the page's whole width, past the column, from their block's
+   own edge. The content is a size container, so 100cqw stops short of a
+   classic scrollbar. */
+.splash-lead::after,
+.splash-sections::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 50cqw);
+    width: 100cqw;
     border-bottom: 1px solid var(--border-secondary);
 }
 
@@ -2182,8 +2195,8 @@ p.bench-caption {
 }
 
 .splash-sections {
+    position: relative;
     margin-bottom: var(--space-6);
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 .home .splash-after .intro {
@@ -2201,7 +2214,12 @@ p.bench-caption {
         gap: 0;
     }
 
-    .splash-section + .splash-section {
+    .splash-section + .splash-section::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: calc(50% - 50cqw);
+        width: 100cqw;
         border-top: 1px solid var(--border-secondary);
     }
 }
