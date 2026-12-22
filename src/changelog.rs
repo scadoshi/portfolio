@@ -118,6 +118,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A tap between two chips picks the nearer one",
         "Seven new quotes from ultra runner Mark Dowdle",
         "The This week chart shows Monday's count",
+        "Goal rings and their color marks are squircles, with a Ring shape setting for circles",
         "Home counters with a goal show rings that fill for today, this month and this year, beside their figures, and move with every tap",
         "Home's totals sit in one row, with goals met as a count over its total",
         "A new counter's rings show from the start, and the first tap no longer pushes Home down",
