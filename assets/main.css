@@ -1912,21 +1912,31 @@ p.bench-caption {
     margin-bottom: 0;
 }
 
-/* The page's width less a classic scrollbar, so the splash can tell how
-   much of its 100vw runs off the left edge. */
+/* The page is its own size container, so the splash's 100vw can start a
+   few pixels off the left edge beside a classic scrollbar. */
 .content:has(.splash) {
     container-type: inline-size;
 }
 
-/* A cell's step is 3.4% of the screen's width, 15px at the least, so about
-   29 weeks fit; the older ones run off the left edge. */
+/* The header's height: what the first screen leaves for it. */
+.home {
+    --splash-nav: 73px;
+}
+
+@media (max-width: 60rem) {
+    .home {
+        --splash-nav: 65px;
+    }
+}
+
+/* The first screen, all of it under the header. A cell's step, 3.4% of the
+   screen's width, sizes the mark. */
 .splash {
     --splash-step: max(15px, 3.4vw);
-    --splash-inset: calc(var(--space-4) + 1rem);
     position: relative;
     width: 100vw;
+    min-height: calc(100svh - var(--splash-nav));
     margin-left: calc(50% - 50vw);
-    padding: calc(var(--space-5) + 0.7 * var(--splash-step)) 0;
     box-sizing: border-box;
     overflow: hidden;
     pointer-events: none;
@@ -1934,98 +1944,59 @@ p.bench-caption {
     place-items: center;
 }
 
-/* A step per week, squares kept square, its right end (the latest weeks)
-   inset from the screen's edge and clear of a scrollbar. The view box ends
-   on the last cell, 0.15 of a step short of a whole step. */
+/* The globe, seen from inside, stretched over the whole screen. */
+.splash-field {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
 .splash-grid {
-    grid-area: 1 / 1;
-    justify-self: start;
+    position: absolute;
+    inset: 0;
     display: block;
-    width: calc((var(--weeks) - 0.15) * var(--splash-step));
-    height: auto;
-    margin-left: calc(100% - (var(--weeks) - 0.15) * var(--splash-step) - var(--splash-inset));
+    width: 100%;
+    height: 100%;
+}
+
+.splash-grid.splash-tall {
+    display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .splash-grid.splash-wide {
+        display: none;
+    }
+
+    .splash-grid.splash-tall {
+        display: block;
+    }
 }
 
 .splash-empty {
     fill: var(--border-secondary);
 }
 
-/* The grid on the face of a globe, nearest in the middle. --globe-h is half
-   the visible grid's width in cell steps, from the screen's left edge to the
-   grid's inset right end; atan2 then tan turns the two lengths into their
-   ratio. The globe keeps the latest --globe-n + 1 weeks, as many as span the
-   visible width, and centers on their middle. A cell --c weeks from the
-   latest and on weekday --r gets a longitude in proportion to its steps
-   from that middle, the outer weeks at --globe-a radians, and a latitude the
-   same way, the outer rows at --globe-b, and is drawn where the globe puts
-   it: narrower and shorter as its face turns away, the rows pulled in
-   toward the poles. Static: the fly-in moves the groups, not these. */
-@property --globe-h {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 14;
-}
-
-@property --globe-n {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 28;
-}
-
-.splash-grid {
-    --globe-a: 1;
-    --globe-b: 0.7;
-    --globe-h: tan(atan2(50vw + 50cqw - var(--splash-inset), 2 * var(--splash-step)));
-    --globe-n: round(2 * var(--globe-h) - 0.85);
-    overflow: visible;
-}
-
-.splash-grid rect {
-    --x: calc(var(--globe-h) - var(--c) - 0.425);
-    --y: calc(var(--r) - 3);
-    --lon: calc((var(--globe-n) / 2 - var(--c)) * var(--globe-a) / (var(--globe-n) / 2));
-    --lat: calc(var(--y) * var(--globe-b) / 3.5);
-    --kx: calc((var(--globe-h) - 0.425) / sin(var(--globe-a)));
-    --sx: calc(var(--kx) * var(--globe-a) / (var(--globe-n) / 2));
-    --sy: calc(var(--globe-a) / sin(var(--globe-a)));
-    --ky: calc(3.5 * var(--sy) / var(--globe-b));
-    --shown: clamp(0, (var(--globe-n) + 0.5 - var(--c)) * 1000, 1);
-    transform-box: fill-box;
-    transform-origin: center;
-    transform:
-        translate(
-            calc((var(--kx) * sin(var(--lon)) * cos(var(--lat)) - var(--x)) * 10px),
-            calc((var(--ky) * sin(var(--lat)) - var(--y)) * 10px)
-        )
-        scale(
-            calc(var(--shown) * var(--sx) * cos(var(--lon)) * cos(var(--lat))),
-            calc(var(--shown) * var(--sy) * cos(var(--lat)))
-        );
-}
-
 /* Settled, the shades sit back so the name reads over them. */
 .splash-dim {
-    opacity: 0.4;
+    opacity: 0.65;
 }
 
-/* The picture and the block-letter name as one group, centered on the grid
-   as it shows: the screen's left edge to the grid's inset right end. The
-   name's 48 columns of JetBrains Mono are 28.8em wide, its 11 lines 9.9em
-   tall and its ink about 10.2em; the picture is three quarters of the ink,
-   7.6em, centered on it and 1.5em to its left, 37.9em in all. The group
-   is as big as fits inside the visible grid less a margin each side, and no
-   taller than the grid. With a classic scrollbar the splash starts a few
-   pixels off the left edge; the group skips them. */
+/* The picture and the block-letter name as one group, centered on the
+   screen. The name's 48 columns of JetBrains Mono are 28.8em wide, its 11
+   lines 9.9em tall and its ink about 10.2em; the picture is three quarters of
+   the ink, 7.6em, centered on it and 1.5em to its left, 37.9em in all. The
+   group is as big as fits inside the screen less a margin each side. */
+.splash-front {
+    position: relative;
+}
+
 .splash-mark {
-    grid-area: 1 / 1;
-    z-index: 1;
     display: flex;
     align-items: center;
     gap: 1.5em;
-    margin-left: calc(50vw - 50cqw);
-    margin-right: var(--splash-inset);
     font-size: min(
-        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 37.9,
+        (100vw - 2 * max(var(--space-4), 5vw)) / 37.9,
         7 * var(--splash-step) / 10.4
     );
 }
@@ -2198,13 +2169,78 @@ p.bench-caption {
     }
 }
 
-/* First visit of a session: the cells fly in from the middle of the weeks
-   on screen, ring by ring, busier days a little later; then the name
+/* Scrolling dissolves the globe, lifts the name away and eases the page in,
+   as zwipe.net's first screen does. Scroll drives it and nothing holds the
+   scroll. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+        .splash-field {
+            animation: splash-dissipate linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 75svh;
+        }
+
+        .splash-front {
+            animation: splash-lift linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 55svh;
+        }
+
+        .home .feed-section:nth-child(2) {
+            animation: splash-reveal linear both;
+            animation-timeline: scroll(root);
+            animation-range: 20svh 80svh;
+        }
+    }
+}
+
+@keyframes splash-dissipate {
+    from {
+        opacity: 1;
+        filter: blur(0);
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        filter: blur(12px);
+        transform: scale(1.15);
+    }
+}
+
+@keyframes splash-lift {
+    from {
+        opacity: 1;
+        filter: blur(0);
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        filter: blur(6px);
+        transform: translateY(-3rem) scale(0.96);
+    }
+}
+
+@keyframes splash-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* First visit of a session: the cells fly in from the middle of the grid,
+   ring by ring, busier days a little later; then the name
    arrives, the shades sit back and the rest eases up. About 1.15s in all. */
 @media (prefers-reduced-motion: no-preference) {
     :is(html.splash-play .splash, .splash-replay) .splash-fly {
         transform-box: view-box;
-        transform-origin: var(--origin);
+        transform-origin: 0 0;
         animation: splash-fly 260ms cubic-bezier(.2, .8, .3, 1) var(--d) backwards;
     }
 
