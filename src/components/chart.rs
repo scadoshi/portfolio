@@ -11,34 +11,3 @@ pub(crate) struct Tip {
 pub(crate) fn show(mut tip: Signal<Option<Tip>>, text: String, left: f64, top: f64) {
     tip.set(Some(Tip { text, left, top }));
 }
-
-/// `Jan` for `01`, the month of a `YYYY-MM-DD` date.
-pub(crate) fn month_name(month: &str) -> Option<&'static str> {
-    Some(match month {
-        "01" => "Jan",
-        "02" => "Feb",
-        "03" => "Mar",
-        "04" => "Apr",
-        "05" => "May",
-        "06" => "Jun",
-        "07" => "Jul",
-        "08" => "Aug",
-        "09" => "Sep",
-        "10" => "Oct",
-        "11" => "Nov",
-        "12" => "Dec",
-        _ => return None,
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn months_come_from_their_two_digits() {
-        assert_eq!(month_name("01"), Some("Jan"));
-        assert_eq!(month_name("12"), Some("Dec"));
-        assert_eq!(month_name("13"), None);
-    }
-}
