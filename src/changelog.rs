@@ -131,6 +131,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "Home's top totals shorten big numbers from a thousand up, to two decimals at most",
         "A goal counter on Home sets its figures in two rows of two beside the rings, with full numbers",
         "A counter's screen shows exact counts instead of rounding from ten thousand up",
+        "A counter's screen draws its figures as rings and bars in place of rows of numbers",
     ],
 }];
 
