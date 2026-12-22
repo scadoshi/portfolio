@@ -107,6 +107,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     entries: &[
         "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",
         "Seven new quotes from ultra runner Mark Dowdle",
+        "The This week chart shows Monday's count",
     ],
 }];
 
