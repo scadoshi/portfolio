@@ -125,6 +125,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A streak of one reads 1 day",
         "The Pulse celebration's rings follow the rounded corners of the phone's screen",
         "Today, this month and this year read as a count over the ring's target",
+        "Home shortens big numbers from a thousand up, to two decimals at most",
     ],
 }];
 
