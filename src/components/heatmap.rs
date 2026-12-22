@@ -19,7 +19,7 @@ const TOP: f64 = 14.0;
     clippy::arithmetic_side_effects,
     reason = "the year is held to 0..=9999 and the month and day to their calendar ranges, so every product stays far inside i64"
 )]
-fn days_from_civil(date: &str) -> Option<i64> {
+pub(crate) fn days_from_civil(date: &str) -> Option<i64> {
     let mut parts = date.split('-').map(|part| part.parse::<i64>().ok());
     let (y, m, d) = (parts.next()??, parts.next()??, parts.next()??);
     if !(0..=9999).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
@@ -35,7 +35,7 @@ fn days_from_civil(date: &str) -> Option<i64> {
 }
 
 /// 0 for Sunday through 6 for Saturday. 1970-01-01 was a Thursday.
-fn weekday(days: i64) -> i64 {
+pub(crate) fn weekday(days: i64) -> i64 {
     days.saturating_add(4).rem_euclid(7)
 }
 

@@ -5,13 +5,10 @@ use orangui::{Feed, FeedSection};
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
-use crate::components::heatmap::Heatmap;
 use crate::components::page_meta::PageMeta;
 use crate::components::splash::Splash;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
-use crate::{Route, data, stats};
-
-const LOGO_ASCII: &str = include_str!("../../assets/scotty.txt");
+use crate::{Route, data};
 
 /// JSON-LD `Person` markup emitted into `<head>` on the home page. Ties the
 /// domain to the GitHub/LinkedIn profiles for rich person results in search.
@@ -108,8 +105,6 @@ const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
 
 #[component]
 pub fn Home() -> Element {
-    let live = use_context::<stats::Live>();
-    let has_year = stats::calendar(live.read().as_ref()).is_some();
     rsx! {
         // Title lands at 60 chars with PageMeta's " | Scotty Fermo" suffix;
         // description stays under the ~125-char social-preview cutoff.
@@ -123,14 +118,6 @@ pub fn Home() -> Element {
             Feed {
                 FeedSection {
                     Splash {}
-                    // The plain title and a heatmap band, the fallback the
-                    // renders show beside the splash. Hidden on the page.
-                    div { class: "splash-d2", hidden: true,
-                        p { class: "logo", "aria-hidden": "true", "{LOGO_ASCII}" }
-                        if has_year {
-                            Heatmap {}
-                        }
-                    }
                 }
                 FeedSection {
                     div { class: "splash-after",

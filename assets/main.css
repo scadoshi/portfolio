@@ -1913,24 +1913,27 @@ p.bench-caption {
 }
 
 .splash {
+    position: relative;
     width: 100vw;
     margin-left: calc(50% - 50vw);
+    padding: var(--space-5) var(--space-4);
+    box-sizing: border-box;
     pointer-events: none;
-    --splash-name: var(--text-primary);
-    --splash-heat: var(--heat-color, var(--accent-primary));
-    --splash-f1: color-mix(in srgb, var(--splash-heat) 30%, var(--bg-primary));
-    --splash-f2: color-mix(in srgb, var(--splash-heat) 55%, var(--bg-primary));
-    --splash-f3: color-mix(in srgb, var(--splash-heat) 80%, var(--bg-primary));
-    --splash-f4: var(--splash-heat);
+    display: grid;
+    place-items: center;
 }
 
-.splash-field {
+/* The whole year fit to the screen: as wide as it can be, never taller than
+   the screen under the header, squares kept square. */
+.splash-grid {
+    grid-area: 1 / 1;
     display: block;
     width: 100%;
     height: auto;
+    max-height: calc(100svh - 7rem);
 }
 
-.splash-narrow {
+.splash-down {
     display: none;
 }
 
@@ -1938,25 +1941,21 @@ p.bench-caption {
     fill: var(--border-secondary);
 }
 
-/* The settled field is a quiet texture, so the name holds well over 3:1
-   against every cell. */
+/* Settled, the shades sit back so the name reads over them. */
 .splash-dim {
-    opacity: 0.35;
+    opacity: 0.4;
 }
 
-.splash .nm {
-    fill: var(--splash-name);
-}
-
-/* The shade a name cell flashes on its way in, read by the flash through
-   currentColor. */
-.splash .nm[data-f="f1"] { color: var(--splash-f1); }
-.splash .nm[data-f="f2"] { color: var(--splash-f2); }
-.splash .nm[data-f="f3"] { color: var(--splash-f3); }
-.splash .nm[data-f="f4"] { color: var(--splash-f4); }
-
-.splash .nm-bevel {
-    fill: color-mix(in srgb, var(--splash-name) 40%, var(--bg-primary));
+/* The block-letter name, centered over the grid at about its height. */
+.splash-name {
+    grid-area: 1 / 1;
+    z-index: 1;
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: max(1.3vw, 0.45rem);
+    line-height: 0.9;
+    white-space: pre;
+    color: var(--logo);
 }
 
 /* The headline, then the avatar and the role line on the right. */
@@ -2048,8 +2047,12 @@ p.bench-caption {
 /* Three across, each part on a shared row, so the proofs end on one line and
    the names, lines and buttons start on one. */
 @media (min-width: 1100px) {
+    /* The chart's column is its natural 31.5rem, so its labels draw at
+       full size; the hand needs less than the fix. */
     .splash-sections {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 31.5rem) minmax(0, 1fr);
         grid-template-rows: repeat(5, auto);
+        column-gap: var(--space-6);
         row-gap: 0;
     }
 
@@ -2106,23 +2109,14 @@ p.bench-caption {
 }
 
 @media (max-width: 760px) {
-    .splash-wide {
-        display: none;
-    }
-
-    .splash-narrow {
-        display: block;
-    }
-
     .splash-lead {
         margin-bottom: var(--space-6);
     }
 }
 
-/* First visit of a session: the field flies in from its center, ring by
-   ring, busier days a little later; the name sweeps in left to right, its
-   cells flashing their day's shade on the way to the text color; then the
-   field dims and the rest eases up. About 1.15s in all. */
+/* First visit of a session: the cells fly in from the grid's center, ring
+   by ring, busier days a little later; then the name arrives, the shades
+   sit back and the rest eases up. About 1.15s in all. */
 @media (prefers-reduced-motion: no-preference) {
     :is(html.splash-play .splash, .splash-replay) .splash-fly {
         transform-box: view-box;
@@ -2134,20 +2128,9 @@ p.bench-caption {
         animation: splash-dim 300ms ease-out 850ms backwards;
     }
 
-    :is(html.splash-play .splash, .splash-replay) .splash-col {
-        transform-box: fill-box;
-        transform-origin: 50% 50%;
-        animation: splash-col 260ms cubic-bezier(.2, .8, .3, 1) calc(450ms + var(--i) * 6ms) backwards;
+    :is(html.splash-play .splash, .splash-replay) .splash-name {
+        animation: splash-name 320ms cubic-bezier(.2, .8, .3, 1) 520ms backwards;
     }
-
-    :is(html.splash-play .splash, .splash-replay) .nm[data-f] {
-        animation: 360ms ease-in calc(450ms + var(--i) * 6ms) backwards;
-    }
-
-    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f1"] { animation-name: splash-flash-1; }
-    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f2"] { animation-name: splash-flash-2; }
-    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f3"] { animation-name: splash-flash-3; }
-    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f4"] { animation-name: splash-flash-4; }
 
     html.splash-play .splash-after {
         animation: content-enter 300ms ease-out 850ms backwards;
@@ -2167,27 +2150,11 @@ p.bench-caption {
     }
 }
 
-@keyframes splash-col {
+@keyframes splash-name {
     from {
         opacity: 0;
-        transform: scale(1.25);
+        transform: scale(1.08);
     }
-}
-
-@keyframes splash-flash-1 {
-    from, 50% { fill: currentColor; }
-}
-
-@keyframes splash-flash-2 {
-    from, 50% { fill: currentColor; }
-}
-
-@keyframes splash-flash-3 {
-    from, 50% { fill: currentColor; }
-}
-
-@keyframes splash-flash-4 {
-    from, 50% { fill: currentColor; }
 }
 
 /* In a three-across column the chart takes the column's width, not the
