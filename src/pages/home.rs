@@ -1,13 +1,13 @@
 use dioxus::prelude::*;
 use orangui::icons::ExternalArrow;
-use orangui::{Decode, Feed, FeedSection, Replay};
+use orangui::{Feed, FeedSection};
 
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
 use crate::components::heatmap::Heatmap;
 use crate::components::page_meta::PageMeta;
-use crate::components::project_row::{Level, ProjectRow};
+use crate::components::splash::Splash;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data, stats};
 
@@ -91,11 +91,21 @@ fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt)
     }
 }
 
+/// The three projects under the splash: a number and a label, the proof, the
+/// name, its one line and a button to its page.
+const SECTIONS: [(&str, &str); 3] = [
+    ("01", "Product"),
+    ("02", "Systems"),
+    ("03", "Infrastructure"),
+];
+
+/// Scotty's current GitHub picture, loaded straight from GitHub.
+const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
+
 #[component]
 pub fn Home() -> Element {
     let live = use_context::<stats::Live>();
     let has_year = stats::calendar(live.read().as_ref()).is_some();
-    let replay = use_context::<Replay>().0();
     rsx! {
         // Title lands at 60 chars with PageMeta's " | Scotty Fermo" suffix;
         // description stays under the ~125-char social-preview cutoff.
@@ -105,41 +115,55 @@ pub fn Home() -> Element {
             path: "/",
         }
         document::Script { r#type: "application/ld+json", "{JSON_LD}" }
-        div { class: "index-page flow home content-enter",
+        div { class: "index-page flow home",
             Feed {
                 FeedSection {
-                    // Keyed on the replay count so the decode runs again on a click.
-                    for run in [replay] {
-                        // The name for crawlers and screen readers, which would
-                        // otherwise read the block glyphs.
-                        h1 { key: "logo{run}", class: "logo",
-                            span { class: "sr-only", "Scotty Fermo" }
-                            span { "aria-hidden": "true", Decode { text: LOGO_ASCII } }
-                        }
-                    }
-                    p { class: "intro", "{home_rows::ROLE} {home_rows::ABOUT}" }
-                }
-                for row in home_rows::ROWS.iter() {
-                    if let Some(project) = data::find_project(row.slug) {
-                        FeedSection { key: "{row.slug}",
-                            div { class: "prow",
-                                ProjectRow {
-                                    slug: project.slug,
-                                    name: project.name,
-                                    summary: project.summary,
-                                    level: Level::H2,
-                                }
-                                div { class: "proof", {proof(&row.proof)} }
-                            }
+                    Splash {}
+                    // The plain title and a heatmap band, the fallback the
+                    // renders show beside the splash. Hidden on the page.
+                    div { class: "splash-d2", hidden: true,
+                        p { class: "logo", "aria-hidden": "true", "{LOGO_ASCII}" }
+                        if has_year {
+                            Heatmap {}
                         }
                     }
                 }
                 FeedSection {
-                    p {
-                        Link { to: Route::Projects {}, "All projects" }
-                    }
-                    if has_year {
-                        Heatmap {}
+                    div { class: "splash-after",
+                        div { class: "splash-lead",
+                            p { class: "splash-headline", "Rust that runs." }
+                            div { class: "splash-role",
+                                img {
+                                    class: "splash-avatar",
+                                    src: AVATAR,
+                                    width: "56",
+                                    height: "56",
+                                    alt: "Scotty Fermo",
+                                }
+                                p { "{home_rows::ROLE}" }
+                            }
+                        }
+                        div { class: "splash-sections",
+                            for (row, (number, label)) in home_rows::ROWS.iter().zip(SECTIONS) {
+                                if let Some(project) = data::find_project(row.slug) {
+                                    section { key: "{row.slug}", class: "splash-section",
+                                        p { class: "splash-label", "{number} / {label}" }
+                                        div { class: "proof", {proof(&row.proof)} }
+                                        h2 { "{project.name}" }
+                                        p { class: "splash-summary", "{project.summary}" }
+                                        Link {
+                                            to: Route::ProjectDetail { slug: project.slug.to_string() },
+                                            class: "link-btn",
+                                            "{project.name}"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        p { class: "intro", "{home_rows::ABOUT}" }
+                        p { class: "splash-all",
+                            Link { to: Route::Projects {}, "All projects" }
+                        }
                     }
                 }
             }

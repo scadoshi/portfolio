@@ -1897,3 +1897,250 @@ p.bench-caption {
 
 /* A feed page's title, in the plain pages' scale. */
 .feed h1 { margin: 0 0 var(--space-3); font-size: 1.3125rem; font-weight: 700; }
+
+/* === Home: the splash ===
+   The name in cells over a field of cells shaded by a year of commits. A
+   graphic only: no hover, no pointer, no numbers. The field runs full bleed
+   and ends hard on the feed's line under it. */
+
+.home .feed-section:first-child {
+    padding: 0;
+}
+
+.splash {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    pointer-events: none;
+    --splash-name: var(--text-primary);
+}
+
+.splash-field {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.splash-narrow {
+    display: none;
+}
+
+.splash-empty {
+    fill: var(--border-secondary);
+}
+
+/* The settled field is a quiet texture, so the name holds well over 3:1
+   against every cell. */
+.splash-dim {
+    opacity: 0.35;
+}
+
+.splash .nm {
+    fill: var(--splash-name);
+}
+
+.splash .nm-bevel {
+    fill: color-mix(in srgb, var(--splash-name) 40%, var(--bg-primary));
+}
+
+/* The headline, then the avatar and the role line on the right. */
+.home .feed-section:nth-child(2) {
+    padding-top: var(--space-6);
+}
+
+.splash-lead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--space-5) var(--space-7);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-7);
+}
+
+.home p.splash-headline {
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: clamp(2.25rem, 6vw, 5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--text-primary);
+}
+
+.splash-role {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    max-width: 22rem;
+}
+
+.splash-role p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.splash-avatar {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+/* Three numbered projects side by side, apart by a gap and no rule. */
+.splash-sections {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-7);
+    align-items: start;
+}
+
+.splash-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.home p.splash-label {
+    margin: 0 0 var(--space-4);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.splash-section .proof {
+    min-height: 15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-bottom: var(--space-5);
+}
+
+.home .splash-section h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 2rem;
+    line-height: 1.15;
+}
+
+.home p.splash-summary {
+    margin: 0 0 var(--space-4);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+.splash-section .link-btn {
+    align-self: flex-start;
+}
+
+.home .splash-after .intro {
+    max-width: none;
+    margin: var(--space-7) 0 var(--space-4);
+}
+
+.home p.splash-all {
+    margin: 0;
+}
+
+@media (max-width: 1099px) {
+    .splash-sections {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-6);
+    }
+
+    .splash-section .proof {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .splash-wide {
+        display: none;
+    }
+
+    .splash-narrow {
+        display: block;
+    }
+
+    .splash-lead {
+        margin-bottom: var(--space-6);
+    }
+}
+
+/* First visit of a session: the field flies in from its center, ring by
+   ring, busier days a little later; the name sweeps in left to right, its
+   cells flashing their day's shade on the way to the text color; then the
+   field dims and the rest eases up. About 1.15s in all. */
+@media (prefers-reduced-motion: no-preference) {
+    :is(html.splash-play .splash, .splash-replay) .splash-fly {
+        transform-box: view-box;
+        transform-origin: 50% 50%;
+        animation: splash-fly 260ms cubic-bezier(.2, .8, .3, 1) var(--d) backwards;
+    }
+
+    :is(html.splash-play .splash, .splash-replay) .splash-dim {
+        animation: splash-dim 300ms ease-out 850ms backwards;
+    }
+
+    :is(html.splash-play .splash, .splash-replay) .splash-col {
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+        animation: splash-col 260ms cubic-bezier(.2, .8, .3, 1) calc(450ms + var(--i) * 6ms) backwards;
+    }
+
+    :is(html.splash-play .splash, .splash-replay) .nm[data-f] {
+        animation: 360ms ease-in calc(450ms + var(--i) * 6ms) backwards;
+    }
+
+    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f1"] { animation-name: splash-flash-1; }
+    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f2"] { animation-name: splash-flash-2; }
+    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f3"] { animation-name: splash-flash-3; }
+    :is(html.splash-play .splash, .splash-replay) .nm[data-f="f4"] { animation-name: splash-flash-4; }
+
+    html.splash-play .splash-after {
+        animation: content-enter 300ms ease-out 850ms backwards;
+    }
+}
+
+@keyframes splash-fly {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes splash-dim {
+    from {
+        opacity: 1;
+    }
+}
+
+@keyframes splash-col {
+    from {
+        opacity: 0;
+        transform: scale(1.25);
+    }
+}
+
+@keyframes splash-flash-1 {
+    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 30%, var(--bg-primary)); }
+}
+
+@keyframes splash-flash-2 {
+    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 55%, var(--bg-primary)); }
+}
+
+@keyframes splash-flash-3 {
+    from, 50% { fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 80%, var(--bg-primary)); }
+}
+
+@keyframes splash-flash-4 {
+    from, 50% { fill: var(--heat-color, var(--accent-primary)); }
+}
+
+/* In a three-across column the chart takes the column's width, not the
+   stacked page's 40rem floor. */
+@media (min-width: 1100px) {
+    .home .splash-section .proof .chart-plot {
+        min-width: 0;
+    }
+}

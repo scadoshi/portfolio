@@ -23,6 +23,13 @@
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
+                // Home's splash plays once a session; coming back shows it settled.
+                try {
+                    if (document.querySelector(".splash") && !sessionStorage.getItem("splash")) {
+                        sessionStorage.setItem("splash", "1");
+                        root.classList.add("splash-play");
+                    }
+                } catch (e) {}
                 // The app marks hydrated itself; if the wasm is slow, blocked
                 // or broken, this does it instead, so the hero is never held
                 // for longer than three seconds.
