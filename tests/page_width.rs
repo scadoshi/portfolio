@@ -25,7 +25,7 @@ fn every_page_shares_one_1400px_column() {
     }
     let flow = rule(".index-page.flow").expect("the reading column's rule");
     assert!(
-        flow.contains("max-width: 46rem"),
+        flow.contains("max-width: calc(60rem + 2 * var(--space-5))"),
         "the plain pages sit in one reading column: {flow}"
     );
 }

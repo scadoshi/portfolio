@@ -1282,19 +1282,20 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     width: 100%;
 }
 
-/* A feed page (Changelog, Privacy, Contribute) reads in the same column as
-   the plain pages: 46rem less the page's side padding, so its title lines up
-   with Projects' and Page not found's. */
+/* A feed page (Changelog, Privacy, Contribute) reads in the same 60rem
+   column as the plain pages and zwipe.net's text pages, so its title lines
+   up with Projects' and Page not found's. */
 .index-page:not(.flow) > .feed {
-    max-width: calc(46rem - 2 * var(--space-5));
+    max-width: 60rem;
 }
 
 /* The plain pages (projects, contribute): headings and text on the page
    color, no panels, in a reading column. Type scale: the 21/18/16/14/12 scale
-   at a 16px root, small text muted. */
+   at a 16px root, small text muted. The box holds the side padding, so the
+   text gets zwipe.net's 60rem reading column. */
 .index-page.flow {
     display: block;
-    max-width: 46rem;
+    max-width: calc(60rem + 2 * var(--space-5));
 }
 .flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: var(--space-5) 0 var(--space-3); }
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: var(--space-6) 0 var(--space-2); }
