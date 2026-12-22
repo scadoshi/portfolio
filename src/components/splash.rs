@@ -151,6 +151,9 @@ fn pos(index: usize) -> f64 {
     index as f64 * STEP
 }
 
+/// A ring, a shade and the column and row of each of its cells.
+type Group = (usize, usize, Vec<(usize, usize)>);
+
 /// The field's cells grouped by ring and shade, each group with its delay.
 #[expect(
     clippy::as_conversions,
@@ -159,7 +162,7 @@ fn pos(index: usize) -> f64 {
     clippy::cast_sign_loss,
     reason = "small cell counts and a ring index from a ratio in 0..=1"
 )]
-fn field_groups(field: Field, levels: &[usize]) -> Vec<(usize, usize, Vec<(usize, usize)>)> {
+fn field_groups(field: Field, levels: &[usize]) -> Vec<Group> {
     let name = name_cells();
     let (ox, oy) = offset(field);
     let covered = |column: usize, row: usize| {
@@ -171,7 +174,7 @@ fn field_groups(field: Field, levels: &[usize]) -> Vec<(usize, usize, Vec<(usize
         (field.rows as f64 - 1.0) / 2.0,
     );
     let far = cx.hypot(cy).max(1.0);
-    let mut groups: Vec<(usize, usize, Vec<(usize, usize)>)> = Vec::new();
+    let mut groups: Vec<Group> = Vec::new();
     let days = levels.len().max(1);
     for row in 0..field.rows {
         for column in 0..field.columns {
@@ -179,7 +182,10 @@ fn field_groups(field: Field, levels: &[usize]) -> Vec<(usize, usize, Vec<(usize
                 continue;
             }
             let index = row.saturating_mul(field.columns).saturating_add(column);
-            let level = levels.get(index % days).copied().unwrap_or(0);
+            let level = levels
+                .get(index.checked_rem(days).unwrap_or(0))
+                .copied()
+                .unwrap_or(0);
             let distance = (column as f64 - cx).hypot(row as f64 - cy) / far;
             let ring = ((distance * (RINGS - 1) as f64).round() as usize).min(RINGS - 1);
             match groups
@@ -207,11 +213,6 @@ const SHADE_CLASS: [&str; 5] = ["splash-empty", "heat-1", "heat-2", "heat-3", "h
 const FLASH_CLASS: [&str; 5] = ["", "f1", "f2", "f3", "f4"];
 
 /// One field as an SVG.
-#[expect(
-    clippy::as_conversions,
-    clippy::cast_precision_loss,
-    reason = "ring and shade indexes are tiny"
-)]
 fn field_svg(field: Field, class: &'static str, levels: &[usize]) -> Element {
     let width = pos(field.columns);
     let height = pos(field.rows);
@@ -222,7 +223,10 @@ fn field_svg(field: Field, class: &'static str, levels: &[usize]) -> Element {
     for (row, column, glyph) in name_cells() {
         let (x, y) = (column.saturating_add(ox), row.saturating_add(oy));
         let index = y.saturating_mul(field.columns).saturating_add(x);
-        let level = levels.get(index % days).copied().unwrap_or(0);
+        let level = levels
+            .get(index.checked_rem(days).unwrap_or(0))
+            .copied()
+            .unwrap_or(0);
         if let Some(cells) = columns.get_mut(column) {
             cells.push((x, y, glyph, level));
         }
