@@ -17,6 +17,9 @@ use crate::stats;
 /// The name as block glyphs, drawn as text over the grid.
 const NAME: &str = include_str!("../../assets/scotty.txt");
 
+/// Scotty's current GitHub picture, loaded straight from GitHub.
+pub(crate) const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
+
 /// The distance between two cells' corners, in view-box units.
 const STEP: f64 = 10.0;
 /// A cell's side: the kit heatmap's 11px cell at a 13px step.
@@ -162,7 +165,9 @@ fn grid() -> Element {
     }
 }
 
-/// The splash: the year's latest weeks with the name over them.
+/// The splash: the year's latest weeks with the picture and the name over
+/// them. With `splash-b` on the document the picture moves to the headline
+/// under the splash instead.
 /// Uses the build's snapshot only, so live numbers arriving later never
 /// reshade it.
 #[component]
@@ -175,7 +180,16 @@ pub(crate) fn Splash() -> Element {
                 class: if run > 0 { "splash splash-replay" } else { "splash" },
                 h1 { class: "sr-only", "Scotty Fermo" }
                 {grid()}
-                pre { class: "splash-name", "aria-hidden": "true", "{NAME}" }
+                div { class: "splash-mark", "aria-hidden": "true",
+                    img {
+                        class: "splash-avatar splash-avatar-hero",
+                        src: AVATAR,
+                        width: "256",
+                        height: "256",
+                        alt: "",
+                    }
+                    pre { class: "splash-name", "{NAME}" }
+                }
             }
         }
     }

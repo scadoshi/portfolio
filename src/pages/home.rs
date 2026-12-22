@@ -6,7 +6,7 @@ use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
 use crate::components::page_meta::PageMeta;
-use crate::components::splash::Splash;
+use crate::components::splash::{AVATAR, Splash};
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data};
 
@@ -100,9 +100,6 @@ const SECTIONS: [(&str, &str); 3] = [
     ("03", "Infrastructure"),
 ];
 
-/// Scotty's current GitHub picture, loaded straight from GitHub.
-const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
-
 #[component]
 pub fn Home() -> Element {
     rsx! {
@@ -122,15 +119,17 @@ pub fn Home() -> Element {
                 FeedSection {
                     div { class: "splash-after",
                         div { class: "splash-lead",
-                            p { class: "splash-headline", "Rust that runs." }
-                            div { class: "splash-role",
+                            div { class: "splash-title",
                                 img {
-                                    class: "splash-avatar",
+                                    class: "splash-avatar splash-avatar-lead",
                                     src: AVATAR,
-                                    width: "56",
-                                    height: "56",
+                                    width: "80",
+                                    height: "80",
                                     alt: "Scotty Fermo",
                                 }
+                                p { class: "splash-headline", "Rust that runs." }
+                            }
+                            div { class: "splash-role",
                                 p { "{home_rows::ROLE}" }
                             }
                         }

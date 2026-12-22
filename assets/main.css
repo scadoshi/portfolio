@@ -1912,10 +1912,17 @@ p.bench-caption {
     margin-bottom: 0;
 }
 
+/* The page's width less a classic scrollbar, so the splash can tell how
+   much of its 100vw runs off the left edge. */
+.content:has(.splash) {
+    container-type: inline-size;
+}
+
 /* A cell's step is 3.4% of the screen's width, 15px at the least, so about
    29 weeks fit; the older ones run off the left edge. */
 .splash {
     --splash-step: max(15px, 3.4vw);
+    --splash-inset: calc(var(--space-4) + 1rem);
     position: relative;
     width: 100vw;
     margin-left: calc(50% - 50vw);
@@ -1935,7 +1942,7 @@ p.bench-caption {
     display: block;
     width: calc(var(--weeks) * var(--splash-step));
     height: auto;
-    margin-left: calc(100% - var(--weeks) * var(--splash-step) - var(--space-4) - 1rem);
+    margin-left: calc(100% - var(--weeks) * var(--splash-step) - var(--splash-inset));
 }
 
 .splash-empty {
@@ -1947,22 +1954,65 @@ p.bench-caption {
     opacity: 0.4;
 }
 
-/* The block-letter name, centered over the grid. Its 48 columns of
-   JetBrains Mono are 28.8em wide and its 11 lines 9.9em tall: it is as big
-   as fits inside the screen less a margin each side and a scrollbar's room,
-   and no taller than the grid. */
-.splash-name {
+/* The picture and the block-letter name as one group, centered on the grid
+   as it shows: the screen's left edge to the grid's inset right end. The
+   name's 48 columns of JetBrains Mono are 28.8em wide and its 11 lines 9.9em
+   tall; the picture is as tall, 1.5em to its left, 40.2em in all. The group
+   is as big as fits inside the visible grid less a margin each side, and no
+   taller than the grid. With a classic scrollbar the splash starts a few
+   pixels off the left edge; the group skips them. */
+.splash-mark {
     grid-area: 1 / 1;
     z-index: 1;
-    margin: 0;
-    font-family: "JetBrains Mono", monospace;
+    display: flex;
+    align-items: center;
+    gap: 1.5em;
+    margin-left: calc(50vw - 50cqw);
+    margin-right: var(--splash-inset);
     font-size: min(
-        (100vw - 2 * max(var(--space-4), 5vw) - 1rem) / 28.8,
+        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 40.2,
         7 * var(--splash-step) / 10.4
     );
+}
+
+.splash-avatar.splash-avatar-hero {
+    width: 9.9em;
+    height: 9.9em;
+}
+
+/* The block glyphs' ink sits a little low and left in their line boxes. */
+.splash-name {
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1em;
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
+    translate: 0.045em -0.1em;
+}
+
+/* Version B: the picture sits by the headline, the name alone on the grid. */
+html.splash-b .splash-avatar-hero,
+html:not(.splash-b) .splash-avatar-lead {
+    display: none;
+}
+
+html.splash-b .splash-mark {
+    font-size: min(
+        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 28.8,
+        7 * var(--splash-step) / 10.4
+    );
+}
+
+.splash-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.splash-avatar.splash-avatar-lead {
+    width: clamp(2.25rem, 6vw, 5rem);
+    height: clamp(2.25rem, 6vw, 5rem);
 }
 
 /* The headline, then the avatar and the role line on the right. */
@@ -2135,7 +2185,7 @@ p.bench-caption {
         animation: splash-dim 300ms ease-out 850ms backwards;
     }
 
-    :is(html.splash-play .splash, .splash-replay) .splash-name {
+    :is(html.splash-play .splash, .splash-replay) .splash-mark {
         animation: splash-name 320ms cubic-bezier(.2, .8, .3, 1) 520ms backwards;
     }
 
