@@ -105,6 +105,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     version: "1.6.0",
     date: None,
     entries: &[
+        "A yellow tag on Home says how far behind pace the year is, in place of the to pace tag",
         "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
         "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",
         "A counter opens from the arrow button beside its name",
