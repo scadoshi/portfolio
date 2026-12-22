@@ -23,7 +23,8 @@
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
-                // Home's splash plays once a session; coming back shows it settled.
+                // Home's splash flies in once a session; the app takes the class off
+                // when Home mounts again, so coming back shows it settled.
                 try {
                     if (document.querySelector(".splash") && !sessionStorage.getItem("splash")) {
                         sessionStorage.setItem("splash", "1");

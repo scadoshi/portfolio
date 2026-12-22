@@ -7,15 +7,16 @@
 //! globe is farthest from the reader, so its cells are the smallest and
 //! faintest, and they grow and tilt toward the edges.
 //!
-//! The cells fly in from the middle on the first visit of a session (the
-//! shell's script adds `splash-play` to the document) while the name decodes
-//! out of noise, then the grid dims so the name reads. The name is served
+//! The splash plays once per page load. The cells fly in from the middle on
+//! the first visit of a session (the shell's script adds `splash-play` to the
+//! document) while the name decodes out of noise, then the grid dims so the
+//! name reads. Coming back to Home shows it all settled. The name is served
 //! blank so it never shows before it decodes; under reduced motion or with no
 //! script the sheet draws it settled. Scrolling dissolves the screen and
 //! brings the page in.
 
 use dioxus::prelude::*;
-use orangui::{Decode, Replay, SplashGate};
+use orangui::{Decode, SplashGate};
 
 use crate::components::heatmap::{days_from_civil, weekday};
 use crate::stats;
@@ -26,6 +27,9 @@ const NAME: &str = include_str!("../../assets/scotty.txt");
 /// When the name starts to decode, in milliseconds after the screen mounts:
 /// once the middle cells have landed.
 const NAME_AT_MS: u32 = 350;
+
+/// Whether the splash has already played in this page load.
+static PLAYED: GlobalSignal<bool> = Signal::global(|| false);
 
 /// How many rings the grid flies in as, center first.
 const RINGS: usize = 24;
@@ -289,26 +293,36 @@ fn Gated(children: Element) -> Element {
 /// reshade it.
 #[component]
 pub(crate) fn Splash() -> Element {
-    let replay = use_context::<Replay>().0();
+    let first = use_hook(|| {
+        let first = !*PLAYED.peek();
+        if first {
+            *PLAYED.write() = true;
+        } else {
+            // The class outlives the first visit, and would replay the
+            // entrance on the elements this mount is about to add.
+            document::eval("document.documentElement.classList.remove('splash-play')");
+        }
+        first
+    });
     let days = days();
     rsx! {
-        for run in [replay] {
-            div {
-                key: "splash{run}",
-                class: if run > 0 { "splash splash-replay" } else { "splash" },
-                h1 { class: "sr-only", "Scotty Fermo" }
-                div { class: "splash-field",
-                    for globe in &GLOBES {
-                        {grid(globe, &days)}
-                    }
+        div { class: "splash",
+            h1 { class: "sr-only", "Scotty Fermo" }
+            div { class: "splash-field",
+                for globe in &GLOBES {
+                    {grid(globe, &days)}
                 }
-                div { class: "splash-front",
-                    Gated {
-                        pre {
-                            class: "splash-name",
-                            "aria-hidden": "true",
-                            "data-art": NAME,
+            }
+            div { class: "splash-front",
+                Gated {
+                    pre {
+                        class: "splash-name",
+                        "aria-hidden": "true",
+                        "data-art": NAME,
+                        if first {
                             Decode { text: NAME }
+                        } else {
+                            "{NAME}"
                         }
                     }
                 }

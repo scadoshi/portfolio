@@ -2351,13 +2351,13 @@ p.bench-caption {
    ring by ring, busier days a little later, as the name decodes
    over them; then the shades sit back and the rest eases up. */
 @media (prefers-reduced-motion: no-preference) {
-    :is(html.splash-play .splash, .splash-replay) .splash-fly {
+    html.splash-play .splash .splash-fly {
         transform-box: view-box;
         transform-origin: 0 0;
         animation: splash-fly 260ms cubic-bezier(.2, .8, .3, 1) var(--d) backwards;
     }
 
-    :is(html.splash-play .splash, .splash-replay) .splash-dim {
+    html.splash-play .splash .splash-dim {
         animation: splash-dim 300ms ease-out 850ms backwards;
     }
 
