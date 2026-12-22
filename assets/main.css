@@ -1912,29 +1912,30 @@ p.bench-caption {
     margin-bottom: 0;
 }
 
+/* A cell's step is 3.4% of the screen's width, 15px at the least, so about
+   29 weeks fit; the older ones run off the left edge. */
 .splash {
+    --splash-step: max(15px, 3.4vw);
     position: relative;
     width: 100vw;
     margin-left: calc(50% - 50vw);
-    padding: var(--space-5) var(--space-4);
+    padding: var(--space-5) 0;
     box-sizing: border-box;
+    overflow: hidden;
     pointer-events: none;
     display: grid;
     place-items: center;
 }
 
-/* The whole year fit to the screen: as wide as it can be, never taller than
-   the screen under the header, squares kept square. */
+/* A step per week, squares kept square, its right end (the latest weeks)
+   inset from the screen's edge and clear of a scrollbar. */
 .splash-grid {
     grid-area: 1 / 1;
+    justify-self: start;
     display: block;
-    width: 100%;
+    width: calc(var(--weeks) * var(--splash-step));
     height: auto;
-    max-height: calc(100svh - 7rem);
-}
-
-.splash-down {
-    display: none;
+    margin-left: calc(100% - var(--weeks) * var(--splash-step) - var(--space-4) - 1rem);
 }
 
 .splash-empty {
@@ -1946,13 +1947,19 @@ p.bench-caption {
     opacity: 0.4;
 }
 
-/* The block-letter name, centered over the grid at about its height. */
+/* The block-letter name, centered over the grid. Its 48 columns of
+   JetBrains Mono are 28.8em wide and its 11 lines 9.9em tall: it is as big
+   as fits inside the screen less a margin each side and a scrollbar's room,
+   and no taller than the grid. */
 .splash-name {
     grid-area: 1 / 1;
     z-index: 1;
     margin: 0;
     font-family: "JetBrains Mono", monospace;
-    font-size: max(1.3vw, 0.45rem);
+    font-size: min(
+        (100vw - 2 * max(var(--space-4), 5vw) - 1rem) / 28.8,
+        7 * var(--splash-step) / 10.4
+    );
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
@@ -2114,13 +2121,13 @@ p.bench-caption {
     }
 }
 
-/* First visit of a session: the cells fly in from the grid's center, ring
-   by ring, busier days a little later; then the name arrives, the shades
-   sit back and the rest eases up. About 1.15s in all. */
+/* First visit of a session: the cells fly in from the middle of the weeks
+   on screen, ring by ring, busier days a little later; then the name
+   arrives, the shades sit back and the rest eases up. About 1.15s in all. */
 @media (prefers-reduced-motion: no-preference) {
     :is(html.splash-play .splash, .splash-replay) .splash-fly {
         transform-box: view-box;
-        transform-origin: 50% 50%;
+        transform-origin: var(--origin);
         animation: splash-fly 260ms cubic-bezier(.2, .8, .3, 1) var(--d) backwards;
     }
 

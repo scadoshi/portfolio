@@ -9,8 +9,6 @@ use crate::Route;
 /// Which heading level the name takes, so a row sits under the right parent.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Level {
-    /// Under the page's h1, as on Home.
-    H2,
     /// Under a section's h2, as on Projects.
     H3,
 }
@@ -28,7 +26,6 @@ pub(crate) fn ProjectRow(
             to: Route::ProjectDetail { slug: slug.to_string() },
             class: "row-link project-row",
             match level {
-                Level::H2 => rsx! { h2 { class: "row-link-title", "{name}" } },
                 Level::H3 => rsx! { h3 { class: "row-link-title", "{name}" } },
             }
             p { class: "row-link-summary", "{summary}" }
