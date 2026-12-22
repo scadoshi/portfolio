@@ -3,6 +3,9 @@
 //! the block-letter name laid over it. The grid is a graphic only: no
 //! hover, no dates, no numbers.
 //!
+//! The cells sit on the face of a globe: the middle of the weeks on screen
+//! nearest, cells shrinking and turning away toward the edges.
+//!
 //! The cells fly in from the middle of the weeks on screen on the first
 //! visit of a session (the shell's script adds `splash-play` to the
 //! document), then the name arrives and the grid dims so the name reads. Without that class, under
@@ -18,7 +21,7 @@ use crate::stats;
 const NAME: &str = include_str!("../../assets/scotty.txt");
 
 /// Scotty's current GitHub picture, loaded straight from GitHub.
-pub(crate) const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
+const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
 
 /// The distance between two cells' corners, in view-box units.
 const STEP: f64 = 10.0;
@@ -151,6 +154,7 @@ fn grid() -> Element {
                         for (column, row) in list {
                             rect {
                                 class: SHADE_CLASS.get(level).copied().unwrap_or(""),
+                                style: "--c: {columns.saturating_sub(column).saturating_sub(1)}; --r: {row}",
                                 x: "{pos(column)}",
                                 y: "{pos(row)}",
                                 width: "{CELL}",
@@ -165,9 +169,8 @@ fn grid() -> Element {
     }
 }
 
-/// The splash: the year's latest weeks with the picture and the name over
-/// them. With `splash-b` on the document the picture moves to the headline
-/// under the splash instead.
+/// The splash: the year's latest weeks on a globe's face with the picture
+/// and the name flat in front of them.
 /// Uses the build's snapshot only, so live numbers arriving later never
 /// reshade it.
 #[component]
@@ -182,7 +185,7 @@ pub(crate) fn Splash() -> Element {
                 {grid()}
                 div { class: "splash-mark", "aria-hidden": "true",
                     img {
-                        class: "splash-avatar splash-avatar-hero",
+                        class: "splash-avatar",
                         src: AVATAR,
                         width: "256",
                         height: "256",

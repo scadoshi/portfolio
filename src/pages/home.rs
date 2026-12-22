@@ -6,7 +6,7 @@ use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
 use crate::components::page_meta::PageMeta;
-use crate::components::splash::{AVATAR, Splash};
+use crate::components::splash::Splash;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data};
 
@@ -119,16 +119,7 @@ pub fn Home() -> Element {
                 FeedSection {
                     div { class: "splash-after",
                         div { class: "splash-lead",
-                            div { class: "splash-title",
-                                img {
-                                    class: "splash-avatar splash-avatar-lead",
-                                    src: AVATAR,
-                                    width: "80",
-                                    height: "80",
-                                    alt: "Scotty Fermo",
-                                }
-                                p { class: "splash-headline", "Rust that runs." }
-                            }
+                            p { class: "splash-headline", "Rust that runs." }
                             div { class: "splash-role",
                                 p { "{home_rows::ROLE}" }
                             }

@@ -1926,7 +1926,7 @@ p.bench-caption {
     position: relative;
     width: 100vw;
     margin-left: calc(50% - 50vw);
-    padding: var(--space-5) 0;
+    padding: calc(var(--space-5) + 0.7 * var(--splash-step)) 0;
     box-sizing: border-box;
     overflow: hidden;
     pointer-events: none;
@@ -1935,18 +1935,72 @@ p.bench-caption {
 }
 
 /* A step per week, squares kept square, its right end (the latest weeks)
-   inset from the screen's edge and clear of a scrollbar. */
+   inset from the screen's edge and clear of a scrollbar. The view box ends
+   on the last cell, 0.15 of a step short of a whole step. */
 .splash-grid {
     grid-area: 1 / 1;
     justify-self: start;
     display: block;
-    width: calc(var(--weeks) * var(--splash-step));
+    width: calc((var(--weeks) - 0.15) * var(--splash-step));
     height: auto;
-    margin-left: calc(100% - var(--weeks) * var(--splash-step) - var(--splash-inset));
+    margin-left: calc(100% - (var(--weeks) - 0.15) * var(--splash-step) - var(--splash-inset));
 }
 
 .splash-empty {
     fill: var(--border-secondary);
+}
+
+/* The grid on the face of a globe, nearest in the middle. --globe-h is half
+   the visible grid's width in cell steps, from the screen's left edge to the
+   grid's inset right end; atan2 then tan turns the two lengths into their
+   ratio. The globe keeps the latest --globe-n + 1 weeks, as many as span the
+   visible width, and centers on their middle. A cell --c weeks from the
+   latest and on weekday --r gets a longitude in proportion to its steps
+   from that middle, the outer weeks at --globe-a radians, and a latitude the
+   same way, the outer rows at --globe-b, and is drawn where the globe puts
+   it: narrower and shorter as its face turns away, the rows pulled in
+   toward the poles. Static: the fly-in moves the groups, not these. */
+@property --globe-h {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 14;
+}
+
+@property --globe-n {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 28;
+}
+
+.splash-grid {
+    --globe-a: 1;
+    --globe-b: 0.7;
+    --globe-h: tan(atan2(50vw + 50cqw - var(--splash-inset), 2 * var(--splash-step)));
+    --globe-n: round(2 * var(--globe-h) - 0.85);
+    overflow: visible;
+}
+
+.splash-grid rect {
+    --x: calc(var(--globe-h) - var(--c) - 0.425);
+    --y: calc(var(--r) - 3);
+    --lon: calc((var(--globe-n) / 2 - var(--c)) * var(--globe-a) / (var(--globe-n) / 2));
+    --lat: calc(var(--y) * var(--globe-b) / 3.5);
+    --kx: calc((var(--globe-h) - 0.425) / sin(var(--globe-a)));
+    --sx: calc(var(--kx) * var(--globe-a) / (var(--globe-n) / 2));
+    --sy: calc(var(--globe-a) / sin(var(--globe-a)));
+    --ky: calc(3.5 * var(--sy) / var(--globe-b));
+    --shown: clamp(0, (var(--globe-n) + 0.5 - var(--c)) * 1000, 1);
+    transform-box: fill-box;
+    transform-origin: center;
+    transform:
+        translate(
+            calc((var(--kx) * sin(var(--lon)) * cos(var(--lat)) - var(--x)) * 10px),
+            calc((var(--ky) * sin(var(--lat)) - var(--y)) * 10px)
+        )
+        scale(
+            calc(var(--shown) * var(--sx) * cos(var(--lon)) * cos(var(--lat))),
+            calc(var(--shown) * var(--sy) * cos(var(--lat)))
+        );
 }
 
 /* Settled, the shades sit back so the name reads over them. */
@@ -1956,8 +2010,9 @@ p.bench-caption {
 
 /* The picture and the block-letter name as one group, centered on the grid
    as it shows: the screen's left edge to the grid's inset right end. The
-   name's 48 columns of JetBrains Mono are 28.8em wide and its 11 lines 9.9em
-   tall; the picture is as tall, 1.5em to its left, 40.2em in all. The group
+   name's 48 columns of JetBrains Mono are 28.8em wide, its 11 lines 9.9em
+   tall and its ink about 10.2em; the picture is three quarters of the ink,
+   7.6em, centered on it and 1.5em to its left, 37.9em in all. The group
    is as big as fits inside the visible grid less a margin each side, and no
    taller than the grid. With a classic scrollbar the splash starts a few
    pixels off the left edge; the group skips them. */
@@ -1970,17 +2025,12 @@ p.bench-caption {
     margin-left: calc(50vw - 50cqw);
     margin-right: var(--splash-inset);
     font-size: min(
-        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 40.2,
+        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 37.9,
         7 * var(--splash-step) / 10.4
     );
 }
 
-.splash-avatar.splash-avatar-hero {
-    width: 9.9em;
-    height: 9.9em;
-}
-
-/* The block glyphs' ink sits a little low and left in their line boxes. */
+/* The block glyphs' ink sits a little left in their line boxes. */
 .splash-name {
     margin: 0;
     font-family: "JetBrains Mono", monospace;
@@ -1988,31 +2038,7 @@ p.bench-caption {
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
-    translate: 0.045em -0.1em;
-}
-
-/* Version B: the picture sits by the headline, the name alone on the grid. */
-html.splash-b .splash-avatar-hero,
-html:not(.splash-b) .splash-avatar-lead {
-    display: none;
-}
-
-html.splash-b .splash-mark {
-    font-size: min(
-        (100vw - var(--splash-inset) - 2 * max(var(--space-4), 5vw)) / 28.8,
-        7 * var(--splash-step) / 10.4
-    );
-}
-
-.splash-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-}
-
-.splash-avatar.splash-avatar-lead {
-    width: clamp(2.25rem, 6vw, 5rem);
-    height: clamp(2.25rem, 6vw, 5rem);
+    translate: 0.045em 0;
 }
 
 /* The headline, then the avatar and the role line on the right. */
@@ -2033,7 +2059,7 @@ html.splash-b .splash-mark {
     margin: 0;
     font-family: "JetBrains Mono", monospace;
     font-size: clamp(2.25rem, 6vw, 5rem);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1;
     letter-spacing: -0.04em;
     color: var(--text-primary);
@@ -2055,9 +2081,10 @@ html.splash-b .splash-mark {
 
 .splash-avatar {
     flex: none;
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 7.6em;
+    height: 7.6em;
     border-radius: var(--panel-radius);
+    corner-shape: squircle;
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
