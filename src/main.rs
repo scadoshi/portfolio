@@ -116,11 +116,16 @@ fn App() -> Element {
         // theming is first-class here, and Dark Reader's dynamic mode mangles
         // the color-mix()/var() palette.
         document::Meta { name: "darkreader-lock" }
-        // Fonts are self-hosted in public/fonts (see the @font-face block in
-        // main.css); preloading the two latin weights starts those fetches
-        // before CSS parsing discovers them, closing the fallback-font flash.
+        // Fonts are self-hosted in public/fonts (see the @font-face blocks in
+        // main.css): Iosevka Aile for words, JetBrains Mono for code and block
+        // art. Preloading starts those fetches before CSS parsing discovers
+        // them, so the words draw in their own face.
+        document::Link { rel: "preload", href: "/fonts/iosevka-aile-400.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
+        document::Link { rel: "preload", href: "/fonts/iosevka-aile-500.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
+        document::Link { rel: "preload", href: "/fonts/iosevka-aile-700.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "preload", href: "/fonts/jetbrains-mono-latin-400-normal.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "preload", href: "/fonts/jetbrains-mono-latin-700-normal.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
+        document::Link { rel: "license", href: "/fonts/OFL-Iosevka.txt" }
         document::Link { rel: "icon", href: FAVICON_ICO }
         document::Link { rel: "icon", r#type: "image/png", sizes: "32x32", href: FAVICON_32 }
         document::Link { rel: "icon", r#type: "image/png", sizes: "16x16", href: FAVICON_16 }
