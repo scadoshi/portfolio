@@ -128,7 +128,10 @@ pub fn Home() -> Element {
                             div {
                                 h1 { class: "sr-only", "Scotty Fermo" }
                                 p { class: "splash-headline", "Rust that runs." }
-                                p { class: "splash-role", "{home_rows::ROLE}" }
+                                p { class: "splash-role",
+                                    span { class: "splash-name", "Scotty Fermo" }
+                                    ", {home_rows::ROLE}"
+                                }
                             }
                         }
                         div { class: "splash-sections",

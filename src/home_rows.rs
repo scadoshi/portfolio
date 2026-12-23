@@ -10,9 +10,9 @@ use crate::data::Link;
 #[cfg(test)]
 const TEXT_BUDGET: usize = 180;
 
-/// The role sentence, which opens the intro.
+/// The role, which reads on from the name before it in the intro.
 pub(crate) const ROLE: &str =
-    "Software engineer at Halo Software. C# at work, Rust on my own time.";
+    "software engineer at Halo Software. C# at work, Rust on my own time.";
 
 /// The about text, which follows the role in the same paragraph.
 pub(crate) const ABOUT: &str = "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. Most of my Rust is storage and protocol code.";
@@ -185,7 +185,7 @@ mod tests {
 
     #[test]
     fn the_intro_is_the_role_then_the_about_text() {
-        assert!(ROLE.starts_with("Software engineer at Halo Software."));
+        assert!(ROLE.starts_with("software engineer at Halo Software."));
         assert!(ABOUT.starts_with("I spent four years"));
         assert!(!ROLE.contains('\n') && !ABOUT.contains('\n'));
     }

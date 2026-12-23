@@ -2027,11 +2027,15 @@ p.bench-caption {
 /* No margin under the last line, or the picture would center on the words and
    an empty gap below them. */
 .home .splash-lead p.splash-role {
-    max-width: 32rem;
+    max-width: 44rem;
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.5;
     color: var(--text-muted);
+}
+
+.splash-name {
+    color: var(--text-primary);
 }
 
 .splash-avatar {
