@@ -111,6 +111,35 @@ pub(crate) fn SectionMenu(
     }
 }
 
+/// `section` in the phone's drawer: its name over a row for each of its projects.
+/// `on_pick` runs when one is chosen.
+#[component]
+pub(crate) fn SectionRows(section: Section, on_pick: EventHandler) -> Element {
+    let route = use_route::<Route>();
+    let current = current_in(section, &route).map(|p| p.slug);
+    rsx! {
+        li { class: "nav-drawer-only nav-drawer-section", "{section.name()}" }
+        if let Some(repo) = section.repo() {
+            li { class: "nav-drawer-only",
+                a { href: repo.url, onclick: move |_| on_pick.call(()),
+                    "{repo.label}"
+                    ExternalArrow {}
+                }
+            }
+        }
+        for project in section.projects() {
+            li { key: "{project.slug}", class: "nav-drawer-only",
+                Link {
+                    to: Route::ProjectDetail { slug: project.slug.to_string() },
+                    "aria-current": if current == Some(project.slug) { "page" },
+                    onclick: move |_| on_pick.call(()),
+                    "{project.name}"
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

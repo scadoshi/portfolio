@@ -259,12 +259,36 @@ a.panel-action:visited {
     }
 }
 
-/* In the folded menu the rows open inside the panel, which has a backdrop of
-   its own. The dropdown's would lie over the hamburger and take its tap. */
-@media (max-width: 60rem) {
-    .section-menu .nav-dropdown-backdrop {
-        display: none;
-    }
+/* The bar holds the section menus; the phone's drawer lists every project under
+   its section's name instead. */
+.nav-links .nav-drawer-only,
+.menu-rows .nav-bar-only {
+    display: none;
+}
+
+/* Thirteen projects fit a phone without scrolling at this height. */
+.menu-rows {
+    gap: 0;
+}
+
+.menu-rows > ul > li.nav-drawer-only > a {
+    height: 40px;
+    color: var(--text-primary);
+}
+
+.menu-rows > ul > li.nav-drawer-only > a[aria-current="page"] {
+    color: var(--ink-accent-primary, var(--accent-primary));
+}
+
+/* A window shorter than the menu: the rows scroll, the title and the palette stay. */
+.sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
+    max-height: calc(100dvh - 2 * var(--space-3));
+}
+
+.menu-rows .nav-drawer-section {
+    padding: var(--space-3) var(--space-4) 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
 }
 
 /* === Theme Picker === */

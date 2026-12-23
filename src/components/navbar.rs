@@ -1,10 +1,12 @@
 use dioxus::document;
 use dioxus::prelude::*;
-use orangui::{BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, Replay, ThemeConfig, ThemePicker};
+use orangui::{
+    BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, NavFold, Replay, ThemeConfig, ThemePicker,
+};
 
 use crate::Route;
 use crate::components::cta::CTAS;
-use crate::components::section_menu::SectionMenu;
+use crate::components::section_menu::{SectionMenu, SectionRows};
 use crate::data::Section;
 
 /// The brand, an S in block glyphs.
@@ -89,12 +91,20 @@ pub fn Navbar() -> Element {
             },
             links: rsx! {
                 for section in Section::ALL {
-                    li { key: "{section.name()}",
+                    li { key: "{section.name()}", class: "nav-bar-only",
                         SectionMenu {
                             section,
                             shown: shown_section,
                             on_pick: move |()| open.set(false),
                         }
+                    }
+                }
+                // The phone's drawer has room to list every project under its section.
+                for section in Section::ALL {
+                    SectionRows {
+                        key: "{section.name()}-rows",
+                        section,
+                        on_pick: move |()| open.set(false),
                     }
                 }
                 // Outbound CTAs as icon pills in palette slot 5. Hidden in
@@ -126,6 +136,7 @@ pub fn Navbar() -> Element {
             trailing: rsx! {
                 ThemePicker { theme, shown, open: theme_open }
             },
+            fold: NavFold::Drawer,
         }
     }
 }
