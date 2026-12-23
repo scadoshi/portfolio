@@ -128,29 +128,13 @@ samp,
 
 /* The hero's entrance waits for the app. The shell's script marks the
    document `js` before first paint and the app marks it `hydrated` once it
-   can count and decode, so the logo and the numbers stay out of sight and
-   the chart's animations stay on their first frame in between, and the
-   whole entrance runs as one once the app is up. Without script neither
-   class lands and the prerendered page shows settled. */
+   can count, so the chart's animations stay on their first frame in
+   between and the whole entrance runs as one once the app is up. Without
+   script neither class lands and the prerendered page shows settled. */
 
 html.js:not(.hydrated) .heat-cell,
 html.js:not(.hydrated) .heat-halo {
     animation-play-state: paused;
-}
-
-.logo {
-    font-family: "JetBrains Mono", monospace;
-    /* The viewport-height term keeps the mark from eating a short screen,
-       where everything under it is what the page is actually about. */
-    --logo-size: clamp(0.45rem, min(2.1vw, 2.2vh), 1.1rem);
-    font-size: var(--logo-size);
-    line-height: 0.9;
-    white-space: pre;
-    text-align: left;
-    display: inline-block;
-    color: var(--logo);
-    margin: 0 0 var(--space-4);
-    font-weight: normal;
 }
 
 /* === Base === */
@@ -1387,7 +1371,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     display: block;
     max-width: calc(60rem + 2 * var(--space-5));
 }
-.flow h1:not(.logo) { font-size: 1.3125rem; font-weight: 700; margin: var(--space-5) 0 var(--space-3); }
+:is(.index-page, .project-detail).flow h1 { font-size: 1.3125rem; font-weight: 700; margin: var(--space-5) 0 var(--space-3); }
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: var(--space-6) 0 var(--space-2); }
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .flow p { margin: 0 0 var(--space-3); }
@@ -1427,12 +1411,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 /* The intro starts under the header line, not under another rule. */
 .home .feed-section:first-child {
     padding-top: var(--space-5);
-}
-
-.home .logo {
-    /* Again here, since the kit's feed heading size outranks a bare class. */
-    font-size: var(--logo-size);
-    margin: 0 0 var(--space-5);
 }
 
 /* The role and the about text, one paragraph at one size and color, across

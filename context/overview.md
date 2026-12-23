@@ -25,7 +25,7 @@ src/
                      orangui_showcase
   pages/             home, detail, moved (redirects), contribute,
                      changelog, privacy, not_found
-assets/              CSS, favicons, the three card images, per-project media, the two ascii logos
+assets/              CSS, favicons, the three card images, per-project media, the ASCII marks
 public/              copied to the site root verbatim: sitemap, robots, og image, fonts, highlight.js
 context/             this, the commit rules, the Dioxus 0.7 cheatsheet (development/dioxus.md), per-project notes, marketing
 ```

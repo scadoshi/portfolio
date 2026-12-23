@@ -9,6 +9,7 @@ use crate::components::cta::CTAS;
 use crate::components::section_menu::SectionMenu;
 use crate::data::Section;
 
+/// The brand, an S in block glyphs.
 const LOGO_S: &str = include_str!("../../assets/s.txt");
 
 /// The site's theme wipe, shared by everything that picks a theme: the nav's
