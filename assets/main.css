@@ -230,21 +230,6 @@ a:where(:not(.link-btn)):visited {
     color: var(--text-primary);
 }
 
-/* An external link's arrow nudges up and right under a mouse. */
-@media (hover: hover) {
-    a:hover .external-arrow {
-        transform: translate(0.12em, -0.12em);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    @media (hover: hover) {
-        a:hover .external-arrow {
-            transform: none;
-        }
-    }
-}
-
 /* === Navbar === */
 
 /* The nav shell (sticky wrapper, hamburger, collapsing panel, link pills)
@@ -1205,6 +1190,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 /* The words first, then the logo squares, one gap apart. */
 .link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+/* The logo squares take the text color of the buttons beside them. */
+.link-row a.nav-cta-icon,
+.link-row a.nav-cta-icon:visited { color: var(--text-primary); }
 
 .excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6) var(--panel-gap); margin-top: var(--space-6); }
 /* Side by side, an excerpt's title, line, code and source take four shared
