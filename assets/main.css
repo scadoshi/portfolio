@@ -806,6 +806,9 @@ p.kit-label {
         display: grid;
         grid-row: span 3;
         grid-template-rows: subgrid;
+        /* Never wider than its half: a long line of code scrolls in its block
+           instead of pushing the block over the next one. */
+        grid-template-columns: minmax(0, 1fr);
         row-gap: 0;
         margin-bottom: var(--space-6);
     }
