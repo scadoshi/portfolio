@@ -2,19 +2,27 @@ use std::ops::Range;
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
-use orangui::icons::ExternalArrow;
+use orangui::icons::{DockIcon, ExternalArrow, PLAY};
 use orangui::{Button, ButtonVariant, Chip};
 
 use crate::components::code_block;
+use crate::components::layers::{Fading, use_layers};
 use crate::steller_demo::{self, Excerpt, Read, SCENES, Scene, Stage, Step};
 
 /// The most bytes the buffer shows in full.
 const LONGEST: usize = 64;
-/// How much of each end of a longer one it shows. The head holds the command up to its value.
-const HEAD: usize = 44;
+/// How much of each end of a longer one it shows. The head holds the command up to its value, and
+/// the two fit the text's [`ROWS`].
+const HEAD: usize = 36;
 const TAIL: usize = 10;
 /// How many lines of code a phone shows at once. `--demo-window` in main.css says the same.
 const WINDOW: usize = 9;
+/// How many rows the buffer's text takes at most, each `--demo-columns` in main.css wide.
+const ROWS: usize = 2;
+/// How long a step takes to ease in, in milliseconds. `--demo-in` in main.css says the same.
+const EASE: u32 = 240;
+/// The pause icon, two bars drawn as the kit's icons are.
+const PAUSE: &str = "M8 5v14M16 5v14";
 
 /// A place in the demo: a scene and a step in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,9 +44,15 @@ impl Place {
         SCENES.get(scene).map(|_| Self { scene, step: 0 })
     }
 
-    /// How long the step stays up while playing, in milliseconds. A scene's opening, which has a
-    /// new summary to read, and the outcomes stay longest.
+    /// How long the step stays up while playing, in milliseconds: the time to ease in, then the
+    /// time to read it.
     fn dwell(self) -> u32 {
+        self.reading().saturating_add(EASE)
+    }
+
+    /// How long the step takes to read, in milliseconds. A scene's opening, which has a new
+    /// summary, and the outcomes take longest.
+    fn reading(self) -> u32 {
         if self.step == 0 {
             return 3000;
         }
@@ -114,30 +128,64 @@ fn tone(answer: &str) -> &'static str {
     }
 }
 
-/// The code on show, with the running line lit.
+/// A function on show and its running line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Running {
+    code: &'static Excerpt,
+    line: Option<usize>,
+}
+
+/// The code on show, a band behind the running line. Within a function the band slides; another
+/// function fades in with its own band already in place, scrolled to its start.
 #[component]
 fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
+    let same_function = |old: &Running, new: &Running| old.code == new.code;
+    rsx! {
+        div { class: "code-block layers",
+            for layer in use_layers(Running { code, line }, same_function) {
+                Function {
+                    key: "{layer.id}",
+                    class: layer.class(),
+                    hidden: layer.hidden(),
+                    running: layer.value,
+                }
+            }
+        }
+    }
+}
+
+/// One function in the code's box.
+#[component]
+fn Function(class: &'static str, hidden: Option<&'static str>, running: Running) -> Element {
+    let Running { code, line } = running;
     let html = code_block::highlighted(code.code);
     let mut marked = html.map(|html| html.split('\n'));
     let mut lines = Vec::new();
     for (i, plain) in code.code.lines().enumerate() {
         lines.push((i, marked.as_mut().and_then(Iterator::next), plain));
     }
-    let above = window_start(line.unwrap_or_default(), lines.len());
+    let at = line.unwrap_or_default();
+    let above = window_start(at, lines.len());
     let below = lines.len().saturating_sub(above.saturating_add(WINDOW));
     rsx! {
-        pre { class: "code-content", style: "--demo-above: {above}; --demo-below: {below}",
-            code { class: "language-{code.lang}",
-                for (i, html, plain) in lines {
-                    span {
-                        key: "{i}",
-                        class: if line == Some(i) { "demo-line demo-line-now" } else { "demo-line" },
-                        if let Some(html) = html {
-                            span { dangerous_inner_html: html }
-                        } else {
-                            span { "{plain}" }
+        div {
+            class: "{class} demo-function",
+            aria_hidden: hidden,
+            style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
+            pre { class: "code-content",
+                code { class: "language-{code.lang}",
+                    if line.is_some() {
+                        span { class: "demo-band" }
+                    }
+                    for (i, html, plain) in lines {
+                        span { key: "{i}", class: "demo-line",
+                            if let Some(html) = html {
+                                span { dangerous_inner_html: html }
+                            } else {
+                                span { "{plain}" }
+                            }
+                            "\n"
                         }
-                        "\n"
                     }
                 }
             }
@@ -145,33 +193,148 @@ fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
     }
 }
 
-/// The buffer's bytes, the ones the parser is on lit.
+/// Where a run of characters sits in the buffer's text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Run {
+    at: usize,
+    len: usize,
+}
+
+/// The characters of [`shown`] that stand for the bytes in `focus`; `None` when it has none.
+fn run(buffer: &[u8], focus: Range<usize>) -> Option<Run> {
+    let count = |range| shown(buffer, range).chars().count();
+    let at = count(0..focus.start);
+    let len = count(focus);
+    (len > 0).then_some(Run { at, len })
+}
+
+/// The buffer's bytes on a panel like the code's, a band behind the ones the parser is on.
 #[component]
-fn Buffer(bytes: Vec<u8>, focus: Range<usize>) -> Element {
-    let focus = if focus.is_empty() { 0..0 } else { focus };
-    let before = shown(&bytes, 0..focus.start);
-    let on = shown(&bytes, focus.clone());
-    let after = shown(&bytes, focus.end..bytes.len());
+fn Buffer(text: String, focus: Option<Run>) -> Element {
+    let same_text = |old: &(String, Option<Run>), new: &(String, Option<Run>)| old.0 == new.0;
     rsx! {
-        div { class: "demo-bytes",
-            "{before}"
-            if !on.is_empty() {
-                span { class: "demo-bytes-now", "{on}" }
+        div { class: "code-block layers demo-bytes",
+            for layer in use_layers((text, focus), same_text) {
+                div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
+                    Bands { focus: layer.value.1 }
+                    div { class: "demo-bytes-text", "{layer.value.0}" }
+                }
             }
-            "{after}"
         }
     }
 }
 
-/// The class of a row's label, which stays out of sight, keeping its room, while the row is empty.
-fn label(empty: bool) -> Option<&'static str> {
-    empty.then_some("demo-empty")
+/// The band behind the bytes in `focus`. Every row of text has the whole band, moved to where the
+/// row would see it on one long line and clipped to the row, so it slides off the end of one row
+/// and onto the start of the next.
+#[component]
+fn Bands(focus: Option<Run>) -> Element {
+    let still_on = |old: &Option<Run>, new: &Option<Run>| old.is_some() && new.is_some();
+    rsx! {
+        for layer in use_layers(focus, still_on) {
+            div {
+                key: "{layer.id}",
+                class: "{layer.class()} demo-rows",
+                aria_hidden: "true",
+                if let Some(Run { at, len }) = layer.value {
+                    for row in 0..ROWS {
+                        div {
+                            key: "{row}",
+                            class: "demo-row",
+                            style: "--demo-at: {at}; --demo-len: {len}; --demo-row: {row}",
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A row's label, out of sight while the row is empty but keeping its room.
+#[component]
+fn Label(text: &'static str, empty: bool) -> Element {
+    rsx! {
+        dt { class: if empty { "demo-label demo-empty" } else { "demo-label" }, "{text}" }
+    }
+}
+
+/// The scene's reads and how many of them have arrived.
+#[component]
+fn Reads(sizes: Vec<usize>, arrived: usize) -> Element {
+    let same_reads = |old: &(Vec<usize>, usize), new: &(Vec<usize>, usize)| old.0 == new.0;
+    rsx! {
+        dd { class: "layers",
+            for layer in use_layers((sizes, arrived), same_reads) {
+                div {
+                    key: "{layer.id}",
+                    class: "{layer.class()} demo-reads",
+                    aria_hidden: layer.hidden(),
+                    for (i, size) in layer.value.0.iter().enumerate() {
+                        ReadSize { key: "{i}", size: *size, arrived: i < layer.value.1 }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One read: its size, on a fill once it has arrived.
+#[component]
+fn ReadSize(size: usize, arrived: bool) -> Element {
+    rsx! {
+        div { class: "layers",
+            for layer in use_layers(arrived, PartialEq::eq) {
+                span {
+                    key: "{layer.id}",
+                    class: "{layer.class()} demo-read",
+                    class: if layer.value { "demo-read-in" },
+                    aria_hidden: layer.hidden(),
+                    "{byte_count(size)}"
+                }
+            }
+        }
+    }
+}
+
+/// The parts the parser has finished, as chips.
+#[component]
+fn Parts(parts: Vec<String>) -> Element {
+    rsx! {
+        dd { class: "layers",
+            for layer in use_layers(parts, |old, new| new.starts_with(old)) {
+                div {
+                    key: "{layer.id}",
+                    class: "{layer.class()} demo-parts",
+                    aria_hidden: layer.hidden(),
+                    for (i, part) in layer.value.iter().enumerate() {
+                        span { key: "{i}", class: "tag tag-fact demo-arrive", "{part}" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Answers a line each, colored by [`tone`].
+#[component]
+fn Answers(answers: Vec<String>, #[props(default)] class: &'static str) -> Element {
+    rsx! {
+        dd { class: "layers demo-text {class}",
+            for layer in use_layers(answers, |old, new| new.starts_with(old)) {
+                div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
+                    for (i, answer) in layer.value.iter().enumerate() {
+                        div { key: "{i}", class: "{tone(answer)} demo-arrive", "{answer}" }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// What the bytes have come to at `step`: the reads, the buffer, the parts and the replies.
 #[component]
 fn State(reads: Vec<Read>, step: &'static Step) -> Element {
-    let Some(read) = reads.get(step.read).cloned() else {
+    let Some(read) = reads.get(step.read) else {
         return rsx! {};
     };
     let settled = matches!(step.stage, Stage::Settled | Stage::Replied);
@@ -181,12 +344,16 @@ fn State(reads: Vec<Read>, step: &'static Step) -> Element {
     } else {
         read.buffer.len()
     };
-    let bytes = read.buffer.get(..held).unwrap_or_default().to_vec();
+    let bytes = read.buffer.get(..held).unwrap_or_default();
     let parts: Vec<String> = read
         .parts
         .iter()
         .take(read.finished(step.stage))
         .map(|(_, bytes)| payload(bytes))
+        .collect();
+    let returned: Vec<String> = answered
+        .then(|| read.returned.clone())
+        .into_iter()
         .collect();
     let replies: Vec<String> = reads
         .iter()
@@ -197,33 +364,44 @@ fn State(reads: Vec<Read>, step: &'static Step) -> Element {
     rsx! {
         dl { class: "demo-state",
             dt { "Reads" }
-            dd { class: "demo-reads",
-                for (i, read) in reads.iter().enumerate() {
-                    span {
-                        key: "{i}",
-                        class: if i <= step.read { "demo-read demo-read-in" } else { "demo-read" },
-                        "{byte_count(read.len)}"
+            Reads {
+                sizes: reads.iter().map(|read| read.len).collect::<Vec<usize>>(),
+                arrived: step.read.saturating_add(1),
+            }
+            dt {
+                "Buffer, "
+                Fading { text: byte_count(held) }
+            }
+            dd {
+                Buffer { text: shown(bytes, 0..held), focus: run(bytes, read.focus(step.stage)) }
+            }
+            Label { text: "Parsed", empty: parts.is_empty() }
+            Parts { parts }
+            Label { text: "Parser returns", empty: !answered }
+            Answers { answers: returned }
+            Label { text: "Client gets", empty: replies.is_empty() }
+            Answers { answers: replies, class: "demo-replies" }
+        }
+    }
+}
+
+/// The button that plays and pauses: the icon for what a press does.
+#[component]
+fn PlayButton(playing: bool, onclick: EventHandler<MouseEvent>) -> Element {
+    let name = if playing { "Pause" } else { "Play" };
+    rsx! {
+        button {
+            class: "btn-action btn-icon",
+            r#type: "button",
+            aria_pressed: "{playing}",
+            aria_label: name,
+            title: name,
+            onclick,
+            span { class: "layers",
+                for layer in use_layers(playing, PartialEq::eq) {
+                    span { key: "{layer.id}", class: layer.class(),
+                        DockIcon { path: if layer.value { PAUSE } else { PLAY } }
                     }
-                }
-            }
-            dt { "Buffer, {byte_count(held)}" }
-            dd { Buffer { bytes, focus: read.focus(step.stage) } }
-            dt { class: label(parts.is_empty()), "Parsed" }
-            dd { class: "demo-parts",
-                for (i, part) in parts.iter().enumerate() {
-                    span { key: "{i}", class: "tag tag-fact", "{part}" }
-                }
-            }
-            dt { class: label(!answered), "Parser returns" }
-            dd { class: "demo-text",
-                if answered {
-                    span { class: tone(&read.returned), "{read.returned}" }
-                }
-            }
-            dt { class: label(replies.is_empty()), "Client gets" }
-            dd { class: "demo-text demo-replies",
-                for (i, reply) in replies.iter().enumerate() {
-                    div { key: "{i}", class: tone(reply), "{reply}" }
                 }
             }
         }
@@ -279,13 +457,14 @@ pub(crate) fn StellerDemo() -> Element {
     let reads = runs.get(now.scene).cloned().unwrap_or_default();
 
     rsx! {
-        section { class: "demo", "aria-labelledby": "demo-title",
+        section {
+            // Nothing fades in until a press, so the page opens on the still.
+            class: if turn() == 0 { "demo" } else { "demo demo-live" },
+            "aria-labelledby": "demo-title",
             h2 { id: "demo-title", "Reading a command" }
             div { class: "demo-controls",
                 div { class: "demo-buttons",
-                    Button { variant: ButtonVariant::Action, onclick: play,
-                        if playing() { "Pause" } else { "Play" }
-                    }
+                    PlayButton { playing: playing(), onclick: play }
                     Button {
                         variant: ButtonVariant::Action,
                         onclick: move |_| {
@@ -310,16 +489,15 @@ pub(crate) fn StellerDemo() -> Element {
                     }
                 }
             }
-            p { class: "demo-summary", "{scene.summary}" }
+            p { class: "demo-summary",
+                Fading { text: scene.summary }
+            }
             div { class: "demo-stage",
                 div { class: "demo-code", style: "--demo-lines: {steller_demo::tallest()}",
-                    div { class: "demo-file", "{step.code.file}" }
-                    // Keyed on the function, so each opens scrolled to its start.
-                    for code in [step.code] {
-                        div { key: "{code.code}", class: "code-block",
-                            Code { code, line: code.line(step.line, step.nth) }
-                        }
+                    div { class: "demo-file",
+                        Fading { text: step.code.file }
                     }
+                    Code { code: step.code, line: step.code.line(step.line, step.nth) }
                 }
                 State { reads, step }
             }
@@ -393,6 +571,23 @@ mod tests {
             let line = step.code.line(step.line, step.nth).unwrap();
             let start = window_start(line, step.code.code.lines().count());
             assert!((start..start + WINDOW).contains(&line), "{}", step.line);
+        }
+    }
+
+    #[test]
+    fn the_band_covers_the_bytes_the_parser_is_on() {
+        for read in SCENES.iter().flat_map(Scene::run) {
+            let text: Vec<char> = shown(&read.buffer, 0..read.buffer.len()).chars().collect();
+            assert!(text.len() <= ROWS * 35, "{} characters", text.len());
+            for stage in [Stage::Header, Stage::Part(0), Stage::Got(1), Stage::Part(2)] {
+                let focus = read.focus(stage);
+                let Some(Run { at, len }) = run(&read.buffer, focus.clone()) else {
+                    assert!(focus.is_empty(), "{stage:?} has bytes and no band");
+                    continue;
+                };
+                let lit: String = text[at..at + len].iter().collect();
+                assert_eq!(lit, shown(&read.buffer, focus), "{stage:?}");
+            }
         }
     }
 

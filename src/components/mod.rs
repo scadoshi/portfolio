@@ -6,6 +6,7 @@ pub(crate) mod cta;
 pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod hand;
+pub(crate) mod layers;
 pub(crate) mod linked_text;
 pub(crate) mod navbar;
 pub(crate) mod orangui_showcase;
