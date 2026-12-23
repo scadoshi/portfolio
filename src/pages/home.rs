@@ -69,7 +69,7 @@ fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt)
             ":"
         }
         div { class: "code-block",
-            pre { class: "code-content",
+            pre { class: "code-content scroll-fade-x",
                 code { class: "language-{excerpt.lang}",
                     for (i, (mark, html, plain)) in lines.into_iter().enumerate() {
                         span { key: "{i}", class: "code-line",

@@ -417,9 +417,14 @@ a.panel-action:visited {
     margin: 0;
 }
 
-/* The frame clips anything outside it, so a focused block draws its ring
-   inside. */
+/* The code fades out at its sides, which would take the ring's with it, so the
+   frame draws a focused block's ring, just inside. */
 .code-content:focus-visible {
+    outline: none;
+}
+
+.code-block:has(.code-content:focus-visible) {
+    outline: 2px solid var(--accent-primary);
     outline-offset: -2px;
 }
 
@@ -1286,41 +1291,6 @@ html:not(.js) .demo-controls {
     position: relative;
     min-width: 100%;
     min-height: calc(var(--demo-lines) * 1.5em);
-}
-
-/* The code fades at a side that hides more of it. */
-@property --demo-fade-left {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-@property --demo-fade-right {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-@keyframes demo-fade-left {
-    from { --demo-fade-left: 0px; }
-    10%, to { --demo-fade-left: 2rem; }
-}
-
-@keyframes demo-fade-right {
-    from, 90% { --demo-fade-right: 2rem; }
-    to { --demo-fade-right: 0px; }
-}
-
-@supports (animation-timeline: scroll()) {
-    .demo-code .code-content {
-        --demo-mask-x: linear-gradient(to right, transparent, #000 var(--demo-fade-left), #000 calc(100% - var(--demo-fade-right)), transparent);
-        -webkit-mask-image: var(--demo-mask-x);
-        mask-image: var(--demo-mask-x);
-        animation:
-            demo-fade-left linear both,
-            demo-fade-right linear both;
-        animation-timeline: scroll(self inline), scroll(self inline);
-    }
 }
 
 /* The band runs the width of the box, out over the padding the lines sit in. */

@@ -17,7 +17,7 @@ pub fn CodeBlock(code: String, lang: String) -> Element {
 
     rsx! {
         div { class: "code-block",
-            pre { class: "code-content",
+            pre { class: "code-content scroll-fade-x",
                 if let Some(html) = highlighted(trimmed) {
                     code { class: "language-{lang}", dangerous_inner_html: html }
                 } else {
