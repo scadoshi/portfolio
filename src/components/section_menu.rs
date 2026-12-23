@@ -1,5 +1,6 @@
 //! One of the nav's section menus: the kit's dropdown under the section's name,
-//! holding a link to each of its projects, the current one marked.
+//! holding a link to each of its projects, the current one marked, after its
+//! repository with no page here if it has one.
 //!
 //! The links are always in the page, open or shut, so the prerendered HTML
 //! carries every one of them.
@@ -7,6 +8,7 @@
 use dioxus::document;
 use dioxus::prelude::*;
 use orangui::NavDropdown;
+use orangui::icons::ExternalArrow;
 
 use crate::Route;
 use crate::data::{Project, Section};
@@ -80,6 +82,18 @@ pub(crate) fn SectionMenu(
                 );
             },
             NavDropdown { open, label: section.name().to_string(),
+                if let Some(repo) = section.repo() {
+                    a {
+                        class: "nav-dropdown-item",
+                        href: repo.url,
+                        onclick: move |_| {
+                            open.set(false);
+                            on_pick.call(());
+                        },
+                        "{repo.label}"
+                        ExternalArrow {}
+                    }
+                }
                 for project in section.projects() {
                     Link {
                         key: "{project.slug}",

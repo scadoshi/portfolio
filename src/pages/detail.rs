@@ -8,7 +8,6 @@ use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
 use crate::components::hand::Hand;
 use crate::components::linked_text::LinkedText;
-use crate::components::orangui_showcase::OranguiShowcase;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
 use crate::data::{self, Project};
@@ -104,9 +103,6 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                     }
                     {links(project)}
                 }
-            }
-            if project.slug == "orangui" {
-                OranguiShowcase {}
             }
             if project.slug == "steller" {
                 StellerDemo {}

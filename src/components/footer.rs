@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use orangui::icons::ExternalArrow;
 
 use crate::Route;
+use crate::data::ORANGUI_REPO;
 
 /// The site footer, drawn under every page.
 #[component]
@@ -29,7 +30,12 @@ pub fn Footer() -> Element {
                     "This site"
                     ExternalArrow {}
                 }
-                " is Rust, compiled to WebAssembly with Dioxus. Its numbers come live from "
+                " is Rust, compiled to WebAssembly with Dioxus. Its buttons, menus and {orangui::ALLOWED_THEMES.len()} themes are "
+                a { href: ORANGUI_REPO,
+                    "Orangui"
+                    ExternalArrow {}
+                }
+                ", the kit it shares with Zwipe and Cairn. Its numbers come live from "
                 a { href: "https://github.com/scadoshi/heron",
                     "Heron"
                     ExternalArrow {}
