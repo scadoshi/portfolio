@@ -6,7 +6,8 @@ use orangui::{
 
 use crate::Route;
 use crate::components::cta::CTAS;
-use crate::components::projects_menu::ProjectsMenu;
+use crate::components::section_menu::SectionMenu;
+use crate::data::Section;
 
 /// The whole name in block glyphs, the brand above phone widths.
 const LOGO_NAME: &str = include_str!("../../assets/scotty.txt");
@@ -30,7 +31,7 @@ pub(crate) struct ThemeWipe {
 const ESCAPE_JS: &str =
     "document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dioxus.send(true); });";
 
-/// The site's top bar: brand, the Projects menu, the icon pills and the theme picker.
+/// The site's top bar: brand, a menu for each section, the icon pills and the theme picker.
 #[component]
 pub fn Navbar() -> Element {
     let ThemeWipe {
@@ -41,11 +42,12 @@ pub fn Navbar() -> Element {
     let mut open = use_signal(|| false);
     // Handed to ThemePicker, so Escape can close its menu too.
     let theme_open = use_signal(|| false);
-    let mut projects_open = use_signal(|| false);
-    // The phone menu takes the Projects menu inside it shut as it closes.
+    // The one section menu that is open, if any.
+    let mut shown_section = use_signal(|| None::<Section>);
+    // The phone menu takes the section menu inside it shut as it closes.
     use_effect(move || {
-        if !open() && *projects_open.peek() {
-            projects_open.set(false);
+        if !open() && shown_section.peek().is_some() {
+            shown_section.set(None);
         }
     });
     // Escape closes whichever menu is open, the phone menu included.
@@ -56,8 +58,8 @@ pub fn Navbar() -> Element {
                 if *open.peek() {
                     open.set(false);
                 }
-                if *projects_open.peek() {
-                    projects_open.set(false);
+                if shown_section.peek().is_some() {
+                    shown_section.set(None);
                 }
                 let mut menu = theme_open;
                 if *menu.peek() {
@@ -99,10 +101,13 @@ pub fn Navbar() -> Element {
                 }
             },
             links: rsx! {
-                li {
-                    ProjectsMenu {
-                        open: projects_open,
-                        on_pick: move |()| open.set(false),
+                for section in Section::ALL {
+                    li { key: "{section.name()}",
+                        SectionMenu {
+                            section,
+                            shown: shown_section,
+                            on_pick: move |()| open.set(false),
+                        }
                     }
                 }
                 // Outbound CTAs as icon pills in palette slot 5. Hidden in

@@ -272,57 +272,28 @@ a.panel-action:visited {
 
 /* === Dropdowns === */
 
-/* The Projects menu: each section's name, muted, over its projects. In the
-   folded menu the groups stack and take the kit's rows of chips. */
-.projects-menu .projects-group {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-content: flex-start;
-    gap: var(--space-2);
-}
-
-.projects-menu .projects-group .nav-dropdown-label {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
-/* The trigger is lit on a project's own pages, as a nav link to them would be. */
-.projects-menu.current .nav-dropdown-trigger {
+/* A section's trigger is lit on its projects' own pages, as a nav link to
+   them would be. */
+.section-menu.current .nav-dropdown-trigger {
     color: var(--ink-accent-primary, var(--accent-primary));
     background-color: var(--nav-current);
 }
 
-/* Above the kit's fold the four groups sit side by side, in a menu that grows
-   from the trigger's right end and never passes the window's edge. */
+/* Above the kit's fold each menu hangs from its trigger's left edge, as wide
+   as its longest name. */
 @media (width > 60rem) {
-    .projects-menu .nav-dropdown-content {
+    .section-menu .nav-dropdown-content {
+        left: 0;
+        right: auto;
         width: max-content;
-        max-width: calc(100vw - 2 * var(--space-5));
-        transform-origin: top right;
-    }
-
-    .projects-menu .nav-dropdown-rows {
-        display: grid;
-        grid-template-columns: repeat(4, auto);
-        align-items: start;
-    }
-
-    .projects-menu .projects-group {
-        flex-direction: column;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 0;
-    }
-
-    .projects-menu .projects-group .nav-dropdown-label {
-        margin-top: 0;
+        transform-origin: top left;
     }
 }
 
 /* In the folded menu the rows open inside the panel, which has a backdrop of
    its own. The dropdown's would lie over the hamburger and take its tap. */
 @media (max-width: 60rem) {
-    .projects-menu .nav-dropdown-backdrop {
+    .section-menu .nav-dropdown-backdrop {
         display: none;
     }
 }

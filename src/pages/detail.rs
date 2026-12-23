@@ -135,8 +135,8 @@ pub fn ProjectDetail(slug: String) -> Element {
     let Some(project) = data::find_project(&slug) else {
         return rsx! {
             document::Title { "Project not found | Scotty Fermo" }
-            // The reading column, as the plain pages; the nav's Projects menu
-            // is the way on, so the page adds no button.
+            // The reading column, as the plain pages; the nav's section menus
+            // are the way on, so the page adds no button.
             div { class: "index-page flow content-enter",
                 h1 { "Project not found" }
                 p { "No project matches \"{slug}\"." }

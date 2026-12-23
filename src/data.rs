@@ -108,7 +108,7 @@ fn opens_a_database_left_at_every_older_version() {
     changelog_path: Some(crate::pages::changelog::CAIRN_CHANGELOG_PATH),
 };
 
-/// The shelves the work sits on. Each is a group in the nav's Projects menu, and every
+/// The shelves the work sits on. Each is a menu in the nav, and every
 /// project is on exactly one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Section {
@@ -182,7 +182,7 @@ pub(crate) const MOVED: &[Moved] = &[
     // Renames.
     moved("/side-quests/diprotodon/", "/projects/steller/"),
     moved("/side-quests/nighthawk/", "/projects/chickadee/"),
-    // The lists of projects, now the nav's Projects menu.
+    // The lists of projects, now the nav's section menus.
     moved("/projects/", "/"),
     moved("/projects/products/", "/"),
     moved("/projects/systems/", "/"),
