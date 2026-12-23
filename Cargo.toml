@@ -14,6 +14,10 @@ serde_json = "1.0"
 # shell, the site kit). Cargo.lock pins the exact commit; `cargo update -p
 # orangui` pulls the latest deliberately.
 orangui = { git = "https://github.com/scadoshi/orangui" }
+# The real parser behind the Steller page's demo: with the split-read fix
+# (8dfbcf1) and from just before it, which is the split-read-bug branch.
+steller = { git = "https://github.com/scadoshi/steller", rev = "3923d8a" }
+steller-before = { package = "steller", git = "https://github.com/scadoshi/steller", rev = "9d36fcd" }
 
 # build.rs highlights the code snippets in src/data.rs with tree-sitter, and
 # tests/highlight.rs checks that output, so both take the same two crates.

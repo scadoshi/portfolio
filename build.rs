@@ -1,5 +1,5 @@
 //! Highlights the code snippets in `src/data.rs` and the Home page's excerpt
-//! in `src/home_rows.rs` and writes them to
+//! in `src/home_rows.rs` and the Steller demo's in `src/steller_demo.rs`, and writes them to
 //! `$OUT_DIR/highlighted.rs`, which `CodeBlock` includes.
 
 use std::fmt::Write;
@@ -10,10 +10,11 @@ mod highlight;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo::rerun-if-changed=src/data.rs");
     println!("cargo::rerun-if-changed=src/home_rows.rs");
+    println!("cargo::rerun-if-changed=src/steller_demo.rs");
     println!("cargo::rerun-if-changed=build/highlight.rs");
 
     let mut snippets = Vec::new();
-    for path in ["src/data.rs", "src/home_rows.rs"] {
+    for path in ["src/data.rs", "src/home_rows.rs", "src/steller_demo.rs"] {
         let source = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
         snippets.extend(highlight::snippets(&source).map_err(|e| format!("parse {path}: {e}"))?);
     }

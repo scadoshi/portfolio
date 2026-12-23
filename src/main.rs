@@ -10,6 +10,7 @@ mod home_rows;
 mod pages;
 mod route;
 mod stats;
+mod steller_demo;
 
 use orangui::{
     COMPONENTS_CSS, NAV_GLIDE_JS, REVEAL_JS, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig,

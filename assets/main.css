@@ -1422,6 +1422,189 @@ p.bench-caption {
     font-size: 0.875rem;
 }
 
+/* === Steller: the demo that reads a command === */
+
+.demo {
+    /* How strong the tint under the running line and its bytes is. Light, so
+       the syntax colors on it stay readable. */
+    --demo-now: 14%;
+    margin-top: var(--space-6);
+}
+
+.demo h2 {
+    margin-top: 0;
+}
+
+.demo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+}
+
+/* Equal columns, so Step stays put when Play turns to Pause. */
+.demo-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 5.5rem);
+    gap: var(--space-2);
+}
+
+.demo-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Without script nothing answers a press, so the still stands alone. */
+html:not(.js) .demo-controls {
+    display: none;
+}
+
+.demo .demo-summary {
+    margin: var(--space-4) 0;
+    line-height: 1.5;
+}
+
+.demo-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5) var(--panel-gap);
+}
+
+.demo-code .code-block {
+    margin: var(--space-2) 0 0;
+}
+
+/* As tall as the longest function, so the page holds still between them. */
+.demo-code .code-content {
+    box-sizing: border-box;
+    min-height: calc(var(--demo-lines) * 1.5em + 2 * var(--space-4));
+}
+
+.demo-code .code-content code {
+    display: grid;
+    width: max-content;
+    min-width: 100%;
+}
+
+.demo-line {
+    transition: background-color 150ms ease;
+}
+
+.demo-line-now {
+    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+}
+
+.demo-file,
+.demo-state dt {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.demo-state {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    margin: 0;
+}
+
+.demo-state .demo-empty {
+    visibility: hidden;
+}
+
+.demo-state dd {
+    margin: var(--space-2) 0 var(--space-4);
+}
+
+.demo-state dd:last-child {
+    margin-bottom: 0;
+}
+
+.demo-reads {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+.demo-read {
+    padding: var(--space-1) var(--space-2);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    border-radius: var(--chip-radius);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    text-align: center;
+    transition: background-color 250ms ease;
+}
+
+.demo-read-in {
+    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+    color: var(--text-primary);
+}
+
+.demo-bytes,
+.demo-text {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.demo-bytes {
+    min-height: 4.5em;
+}
+
+.demo-bytes-now {
+    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+}
+
+/* Each row keeps the height it has when full. */
+.demo-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: var(--chip-h);
+}
+
+.demo-text {
+    min-height: 1.5em;
+}
+
+.demo-replies {
+    min-height: 3em;
+}
+
+.demo .demo-note {
+    margin: var(--space-4) 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+/* The same rows when they wrap on a phone. */
+@media (max-width: 40rem) {
+    .demo .demo-summary {
+        min-height: 4.5em;
+    }
+
+    .demo-replies {
+        min-height: 4.5em;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-line,
+    .demo-read {
+        transition: none;
+    }
+}
+
 /* === Charts === */
 
 /* Holds a chart and its hover chip, and nothing else, so the chip's

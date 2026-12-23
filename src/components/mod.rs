@@ -11,3 +11,4 @@ pub(crate) mod navbar;
 pub(crate) mod orangui_showcase;
 pub(crate) mod page_meta;
 pub(crate) mod section_menu;
+pub(crate) mod steller_demo;

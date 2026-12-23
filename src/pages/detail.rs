@@ -10,6 +10,7 @@ use crate::components::hand::Hand;
 use crate::components::linked_text::LinkedText;
 use crate::components::orangui_showcase::OranguiShowcase;
 use crate::components::page_meta::PageMeta;
+use crate::components::steller_demo::StellerDemo;
 use crate::data::{self, Project};
 use crate::pages::moved::Moved;
 
@@ -107,16 +108,21 @@ fn detail_view(project: &'static Project, path: String) -> Element {
             if project.slug == "orangui" {
                 OranguiShowcase {}
             }
-            div { class: "excerpts",
-                for snippet in project.snippets {
-                    section { key: "{project.slug}-{snippet.title}", class: "excerpt",
-                        h2 { "{snippet.title}" }
-                        p { "{snippet.description}" }
-                        div {
-                            CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
-                            if let Some(source) = &snippet.source {
-                                div { class: "excerpt-source",
-                                    a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
+            if project.slug == "steller" {
+                StellerDemo {}
+            }
+            if !project.snippets.is_empty() {
+                div { class: "excerpts",
+                    for snippet in project.snippets {
+                        section { key: "{project.slug}-{snippet.title}", class: "excerpt",
+                            h2 { "{snippet.title}" }
+                            p { "{snippet.description}" }
+                            div {
+                                CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
+                                if let Some(source) = &snippet.source {
+                                    div { class: "excerpt-source",
+                                        a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
+                                    }
                                 }
                             }
                         }

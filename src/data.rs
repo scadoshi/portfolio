@@ -749,60 +749,8 @@ const STELLER: Project = Project {
         "It survives a restart by replaying a log of the commands clients sent.",
         "Ahead of Redis 8 up to about 32 clients and behind past that, because one mutex guards the map.",
     ],
-    snippets: &[
-        Snippet {
-            title: "Parsing a frame",
-            lang: "rust",
-            code: r"pub fn parse_one(bytes: &[u8]) -> Result<(Frame, &[u8]), FrameError> {
-    let Some((header, bytes)) = bytes.split_crlf() else {
-        return Err(FrameError::Incomplete);
-    };
-    let Some((sigil, len_bytes)) = header.split_first() else {
-        return Err(FrameError::Malformed);
-    };
-    if len_bytes.is_empty() {
-        return Err(FrameError::Malformed);
-    }
-    let len = std::str::from_utf8(len_bytes)
-        .map_err(ParseLengthError::from)?
-        .parse::<usize>()
-        .map_err(ParseLengthError::from)?;
-    match sigil {
-        b'*' => Frame::parse_array(bytes, len),
-        b'$' => Frame::parse_bulk_string(bytes, len),
-        _ => Err(FrameError::UnknownSigil),
-    }",
-            description: "A frame is a header line and a length. If the bytes haven't all arrived, the parser says Incomplete instead of guessing, and hands back what's left over without copying it.",
-            source: Some(Link {
-                label: "frame.rs, lines 80 to 98",
-                url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/resp/frame.rs#L80-L98",
-            }),
-        },
-        Snippet {
-            title: "Reading the socket",
-            lang: "rust",
-            code: r"pub fn read_frame(&mut self) -> Result<Option<Frame>, ReadHalfError> {
-    loop {
-        match self.reader.parse_frame() {
-            Ok(frame) => return Ok(Some(frame)),
-            Err(FrameError::Incomplete) => {
-                if self.reader.read()? == 0 {
-                    return Ok(None);
-                }
-            }
-            Err(e) => {
-            // ... reply -ERR to the client and keep going
-            }
-        }
-    }
-}",
-            description: "The session reads from the socket only when the parser says Incomplete. A frame it can't parse gets an error reply, and the connection stays open.",
-            source: Some(Link {
-                label: "session.rs, lines 182 to 197",
-                url: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/inbound/session.rs#L182-L197",
-            }),
-        },
-    ],
+    // The demo on the page shows the code.
+    snippets: &[],
 };
 
 const UPSEE: Project = Project {
