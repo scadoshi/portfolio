@@ -11,8 +11,8 @@ use orangui::{
     Chip, DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, DialogAction, DialogHostView, Feed,
     GalleryFooter, GalleryFrame, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGrid, HeatHit, HeatReadout,
     HintBullet, HintBullets, HintKey, HintLine, InfoButton, NavDropdown, PasswordInput, Replay,
-    StatsStrip, TOAST_CSS, ThemeConfig, area, curve, display_theme_name, heat_span,
-    use_dialog_host, use_heat_pick, use_overlay_back_stack,
+    TOAST_CSS, ThemeConfig, area, curve, display_theme_name, heat_span, use_dialog_host,
+    use_heat_pick, use_overlay_back_stack,
 };
 
 use super::orangui_phone::OranguiPhone;
@@ -131,7 +131,6 @@ pub fn OranguiShowcase() -> Element {
             DialogShowcase {}
             PasswordShowcase {}
             HintShowcase {}
-            StatsShowcase {}
             PaletteShowcase {}
             DecodeShowcase {}
             GalleryShowcase {}
@@ -583,30 +582,6 @@ fn HintShowcase() -> Element {
                         " puts the old one back."
                     }
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn StatsShowcase() -> Element {
-    // Its own replay counter, so the button reruns these figures and nothing
-    // else on the page.
-    let replay = use_signal(|| 0u32);
-    use_context_provider(|| Replay(replay));
-    rsx! {
-        KitSection {
-            title: "StatsStrip",
-            actions: rsx! {
-                ReplayButton { replay }
-                Source { path: "src/stats_strip.rs" }
-                Source { path: "src/entrance.rs" }
-            },
-            p { class: "kit-use",
-                "Headline numbers that count up as they load."
-            }
-            StatsStrip {
-                figures: vec![(u64::try_from(orangui::ALLOWED_THEMES.len()).ok(), "themes"), (Some(6), "palette slots"), (Some(3), "hosts")],
             }
         }
     }
