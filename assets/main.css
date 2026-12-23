@@ -1207,6 +1207,22 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     perspective: 1100px;
     --ks: 1;
     --kr: 1;
+    /* How long a card takes to fly home. */
+    --home: 0.35s;
+}
+/* A card that is up lies over the whole page, the sticky header (101)
+   included. Its box and any box around it that stacks on its own rise at once
+   and come back down when the card is home. */
+.hand,
+.proof:has(> .hand) {
+    position: relative;
+    z-index: 0;
+    transition: z-index 0s var(--home, 0.35s);
+}
+.hand:has(.lit, .held),
+.proof:has(.lit, .held) {
+    z-index: 102;
+    transition: none;
 }
 /* The slot is the hit box and carries the resting fan: the card's place and
    tilt, so the area under the pointer is where the card sits at rest. Only
@@ -1228,20 +1244,25 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
        and a pinch still zooms it. */
     touch-action: pan-y pinch-zoom;
     user-select: none;
+    z-index: 0;
+    transition: z-index var(--home) linear;
 }
 .hand-slot:nth-child(2) {
     z-index: 2;
     translate: calc(var(--x) * var(--ks)) -12px;
 }
-.hand-slot.lit { z-index: 5; }
-.hand-slot.held { z-index: 6; cursor: grabbing; }
+/* Over the other cards while it is up. On the way home it sinks steadily, so
+   it is under a card picked up after it and over the rest until it lands. */
+.hand-slot.lit,
+.hand-slot.held { z-index: 50; transition: none; }
+.hand-slot.held { cursor: grabbing; }
 .hand-card {
     position: relative;
     height: 100%;
     /* On the card, not the image: the image's clip-path would cut it off. */
     border-radius: var(--chip-radius);
     box-shadow: var(--shadow-md);
-    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transition: transform var(--home) cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .hand-card img {
     display: block;
@@ -1284,6 +1305,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 }
 /* Reduced motion lifts the card and nothing more: no tilt, no shine, no spring. */
 @media (prefers-reduced-motion: reduce) {
+    .hand,
+    .proof:has(> .hand),
+    .hand-slot,
     .hand-card { transition: none; }
     .hand-slot.lit .hand-card,
     .hand-slot:nth-child(2).lit .hand-card { transform: translateY(-40px) scale(1.07); }
