@@ -1999,7 +1999,7 @@ p.bench-caption {
     display: flex;
     align-items: center;
     gap: var(--space-6);
-    padding-bottom: var(--space-6);
+    padding-bottom: calc(var(--space-5) + var(--space-6));
     position: relative;
 }
 
@@ -2025,7 +2025,9 @@ p.bench-caption {
     color: var(--text-primary);
 }
 
-.home p.splash-role {
+/* No margin under the last line, or the picture would center on the words and
+   an empty gap below them. */
+.home .splash-lead p.splash-role {
     max-width: 32rem;
     margin: 0;
     font-size: 0.875rem;
