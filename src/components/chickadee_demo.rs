@@ -437,7 +437,7 @@ pub(crate) fn ChickadeeDemo() -> Element {
     rsx! {
         Player::<Chickadee> { title: "Three files become one", state,
             p { class: "demo-note",
-                "Chickadee's real table, files and merge, running in your browser. Chickadee flushes at 4 MB and compacts every tenth flush; the demo does both early. The files are in memory, so the demo opens and deletes them itself."
+                "Chickadee's real code, running in your browser. It flushes at 4 MB and compacts every tenth flush; the demo does both early, with its files in memory."
             }
             div { class: "link-row",
                 a {

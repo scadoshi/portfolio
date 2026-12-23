@@ -325,7 +325,8 @@ pub(crate) fn Player<S: Script>(
                             key: "{name}",
                             selected: i == now.scene,
                             toggle: true,
-                            disabled: !ready(),
+                            // The kit draws a disabled chip as not selected.
+                            disabled: !ready() && i != now.scene,
                             onclick: move |_| {
                                 stop();
                                 go(Place::opening(i));
