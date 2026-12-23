@@ -56,6 +56,18 @@
         U+A720-A7FF;
 }
 
+/* The block glyphs the logos and the decode's noise are drawn in, which the
+   latin subsets leave out: JetBrains Mono's U+2580 to U+259F. */
+
+@font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url("/fonts/jetbrains-mono-blocks-400-normal.woff2") format("woff2");
+    unicode-range: U+2580-259F;
+}
+
 /* The site's words are set in Iosevka Aile, the files the orangui kit ships
    (public/fonts, license beside them). font-display: block holds the words for
    the moment a face is still on its way, so they never flash another face. */
@@ -1944,140 +1956,66 @@ p.bench-caption {
 /* A feed page's title, in the plain pages' scale. */
 .feed h1 { margin: 0 0 var(--space-3); font-size: 1.3125rem; font-weight: 700; }
 
-/* === Home: the splash ===
-   The name in cells over a field of cells shaded by a year of commits. A
-   graphic only: no hover, no pointer, no numbers. The field runs full bleed
-   and ends hard on the feed's line under it. */
+/* === Home: the intro and three projects === */
 
-.home .feed-section:first-child {
-    padding: 0;
-}
-
-/* The field starts right on the header's line. */
-.nav-wrapper:has(+ .content .splash) {
-    margin-bottom: 0;
-}
-
-/* The page is its own size container, so the splash's 100vw can start a
-   few pixels off the left edge beside a classic scrollbar. */
-.content:has(.splash) {
+/* The rules' 100cqw is the content's width, short of a classic scrollbar. */
+.content:has(.home) {
     container-type: inline-size;
 }
 
-/* The header's height: what the first screen leaves for it. */
 .home {
-    --splash-nav: 73px;
+    --headline: clamp(2.25rem, 6vw, 5rem);
 }
 
-@media (max-width: 60rem) {
-    .home {
-        --splash-nav: 65px;
-    }
+/* The block-letter name over the headline and as wide as it: 48 columns of
+   JetBrains Mono, 28.8em, against the headline's 7.3em. */
+.home h1.home-title {
+    margin: 0 0 var(--space-4);
+    line-height: 1;
 }
 
-/* The first screen, all of it under the header. */
-.splash {
-    position: relative;
-    width: 100vw;
-    min-height: calc(100svh - var(--splash-nav));
-    margin-left: calc(50% - 50vw);
-    box-sizing: border-box;
-    overflow: hidden;
-    pointer-events: none;
-    display: grid;
-    place-items: center;
-}
-
-/* The globe, seen from inside, stretched over the whole screen, its edges
-   fading a little into the page. */
-.splash-field {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    mask-image:
-        linear-gradient(to right, rgb(0 0 0 / 0.25), #000 9%, #000 91%, rgb(0 0 0 / 0.25)),
-        linear-gradient(to bottom, rgb(0 0 0 / 0.25), #000 9%, #000 91%, rgb(0 0 0 / 0.25));
-    mask-composite: intersect;
-}
-
-.splash-grid {
-    position: absolute;
-    inset: 0;
+.home-name {
     display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.splash-grid.splash-tall {
-    display: none;
-}
-
-@media (max-aspect-ratio: 1/1) {
-    .splash-grid.splash-wide {
-        display: none;
-    }
-
-    .splash-grid.splash-tall {
-        display: block;
-    }
-}
-
-.splash-empty {
-    fill: var(--border-secondary);
-}
-
-/* Settled, the shades sit back so the name reads over them. */
-.splash-dim {
-    opacity: 0.65;
-}
-
-/* The block-letter name, alone in the middle of the screen: 48 columns of
-   JetBrains Mono, 28.8em wide. */
-.splash-front {
-    position: relative;
-}
-
-/* The block glyphs' ink sits a little left in their line boxes. */
-.splash-name {
     position: relative;
     width: 28.8em;
-    margin: 0;
     font-family: "JetBrains Mono", monospace;
-    font-size: clamp(6px, 1.15vw, 16.5px);
+    font-size: calc(var(--headline) * 0.253);
+    font-weight: 400;
+    letter-spacing: normal;
     line-height: 0.9;
     white-space: pre;
     color: var(--logo);
-    translate: 0.045em 0;
 }
 
 /* The name is served blank for the decode, its art in `data-art`. Without
    script, or for less motion, the art is drawn settled over it instead. */
-.splash-name::before {
+.home-name::before {
     position: absolute;
     inset: 0;
-    color: var(--logo);
 }
 
-:root:not(.js) .splash-name {
+:root:not(.js) .home-name {
     color: transparent;
 }
 
-:root:not(.js) .splash-name::before {
+:root:not(.js) .home-name::before {
     content: attr(data-art);
+    color: var(--logo);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .splash-name {
+    .home-name {
         color: transparent;
     }
 
-    .splash-name::before {
+    .home-name::before {
         content: attr(data-art);
+        color: var(--logo);
     }
 }
 
 /* The picture, then the headline and the role line. */
-.home .feed-section:nth-child(2) {
+.home .feed-section:first-child {
     padding-top: var(--space-6);
 }
 
@@ -2104,7 +2042,7 @@ p.bench-caption {
 
 .home p.splash-headline {
     margin: 0 0 var(--space-4);
-    font-size: clamp(2.25rem, 6vw, 5rem);
+    font-size: var(--headline);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -2279,103 +2217,6 @@ p.bench-caption {
     .splash-avatar {
         width: 8rem;
         height: 8rem;
-    }
-}
-
-/* Scrolling dissolves the globe, lifts the name away and eases the page in,
-   as zwipe.net's first screen does. Scroll drives it and nothing holds the
-   scroll. */
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-        .splash-field {
-            animation: splash-dissipate linear both;
-            animation-timeline: scroll(root);
-            animation-range: 0 75svh;
-        }
-
-        .splash-front {
-            animation: splash-lift linear both;
-            animation-timeline: scroll(root);
-            animation-range: 0 55svh;
-        }
-
-        .home .feed-section:nth-child(2) {
-            animation: splash-reveal linear both;
-            animation-timeline: scroll(root);
-            animation-range: 20svh 80svh;
-        }
-    }
-}
-
-@keyframes splash-dissipate {
-    from {
-        opacity: 1;
-        filter: blur(0);
-        transform: none;
-    }
-
-    to {
-        opacity: 0;
-        filter: blur(12px);
-        transform: scale(1.15);
-    }
-}
-
-@keyframes splash-lift {
-    from {
-        opacity: 1;
-        filter: blur(0);
-        transform: none;
-    }
-
-    to {
-        opacity: 0;
-        filter: blur(6px);
-        transform: translateY(-3rem) scale(0.96);
-    }
-}
-
-@keyframes splash-reveal {
-    from {
-        opacity: 0;
-        transform: translateY(1.5rem);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-/* First visit of a session: the cells fly in from the middle of the grid,
-   ring by ring, busier days a little later, as the name decodes
-   over them; then the shades sit back and the rest eases up. */
-@media (prefers-reduced-motion: no-preference) {
-    html.splash-play .splash .splash-fly {
-        transform-box: view-box;
-        transform-origin: 0 0;
-        animation: splash-fly 260ms cubic-bezier(.2, .8, .3, 1) var(--d) backwards;
-    }
-
-    html.splash-play .splash .splash-dim {
-        animation: splash-dim 300ms ease-out 850ms backwards;
-    }
-
-    html.splash-play .splash-after {
-        animation: content-enter 300ms ease-out 850ms backwards;
-    }
-}
-
-@keyframes splash-fly {
-    from {
-        opacity: 0;
-        transform: scale(0.4);
-    }
-}
-
-@keyframes splash-dim {
-    from {
-        opacity: 1;
     }
 }
 

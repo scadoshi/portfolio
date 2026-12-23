@@ -125,6 +125,7 @@ fn App() -> Element {
         document::Link { rel: "preload", href: "/fonts/iosevka-aile-700.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "preload", href: "/fonts/jetbrains-mono-latin-400-normal.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "preload", href: "/fonts/jetbrains-mono-latin-700-normal.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
+        document::Link { rel: "preload", href: "/fonts/jetbrains-mono-blocks-400-normal.woff2", r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "license", href: "/fonts/OFL-Iosevka.txt" }
         document::Link { rel: "icon", href: FAVICON_ICO }
         document::Link { rel: "icon", r#type: "image/png", sizes: "32x32", href: FAVICON_32 }

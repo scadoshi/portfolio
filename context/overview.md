@@ -21,7 +21,7 @@ src/
   stats.rs           every number from heron: baked stats.json, live fetch after load
   stats.json         heron's answer, replaced before each build
   components/        navbar, footer, project_row, gallery, code_block, linked_text,
-                     page_meta, heatmap, fleet, benchmark, hand, chart, cta,
+                     page_meta, name_art, fleet, benchmark, hand, chart, cta,
                      orangui_showcase
   pages/             home, projects, detail, moved (redirects), contribute,
                      changelog, privacy, not_found
@@ -61,7 +61,6 @@ The numbers are baked in when the site builds. The deploy workflow asks heron fo
 
 After a page loads, the browser asks heron once more (`stats::fetch_live`, wasm only) and swaps the live answer in.
 
-- The heatmap's caption says "in the last year" when that worked and "in the year to <day>" when it did not, where the day is the baked snapshot's `generated_at`.
 - The prerendered HTML always carries the baked numbers, so hydration matches.
 - Cloudflare caches `GET /stats` for five minutes, so a traffic spike on the site does not reach heron.
 
@@ -71,7 +70,6 @@ A project added to `data.rs` has to be added to `GITHUB_REPOS` on heron's box as
 
 Every chart is an inline SVG the site draws itself, so it takes the theme's colors and needs no chart library.
 
-- The home page has the year of contributions (heron's `calendar`, from GitHub's GraphQL) as a heatmap. `heatmap.rs` lays it out with month labels, and a hover or tap shows the day's date.
 - The Heron page has the fleet bar chart of lines, tests and lints.
 - The Steller page has the benchmark against Redis, the one hand-typed number set, with its link pinned to the commit of `BENCHMARKS.md` the rows came from.
 - Hover chips are shared in `chart.rs`. The monotone curve and the chips' edge anchoring come from orangui.

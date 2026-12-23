@@ -14,7 +14,8 @@ and public/site.webmanifest.
 Modeled on zwipe's zcripts/ios/icon.py --web. The site's own fonts are
 fontsource's latin subsets, which lack the block characters the S is drawn
 in, so this draws with the full JetBrains Mono in scripts/fonts (SIL Open
-Font License, scripts/fonts/OFL.txt), used only here and never served.
+Font License, scripts/fonts/OFL.txt). The site serves only a subset of it,
+the block glyphs, as public/fonts/jetbrains-mono-blocks-400-normal.woff2.
 
 Needs Pillow and fonttools: pip3 install pillow fonttools brotli
 """

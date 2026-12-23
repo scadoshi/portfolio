@@ -5,8 +5,8 @@ use orangui::{Feed, FeedSection};
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
+use crate::components::name_art::NameArt;
 use crate::components::page_meta::PageMeta;
-use crate::components::splash::Splash;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data};
 
@@ -49,7 +49,7 @@ fn proof(proof: &'static Proof) -> Element {
 fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt) -> Element {
     let html = code_block::highlighted(excerpt.code.trim());
     let marks = excerpt.marks.iter().copied();
-    // Only the changed lines: a third of the splash is too narrow for the
+    // Only the changed lines: a third of the page is too narrow for the
     // context around them.
     let lines: Vec<(Mark, Option<&'static str>, &'static str)> = match html {
         Some(html) => marks
@@ -95,7 +95,7 @@ fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt)
     }
 }
 
-/// The three projects under the splash: a number and a label, the proof, the
+/// The three projects under the intro: a number and a label, the proof, the
 /// name, its one line and a button to its page.
 const SECTIONS: [(&str, &str); 3] = [
     ("01", "Product"),
@@ -117,9 +117,6 @@ pub fn Home() -> Element {
         div { class: "index-page flow home",
             Feed {
                 FeedSection {
-                    Splash {}
-                }
-                FeedSection {
                     div { class: "splash-after",
                         div { class: "splash-lead",
                             img {
@@ -130,6 +127,7 @@ pub fn Home() -> Element {
                                 alt: "",
                             }
                             div {
+                                NameArt {}
                                 p { class: "splash-headline", "Rust that runs." }
                                 p { class: "splash-role", "{home_rows::ROLE}" }
                             }
