@@ -107,7 +107,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     entries: &[
         "Each field in the Create and Edit counter drawer has its own ?, in place of one in the drawer's header",
         "A play button beside Goal animation in that drawer plays the pick, and play in Settings is now the size of the ? beside it",
-        "Progress bars take square, squircle or round ends from the Ring shape setting",
+        "Progress bars, and the fill inside the goal rings, take square, squircle or round ends from the Ring shape setting",
         "On Vantablack, drawers, dialogs and menus have a faint edge",
         "A counter's Total, Per day, Active days and All days buttons sit under the trend chart, smaller than the chart picks",
         "The Trends hint says Weeks and Months cover this year and what Active days and All days count, and the Ring shape hint names the counter's screen",
@@ -124,7 +124,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A new counter's pace counts from the day it was made, not January 1",
         "Today's share of a goal is due today, so pace shows it as behind until you log it",
         "A counter made partway through the year celebrates goal marks against its own target",
-        "The ! and i close the menu and open their hint on its own",
+        "The note from the developer and About open in the middle of the screen over the menu, which stays open behind them",
         "A tap between two chips picks the nearer one",
         "Seven new quotes from ultra runner Mark Dowdle",
         "The This week chart shows Monday's count",
