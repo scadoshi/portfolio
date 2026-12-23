@@ -996,6 +996,9 @@ a.panel-action:visited {
     margin-right: calc(-1 * var(--space-3));
 }
 
+/* A link never parts from its arrow. */
+.site-footer-note a { white-space: nowrap; }
+
 .footer-built-repo,
 .footer-built-repo:visited {
     color: var(--ink-accent-primary, var(--accent-primary));
