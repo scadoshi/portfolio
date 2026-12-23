@@ -1,0 +1,454 @@
+use dioxus::prelude::*;
+use orangui::icons::{ARROW_DOWN, ARROW_UP, CHEVRON_LEFT, ExternalArrow};
+
+use crate::chickadee_demo::{Act, SCENES, Step, Stored, Tile};
+use crate::components::demo_motion::{
+    Change, Characters, Entrance, Nudge, aim, byte_count, use_count, use_moves,
+};
+use crate::components::demo_player::{Cue, Heading, Place, Player, Script};
+use crate::components::layers::{Fading, use_layers};
+
+/// How many places each row has.
+const PLACES: usize = 4;
+/// How long after one entry the next sets off, in milliseconds.
+const NEXT: u32 = 90;
+/// How long new writes let the flushed table leave first, in milliseconds.
+const AFTER_FLUSH: u32 = 620;
+
+/// The Chickadee page's demo, as the player asks for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Chickadee {}
+
+impl Script for Chickadee {
+    fn scene(index: usize) -> Option<Heading> {
+        SCENES.get(index).map(|scene| Heading {
+            name: scene.name,
+            summary: scene.summary,
+        })
+    }
+
+    fn cue(scene: usize, step: usize) -> Option<Cue> {
+        let now = SCENES.get(scene)?.steps.get(step)?;
+        let (moving, reading) = match now.act {
+            Act::Wait | Act::Fill => (1000, 3000),
+            Act::Ask => (1000, 2400),
+            Act::Pop | Act::Refill => (600, 900),
+            Act::Write | Act::Keep => (600, 1000),
+            Act::Stale | Act::Deleted => (1100, 1500),
+            Act::RuledOut => (800, 1500),
+            Act::Flush => (1300, 1700),
+            Act::Save | Act::Remove | Act::Found => (1300, 2400),
+        };
+        Some(Cue {
+            code: now.code,
+            line: now.line,
+            moving,
+            reading,
+        })
+    }
+}
+
+/// How an entry stands in its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Look {
+    Plain,
+    /// It was just taken off the heap.
+    Picked,
+    /// It was read or ruled out, and only its text is left.
+    Spent,
+    /// It is struck out and falls away.
+    Dropped,
+    /// It fades out.
+    Leaving,
+}
+
+/// Where an entry comes from when it joins the page.
+#[derive(Clone, Debug, PartialEq)]
+enum From {
+    /// It is just there.
+    Nowhere,
+    /// The right end of the row, this many milliseconds after the step starts.
+    Right(u32),
+    /// The element with this `data-place`, after that many milliseconds.
+    Place(String, u32),
+}
+
+/// An entry in the place it has now. Where it came from only counts when it joins the page.
+#[component]
+fn Entry(text: String, look: Look, from: From) -> Element {
+    let moves = use_moves();
+    let from = use_hook(|| if moves { from } else { From::Nowhere });
+    let (class, style) = match &from {
+        From::Nowhere => ("", String::new()),
+        From::Right(wait) => ("demo-enter", format!("--demo-wait: {wait}ms")),
+        // The flight sets its own style once it knows how far it goes.
+        From::Place(..) => ("demo-flight", String::new()),
+    };
+    let look_class = match look {
+        Look::Plain => "",
+        Look::Picked => "demo-picked",
+        Look::Spent => "demo-spent",
+        Look::Dropped => "demo-dropped",
+        Look::Leaving => "demo-leaving",
+    };
+    let is_out = matches!(look, Look::Dropped | Look::Leaving);
+    let total = text.chars().count();
+    rsx! {
+        div {
+            class,
+            style: (!style.is_empty()).then_some(style),
+            onmounted: move |event| {
+                if let From::Place(place, wait) = &from {
+                    aim(&event, &format!("[data-place='{place}']"), *wait);
+                }
+            },
+            div {
+                class: "demo-entry {look_class}",
+                role: "img",
+                aria_label: "{text}",
+                aria_hidden: is_out.then_some("true"),
+                Characters {
+                    text: text.clone(),
+                    first: 0,
+                    total,
+                    entrance: if look == Look::Dropped { Entrance::Fall } else { Entrance::Still },
+                    bad: None,
+                }
+            }
+        }
+    }
+}
+
+/// An entry, its place in the row, how it stands there and where it came from.
+#[derive(Clone, Debug, PartialEq)]
+struct Seat {
+    at: usize,
+    tile: Tile,
+    look: Look,
+    from: From,
+}
+
+/// A row of places with entries in them. An entry that changes its place slides there.
+#[component]
+fn Seats(name: &'static str, seats: Vec<Seat>) -> Element {
+    rsx! {
+        dd { class: "demo-seats",
+            for at in 0..PLACES {
+                span { key: "{at}", class: "demo-well", "data-place": "{name}-{at}" }
+            }
+            for Seat { at, tile, look, from } in seats {
+                div {
+                    key: "{tile.file:?}-{tile.text}",
+                    class: "demo-seat",
+                    style: "--demo-at: {at}",
+                    Entry { text: tile.text, look, from }
+                }
+            }
+        }
+    }
+}
+
+/// A file: its number, its size, and a block as tall as its bytes with the entries in it. The
+/// block of a new one grows while its entries fly down from the table.
+#[component]
+fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Element {
+    let grows = use_moves() && use_hook(|| is_new);
+    let size = file.bytes.len();
+    let number = file.number;
+    rsx! {
+        div {
+            class: "demo-seat demo-stored",
+            class: if file.is_gone { "demo-toppled" },
+            class: if is_ruled_out { "demo-refuses" },
+            style: "--demo-at: {number}; --demo-size: {size}",
+            aria_hidden: file.is_gone.then_some("true"),
+            div { class: "demo-stored-name", class: if grows { "demo-appear" },
+                "File {number}"
+                br {}
+                "{byte_count(size)}"
+            }
+            div {
+                class: "demo-block-of",
+                class: if is_on { "demo-block-on" },
+                class: if grows { "demo-grow" },
+                for (i, tile) in file.tiles.into_iter().enumerate() {
+                    div { key: "{i}", "data-place": "file-{number}-{i}",
+                        Entry {
+                            text: tile.text,
+                            look: if i < file.read { Look::Spent } else { Look::Plain },
+                            from: From::Place(format!("table-{i}"), stagger(i)),
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// How long entry `i` of a group waits for the ones before it.
+fn stagger(i: usize) -> u32 {
+    u32::try_from(i).unwrap_or_default().saturating_mul(NEXT)
+}
+
+/// The label over the files, all their bytes counted up and down.
+#[component]
+fn OnDisk(change: Change) -> Element {
+    let count = use_count(change);
+    rsx! {
+        "Files on disk, {byte_count(count)}"
+    }
+}
+
+/// The size of the files a step has left.
+fn on_disk(step: &Step) -> usize {
+    step.files
+        .iter()
+        .filter(|file| !file.is_gone)
+        .map(|file| file.bytes.len())
+        .sum()
+}
+
+/// The place in its file of the entry `tile` was read from.
+fn origin(step: &Step, tile: &Tile, wait: u32) -> From {
+    let place = tile.file.and_then(|number| {
+        let file = step.files.iter().find(|file| file.number == number)?;
+        let i = file.tiles.iter().position(|other| other.key == tile.key)?;
+        Some(format!("file-{number}-{i}"))
+    });
+    place.map_or(From::Nowhere, |place| From::Place(place, wait))
+}
+
+/// The entry being dealt with and the ones behind it, in one row so one can slide to the other.
+fn queue(step: &Step, last: Option<&Step>) -> Vec<Seat> {
+    let from = |tile: &Tile, at: usize| match step.act {
+        Act::Wait => From::Right(stagger(at)),
+        Act::Flush => From::Right(AFTER_FLUSH.saturating_add(stagger(at))),
+        Act::Fill => origin(step, tile, 400_u32.saturating_add(stagger(at))),
+        Act::Refill | Act::Found => origin(step, tile, 0),
+        Act::Write
+        | Act::Pop
+        | Act::Keep
+        | Act::Stale
+        | Act::Deleted
+        | Act::Save
+        | Act::Remove
+        | Act::Ask
+        | Act::RuledOut => From::Nowhere,
+    };
+    let current = step.current.iter().map(|tile| Seat {
+        at: 0,
+        tile: tile.clone(),
+        look: match step.act {
+            Act::Pop | Act::Refill => Look::Picked,
+            Act::Stale | Act::Deleted => Look::Dropped,
+            Act::Wait
+            | Act::Write
+            | Act::Flush
+            | Act::Fill
+            | Act::Keep
+            | Act::Save
+            | Act::Remove
+            | Act::Ask
+            | Act::RuledOut
+            | Act::Found => Look::Plain,
+        },
+        from: from(tile, 0),
+    });
+    let waiting = step.waiting.iter().zip(1..).map(|(tile, at)| Seat {
+        at,
+        tile: tile.clone(),
+        look: Look::Plain,
+        from: from(tile, at),
+    });
+    // The answer to the read before this one makes way.
+    let leaving = last
+        .filter(|last| step.act == Act::Ask && last.act == Act::Found)
+        .into_iter()
+        .flat_map(|last| last.waiting.iter().zip(1..))
+        .map(|(tile, at)| Seat {
+            at,
+            tile: tile.clone(),
+            look: Look::Leaving,
+            from: From::Nowhere,
+        });
+    current.chain(waiting).chain(leaving).collect()
+}
+
+/// One step and the one before it in its scene.
+#[derive(Clone, Copy, Debug)]
+struct View {
+    visit: u32,
+    index: usize,
+    step: &'static Step,
+    last: Option<&'static Step>,
+}
+
+impl PartialEq for View {
+    fn eq(&self, other: &Self) -> bool {
+        (self.visit, self.index) == (other.visit, other.index)
+    }
+}
+
+/// The labels over the row of entries: the one being dealt with, and the ones behind it.
+fn labels(act: Act) -> (&'static str, &'static str) {
+    match act {
+        Act::Wait | Act::Write | Act::Flush => ("Write", "Waiting"),
+        Act::Fill
+        | Act::Pop
+        | Act::Refill
+        | Act::Keep
+        | Act::Stale
+        | Act::Deleted
+        | Act::Save
+        | Act::Remove => ("Smallest", "Heap, by key"),
+        Act::Ask | Act::RuledOut | Act::Found => ("Read", "Answer"),
+    }
+}
+
+/// What the entries have come to at a step. Another visit to a scene fades in over this one.
+#[component]
+fn State(view: View) -> Element {
+    rsx! {
+        div { class: "demo-state demo-store layers",
+            for layer in use_layers(view, |old, new| old.visit == new.visit) {
+                div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
+                    Entries { view: layer.value }
+                }
+            }
+        }
+    }
+}
+
+/// An arrow that nudges each time `moved` is a new number.
+#[component]
+fn Arrow(path: &'static str, moved: usize) -> Element {
+    rsx! {
+        for moved in [moved] {
+            Nudge { key: "{moved}", path }
+        }
+    }
+}
+
+/// The rows of one scene.
+#[component]
+fn Entries(view: View) -> Element {
+    let View {
+        visit,
+        index,
+        step,
+        last,
+    } = view;
+    let (current, waiting) = labels(step.act);
+    let is_read = matches!(step.act, Act::Ask | Act::RuledOut | Act::Found);
+    // The step each arrow last had something to point out at.
+    let mut arrows = use_hook(|| CopyValue::new([0_usize; 4]));
+    let moving = [
+        step.act == Act::Pop,
+        matches!(step.act, Act::Fill | Act::Refill | Act::Found),
+        matches!(step.act, Act::Write | Act::Keep),
+        matches!(step.act, Act::Flush | Act::Save | Act::RuledOut),
+    ];
+    for (arrow, moves) in arrows.write().iter_mut().zip(moving) {
+        if moves {
+            *arrow = index;
+        }
+    }
+    let [popped, raised, tabled, stored] = *arrows.read();
+    let to = on_disk(step);
+    let change = Change {
+        from: last.map_or(to, on_disk),
+        to,
+        id: (visit, index, false),
+    };
+    let table = step.table.iter().enumerate().map(|(at, tile)| Seat {
+        at,
+        tile: tile.clone(),
+        look: Look::Plain,
+        from: From::Place("queue-0".to_string(), 0),
+    });
+    let is_new = |number: usize| {
+        last.is_some_and(|last| last.files.iter().all(|file| file.number != number))
+    };
+    rsx! {
+        p { class: "demo-says",
+            Fading { text: step.says.clone() }
+        }
+        dl {
+            div { class: "demo-pair",
+                dt {
+                    if !is_read {
+                        Arrow { path: CHEVRON_LEFT, moved: popped }
+                    }
+                    "{current}"
+                }
+                dt {
+                    if step.act != Act::Wait && waiting != "Waiting" {
+                        Arrow { path: ARROW_UP, moved: raised }
+                    }
+                    "{waiting}"
+                }
+                Seats { name: "queue", seats: queue(step, last) }
+            }
+            dt {
+                Arrow { path: ARROW_DOWN, moved: tabled }
+                "Table in memory"
+            }
+            Seats { name: "table", seats: table.collect::<Vec<_>>() }
+            dt {
+                Arrow { path: ARROW_DOWN, moved: stored }
+                OnDisk { change }
+            }
+            dd { class: "demo-disk",
+                for file in step.files.clone() {
+                    FileBlock {
+                        key: "{file.number}",
+                        is_on: step.on == Some(file.number),
+                        is_ruled_out: step.act == Act::RuledOut && step.on == Some(file.number),
+                        is_new: is_new(file.number),
+                        file,
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Chickadee taking seven writes, merging the files they end up in and looking up a key, a line
+/// of its source at a time.
+#[component]
+pub(crate) fn ChickadeeDemo() -> Element {
+    let state = use_callback(move |(now, visit): (Place<Chickadee>, u32)| {
+        let steps = SCENES.get(now.scene).map(|scene| &scene.steps);
+        let Some(step) = steps.and_then(|steps| steps.get(now.step)) else {
+            return rsx! {};
+        };
+        let last = now
+            .step
+            .checked_sub(1)
+            .and_then(|last| steps.and_then(|steps| steps.get(last)));
+        rsx! {
+            State { view: View { visit, index: now.step, step, last } }
+        }
+    });
+    rsx! {
+        Player::<Chickadee> { title: "Three files become one", state,
+            p { class: "demo-note",
+                "Chickadee's real table, files and merge, running in your browser. Chickadee flushes at 4 MB and compacts every tenth flush; the demo does both early. The files are in memory, so the demo opens and deletes them itself."
+            }
+            div { class: "link-row",
+                a {
+                    class: "panel-action",
+                    href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/sstable/compact.rs",
+                    "compact.rs"
+                    ExternalArrow {}
+                }
+                a {
+                    class: "panel-action",
+                    href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/mod.rs",
+                    "log/mod.rs"
+                    ExternalArrow {}
+                }
+            }
+        }
+    }
+}

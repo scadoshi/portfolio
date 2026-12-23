@@ -562,16 +562,14 @@ const CHICKADEE: Project = Project {
     repo_url: "https://github.com/scadoshi/chickadee",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
     facts: &[
-        "Built phase by phase from the Bitcask paper up to a full LSM-tree: WAL, memtable, SSTables, bloom filters, k-way compaction, then a TCP server on top",
-        "Every entry carries a 10-byte header with magic bytes and a CRC32. When a checksum fails the reader scans byte-by-byte to the next magic marker, so corruption costs one entry instead of the file",
-        "Bloom filters sit in each SSTable as a footer. Kirsch-Mitzenmacher double hashing, two xxh3 seeds, about 1% false positives, which keeps negative lookups off the disk",
-        "Compaction merges every SSTable at once rather than pairwise, and drops tombstones that have outlived what they were hiding",
+        "Started from the Bitcask paper and grew into an LSM tree in six phases.",
+        "Every entry carries a checksum, so a corrupt one costs that entry and not the file.",
+        "Each file ends in a bloom filter, which keeps about 99% of the reads for a missing key from searching it.",
     ],
-    snippets: &[
-        Snippet {
-            title: "Corruption Recovery",
-            lang: "rust",
-            code: r"// 10-byte header: [magic: 0x4443 (2B)][crc32 (4B)][len (4B)]
+    snippets: &[Snippet {
+        title: "Corruption Recovery",
+        lang: "rust",
+        code: r"// 10-byte header: [magic: 0x4443 (2B)][crc32 (4B)][len (4B)]
 // If magic or checksum fails, scan forward byte-by-byte
 fn header_read_next(&mut self) -> anyhow::Result<Option<Entry>> {
     loop {
@@ -592,67 +590,9 @@ fn header_read_next(&mut self) -> anyhow::Result<Option<Entry>> {
         }
     }
 }",
-            description: "A crash mid-write can leave partial data in the WAL. Instead of failing on startup, the reader scans past garbage to find the next valid entry. Four distinct corruption types so callers know exactly what went wrong.",
-            source: None,
-        },
-        Snippet {
-            title: "Bloom Filter",
-            lang: "rust",
-            code: r"// Kirsch-Mitzenmacher: two xxh3 seeds, k=7, ~1% false positive rate
-fn positions(key: &[u8], bit_count: usize) -> impl Iterator<Item = usize> {
-    let h1 = xxh3::hash64_with_seed(key, 0);
-    let h2 = xxh3::hash64_with_seed(key, 1);
-    (0..7).map(move |i| {
-        (h1.wrapping_add((i as u64).wrapping_mul(h2)) % bit_count as u64) as usize
-    })
-}
-
-impl BloomFilter {
-    pub fn insert(&mut self, key: &[u8]) {
-        for pos in positions(key, self.bit_count) {
-            self[pos / 8] |= 1 << (pos % 8);
-        }
-    }
-    // any bit unset → definitely absent; all set → probably present
-    pub fn may_contain(&self, key: &[u8]) -> bool {
-        positions(key, self.bit_count).all(|pos| self[pos / 8] & 1 << (pos % 8) != 0)
-    }
-}
-
-// blanket impl: any R: Read + Seek gains read_bloom_filter() automatically
-impl<R: Read + Seek> BloomFilterReader for R {
-    fn read_bloom_filter(&mut self) -> anyhow::Result<Option<BloomFilter>> { ... }
-}",
-            description: "insert() and may_contain() are symmetric: same positions(), opposite bit operations. Two hash seeds replace k separate functions. The blanket impl makes the trait the extension point: no wrapper, just import it.",
-            source: None,
-        },
-        Snippet {
-            title: "K-Way Merge: compact()",
-            lang: "rust",
-            code: r"// Every SSTable is merged at once rather than pairwise. Each holds a
-// cursor, and each pass takes the globally smallest key across all of them.
-loop {
-    sstables.retain(|(entry, _)| entry.is_some());
-    let Some(min) = /* smallest key across all active cursors */ else { break };
-
-    for (entry, sstable) in &mut sstables {
-        let Some(entry_ref) = entry.as_ref() else { continue };
-        let is_participant = entry_ref.key() == min;
-        // Newest file wins: seen_keys means a later version already landed.
-        if is_participant && !seen_keys.contains(min.as_str()) {
-            seen_keys.insert(min.clone());
-            if let Entry::Set { .. } = entry_ref {
-                memtable.process(entry_ref.clone())?;
-            }
-            // A tombstone is marked seen and dropped. It has done its job.
-        }
-        if is_participant { *entry = sstable.read_next_entry()?; }
-    }
-}",
-            description: "Files are read newest-to-oldest, so the first version of a key wins and the rest are skipped. Tombstones get recorded and then dropped, which is what stops them accumulating forever.",
-            source: None,
-        },
-    ],
+        description: "A crash mid-write can leave partial data in the WAL. Instead of failing on startup, the reader scans past garbage to find the next valid entry. Four distinct corruption types so callers know exactly what went wrong.",
+        source: None,
+    }],
     site: None,
     store_url: None,
     play_url: None,

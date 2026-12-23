@@ -1,6 +1,7 @@
 pub(crate) mod benchmark;
 pub(crate) mod changelog;
 pub(crate) mod chart;
+pub(crate) mod chickadee_demo;
 pub(crate) mod code_block;
 pub(crate) mod cta;
 pub(crate) mod demo_motion;

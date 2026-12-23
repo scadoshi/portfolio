@@ -4,6 +4,7 @@
 use dioxus::prelude::*;
 
 mod changelog;
+mod chickadee_demo;
 mod components;
 mod data;
 mod demo;

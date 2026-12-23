@@ -321,6 +321,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "chickadee"
+version = "0.1.0"
+source = "git+https://github.com/scadoshi/chickadee?rev=432cb26#432cb26173032690478aa6b548365158cfe2a9de"
+dependencies = [
+ "anyhow",
+ "crc32fast",
+ "dotenvy",
+ "thiserror 2.0.18",
+ "wincode 0.4.9",
+ "xxh3",
+]
+
+[[package]]
 name = "chrono"
 version = "0.4.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -532,6 +545,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "crc32fast"
+version = "1.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
+dependencies = [
+ "cfg-if",
 ]
 
 [[package]]
@@ -1404,6 +1426,12 @@ checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
 dependencies = [
  "litrs",
 ]
+
+[[package]]
+name = "dotenvy"
+version = "0.15.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 
 [[package]]
 name = "dunce"
@@ -2692,6 +2720,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 name = "portfolio"
 version = "0.1.0"
 dependencies = [
+ "chickadee",
  "dioxus",
  "gloo-net 0.7.0",
  "gloo-timers 0.4.0",
@@ -3419,7 +3448,7 @@ dependencies = [
  "anyhow",
  "signal-hook",
  "thiserror 2.0.18",
- "wincode",
+ "wincode 0.5.5",
 ]
 
 [[package]]
@@ -3430,7 +3459,7 @@ dependencies = [
  "anyhow",
  "signal-hook",
  "thiserror 2.0.18",
- "wincode",
+ "wincode 0.5.5",
 ]
 
 [[package]]
@@ -4276,6 +4305,19 @@ dependencies = [
 
 [[package]]
 name = "wincode"
+version = "0.4.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "657690780ce23e6f66576a782ffd88eb353512381817029cc1d7a99154bb6d1f"
+dependencies = [
+ "pastey",
+ "proc-macro2",
+ "quote",
+ "thiserror 2.0.18",
+ "wincode-derive",
+]
+
+[[package]]
+name = "wincode"
 version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "66d967db7705dc29120bb6e8ce5b5a2e27734ed5976d1c904e95bd238d1c3c5a"
@@ -4617,6 +4659,12 @@ name = "writeable"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9edde0db4769d2dc68579893f2306b26c6ecfbe0ef499b013d731b7b9247e0b9"
+
+[[package]]
+name = "xxh3"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a291e51a49d327a9e7edbf9db6e320fdd1aa7ae06afcddc252f3e041e5aed01"
 
 [[package]]
 name = "xxhash-rust"

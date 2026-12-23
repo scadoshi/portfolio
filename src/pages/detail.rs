@@ -3,6 +3,7 @@ use orangui::icons::{self, ExternalArrow};
 use orangui::{LinkButton, NavCtaIcon};
 
 use crate::components::benchmark::Benchmark;
+use crate::components::chickadee_demo::ChickadeeDemo;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
@@ -21,6 +22,15 @@ fn visual(project: &Project) -> Option<Element> {
         "steller" => Some(rsx! { Benchmark {} }),
         "heron" => Some(rsx! { Fleet {} }),
         _ => None,
+    }
+}
+
+/// The demo under the intro, for the projects whose code runs on the page.
+fn demo(project: &Project) -> Element {
+    match project.slug {
+        "chickadee" => rsx! { ChickadeeDemo {} },
+        "steller" => rsx! { StellerDemo {} },
+        _ => rsx! {},
     }
 }
 
@@ -104,9 +114,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                     {links(project)}
                 }
             }
-            if project.slug == "steller" {
-                StellerDemo {}
-            }
+            {demo(project)}
             if !project.snippets.is_empty() {
                 div { class: "excerpts",
                     for snippet in project.snippets {
