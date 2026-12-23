@@ -444,7 +444,7 @@ a.panel-action:visited {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-top: var(--space-4);
+    margin-top: var(--space-5);
 }
 
 .kit-use {
@@ -463,6 +463,13 @@ a.panel-action:visited {
 p.kit-label {
     display: list-item;
     list-style: disc inside;
+}
+
+/* Each group of samples stands clear of the one above it. .flow p zeroes a
+   label's own top margin, so this outranks it. */
+.flow .kit-row + .kit-label,
+.kit-buttons .kit-button-row {
+    margin-top: var(--space-5);
 }
 
 .kit-note {
@@ -509,7 +516,7 @@ p.kit-label {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-1);
+    gap: var(--space-5);
 }
 
 .theme-wrapper .kit-button-row .btn-xs {
