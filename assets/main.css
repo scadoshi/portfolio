@@ -270,6 +270,24 @@ a.panel-action:visited {
     }
 }
 
+/* The header's icon squares sit 8px apart at every width, the gap between
+   every item in Zwipe's web header; the kit's own is 2px. Above the fold each
+   square takes back the links' wider gap. */
+.nav-wrapper nav {
+    --nav-gap: var(--space-2);
+}
+
+.nav-wrapper .nav-persistent {
+    gap: var(--nav-gap);
+}
+
+@media (width > 60rem) {
+    .nav-wrapper .nav-links > li:has(> .nav-cta-icon) + li:has(> .nav-cta-icon),
+    .nav-wrapper .nav-trailing > .theme-picker:first-child {
+        margin-left: calc(var(--nav-gap) - var(--space-3));
+    }
+}
+
 /* === Dropdowns === */
 
 /* A section's trigger is lit on its projects' own pages, as a nav link to
@@ -1387,22 +1405,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .flow p { margin: 0 0 var(--space-3); }
 .flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 var(--space-1); }
 
-/* The header's brand is the whole name, and the S at phone widths. Both marks
-   are the kit's size. */
-.nav-brand .nav-logo-s {
-    display: none;
-}
-
-@media (max-width: 40rem) {
-    .nav-brand .nav-logo-name {
-        display: none;
-    }
-
-    .nav-brand .nav-logo-s {
-        display: block;
-    }
-}
-
 /* === Home: one feed of full-bleed bands === */
 
 /* The header gets a full-bleed line under it. Local until the kit's NavBar
@@ -1611,8 +1613,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 /* The copyright and the calls to action (the nav's icon squares and a
    Contribute link) in one centered row. The links are the kit's nav links,
-   so the squares sit as close as the nav's and Contribute, on its own page,
-   is lit as the nav's current link is. Where the row has no room, as on a
+   so Contribute, on its own page, is lit as the nav's current link is. Where the row has no room, as on a
    phone, the copyright takes its own centered line above them. */
 .footer-row {
     display: flex;

@@ -9,11 +9,6 @@ use crate::components::cta::CTAS;
 use crate::components::section_menu::SectionMenu;
 use crate::data::Section;
 
-/// The whole name in block glyphs, the brand above phone widths.
-const LOGO_NAME: &str = include_str!("../../assets/scotty.txt");
-
-/// The brand on a phone, where the whole name has no room. The sheet shows one
-/// of the two marks.
 const LOGO_S: &str = include_str!("../../assets/s.txt");
 
 /// The site's theme wipe, shared by everything that picks a theme: the nav's
@@ -87,13 +82,7 @@ pub fn Navbar() -> Element {
                         });
                     },
                     pre {
-                        class: "nav-logo nav-logo-name",
-                        onmouseenter: move |_| hovering.set(true),
-                        onmouseleave: move |_| hovering.set(false),
-                        Decode { text: LOGO_NAME, hover: hovering }
-                    }
-                    pre {
-                        class: "nav-logo nav-logo-s",
+                        class: "nav-logo",
                         onmouseenter: move |_| hovering.set(true),
                         onmouseleave: move |_| hovering.set(false),
                         Decode { text: LOGO_S, hover: hovering }
