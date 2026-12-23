@@ -21,9 +21,9 @@ pub(crate) struct ThemeWipe {
     pub shown: Signal<ThemeConfig>,
 }
 
-/// Sends `true` on every Escape, for the nav to close its open menu.
-const ESCAPE_JS: &str =
-    "document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dioxus.send(true); });";
+/// Sends `true` on each Escape pressed with no drawer open, for the nav to close its open
+/// section menu. With one open the kit takes the key and closes the top drawer alone.
+const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.bottom-sheet.show')) dioxus.send(true); });";
 
 /// The site's top bar: brand, a menu for each section, the icon pills and the theme picker.
 #[component]
@@ -34,8 +34,6 @@ pub fn Navbar() -> Element {
         ..
     } = use_context();
     let mut open = use_signal(|| false);
-    // Handed to ThemePicker, so Escape can close its menu too.
-    let theme_open = use_signal(|| false);
     // The one section menu that is open, if any.
     let mut shown_section = use_signal(|| None::<Section>);
     // The phone menu takes the section menu inside it shut as it closes.
@@ -44,20 +42,12 @@ pub fn Navbar() -> Element {
             shown_section.set(None);
         }
     });
-    // Escape closes whichever menu is open, the phone menu included.
     use_effect(move || {
         spawn(async move {
             let mut keys = document::eval(ESCAPE_JS);
             while keys.recv::<bool>().await.is_ok() {
-                if *open.peek() {
-                    open.set(false);
-                }
                 if shown_section.peek().is_some() {
                     shown_section.set(None);
-                }
-                let mut menu = theme_open;
-                if *menu.peek() {
-                    menu.set(false);
                 }
             }
         });
@@ -134,7 +124,7 @@ pub fn Navbar() -> Element {
                 }
             },
             trailing: rsx! {
-                ThemePicker { theme, shown, open: theme_open }
+                ThemePicker { theme, shown }
             },
             fold: NavFold::Drawer,
         }
