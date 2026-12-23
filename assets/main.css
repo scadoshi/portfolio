@@ -1059,7 +1059,8 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
     .excerpt > * { align-self: start; }
 }
 .excerpt h2 { margin-top: 0; }
-.excerpt .flow-note { margin: var(--space-2) 0 0; }
+/* The code's source, a button like every link that stands on its own. */
+.excerpt-source { margin-top: var(--space-4); }
 
 /* === The hand of cards === */
 
@@ -1288,7 +1289,6 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 .flow h2 { font-size: 1.125rem; font-weight: 700; margin: var(--space-6) 0 var(--space-2); }
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .flow p { margin: 0 0 var(--space-3); }
-.flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 var(--space-1); }
 
 /* === Home: one feed of full-bleed bands === */
 
@@ -1386,7 +1386,7 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
     margin-top: 0;
 }
 
-/* The fix: the caption and the commit link in body type at full text color,
+/* The fix: the caption in body type at full text color,
    the lines in the site's own code block with a sign column. */
 .home .fix-caption {
     margin: 0;
@@ -1422,11 +1422,6 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 
 .code-line .mark-added {
     color: var(--ink-color-success, var(--color-success));
-}
-
-.home .fix-caption a {
-    display: inline-block;
-    margin-top: var(--space-1);
 }
 
 /* Home's paragraphs, one step apart. */

@@ -698,7 +698,7 @@ const HERON: Project = Project {
         // ... measure it, and keep the old value if measuring fails",
             description: "A timer runs this sweep. It re-counts a repository only when nothing is cached for it or GitHub says it was pushed to after the last count. The rule is one small function, needs_measuring.",
             source: Some(Link {
-                label: "services.rs, lines 109 to 119 (the rule is lines 42 to 49)",
+                label: "services.rs, lines 109 to 119",
                 url: "https://github.com/scadoshi/heron/blob/762ce4fe8b50d835217158e2ce7e229f82ce835d/src/lib/domain/counts/services.rs#L109-L119",
             }),
         },

@@ -85,8 +85,8 @@ fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt)
                 }
             }
         }
-        p { class: "fix-caption",
-            a { href: excerpt.source.url,
+        div { class: "excerpt-source",
+            a { class: "panel-action", href: excerpt.source.url,
                 "{excerpt.source.label}"
                 ExternalArrow {}
             }

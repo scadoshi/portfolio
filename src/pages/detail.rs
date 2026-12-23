@@ -114,8 +114,8 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                         p { "{snippet.description}" }
                         CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
                         if let Some(source) = &snippet.source {
-                            p { class: "flow-note",
-                                a { href: source.url, "{source.label}" ExternalArrow {} }
+                            div { class: "excerpt-source",
+                                a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
                             }
                         }
                     }
