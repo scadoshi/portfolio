@@ -1188,6 +1188,798 @@ p.bench-caption {
     font-size: 0.875rem;
 }
 
+/* === Steller: the demo that reads a command === */
+
+.demo {
+    /* The band: a wash of the text color over the panel. */
+    --demo-lit: color-mix(in srgb, var(--text-primary) 11%, transparent);
+    --demo-pulse: color-mix(in srgb, var(--text-primary) 20%, transparent);
+    --demo-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    --demo-in: 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    --demo-out: 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    margin-top: var(--space-6);
+}
+
+/* Their text is paler than most, so a full wash would cost it too much. */
+.theme-ayu-light .demo,
+.theme-kanagawa-light .demo,
+.theme-kanagawa-dragon-light .demo {
+    --demo-pulse: color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+
+.theme-kanagawa-light .demo,
+.theme-kanagawa-dragon-light .demo {
+    --demo-lit: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+/* A value and the ones it replaced share a place, so one fades into the
+   next and the room they take never changes. */
+.demo .layers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.demo-state dt .layers {
+    display: inline-grid;
+}
+
+.demo .layer {
+    grid-area: 1 / 1;
+    transition: opacity var(--demo-in);
+}
+
+.demo .layer-out {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--demo-out);
+}
+
+/* What joins the end of a list rises into place. */
+.demo .demo-arrive {
+    transition: opacity var(--demo-in), transform var(--demo-in);
+}
+
+@starting-style {
+    .demo-live .layer,
+    .demo-live .demo-arrive {
+        opacity: 0;
+    }
+
+    .demo-live .demo-arrive {
+        transform: translateY(0.25rem);
+    }
+}
+
+.demo h2 {
+    margin-top: 0;
+}
+
+.demo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+}
+
+.demo-buttons {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.demo-buttons svg {
+    display: block;
+}
+
+.demo-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Without script nothing answers a press, so the still stands alone. */
+html:not(.js) .demo-controls {
+    display: none;
+}
+
+.demo .demo-summary {
+    margin: var(--space-4) 0;
+    line-height: 1.5;
+}
+
+.demo-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5) var(--panel-gap);
+}
+
+.demo-code .code-block {
+    margin: var(--space-2) 0 0;
+}
+
+/* As tall as the longest function, so the page holds still between them. */
+.demo-code .code-content {
+    /* Always, so a bar that takes room takes it from every function alike. */
+    overflow-x: scroll;
+}
+
+.demo-code .code-content code {
+    display: grid;
+    align-content: start;
+    width: max-content;
+    position: relative;
+    min-width: 100%;
+    min-height: calc(var(--demo-lines) * 1.5em);
+}
+
+/* The code fades at a side that hides more of it. */
+@property --demo-fade-left {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --demo-fade-right {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes demo-fade-left {
+    from { --demo-fade-left: 0px; }
+    10%, to { --demo-fade-left: 2rem; }
+}
+
+@keyframes demo-fade-right {
+    from, 90% { --demo-fade-right: 2rem; }
+    to { --demo-fade-right: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .demo-code .code-content {
+        --demo-mask-x: linear-gradient(to right, transparent, #000 var(--demo-fade-left), #000 calc(100% - var(--demo-fade-right)), transparent);
+        -webkit-mask-image: var(--demo-mask-x);
+        mask-image: var(--demo-mask-x);
+        animation:
+            demo-fade-left linear both,
+            demo-fade-right linear both;
+        animation-timeline: scroll(self inline), scroll(self inline);
+    }
+}
+
+/* The band runs the width of the box, out over the padding the lines sit in. */
+.demo-band {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--space-4));
+    right: calc(-1 * var(--space-4));
+    height: 1.5em;
+    background: var(--demo-lit);
+    transform: translateY(calc(var(--demo-line) * 1.5em));
+    transition: transform var(--demo-in);
+}
+
+.demo-line {
+    position: relative;
+}
+
+.demo-line * {
+    transition: -webkit-text-fill-color var(--demo-in);
+}
+
+/* The wash costs the code some contrast, so the running line's colors move
+   toward the text color, enough that what reads at 4.5:1 off the band still
+   does on it. */
+.demo-lit * {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 60%, var(--text-primary));
+}
+
+.demo-file,
+.demo-state dt {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.demo-state {
+    --demo-byte: 0.875rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    margin: 0;
+}
+
+.demo-label {
+    transition: opacity var(--demo-in), visibility 0s;
+}
+
+.demo-state .demo-empty {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--demo-out), visibility 0s 180ms;
+}
+
+.demo-state dd {
+    margin: var(--space-2) 0 var(--space-4);
+}
+
+.demo-state dd:last-child {
+    margin-bottom: 0;
+}
+
+/* Three full reads and the chevrons between them fill the row. A smaller one
+   takes its share, or its own text's width when that is more. A packet comes
+   in at the row's right end, so the row cuts off what is past it. */
+.demo-reads {
+    --demo-link: 1.75rem;
+    --demo-full: calc((100cqi - 2 * var(--demo-link)) / 3);
+    container-type: inline-size;
+    display: flex;
+    overflow: clip;
+}
+
+.demo-place {
+    flex: none;
+    width: calc(var(--demo-size) * var(--demo-full));
+    min-width: max-content;
+}
+
+.demo-then {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--demo-link);
+    transition: opacity var(--demo-in) 160ms;
+}
+
+.demo-then.demo-ahead {
+    opacity: 0;
+    transition: opacity var(--demo-out);
+}
+
+.demo-then svg,
+.demo-into svg {
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: var(--ink-text-muted, var(--text-muted));
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.demo-into {
+    display: inline-block;
+    margin-right: var(--space-1);
+    vertical-align: -0.125em;
+}
+
+.demo-read {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--chip-radius);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* Solid, for the places it passes on its way in. */
+.demo-read-in {
+    background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
+    color: var(--text-primary);
+}
+
+.demo-bytes,
+.demo-text {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* The text sits in whole columns, so the band knows where every byte is, and
+   35 end the first command's first row after a part. The half column keeps
+   rounding from wrapping a full row early. */
+.demo .demo-bytes {
+    --demo-columns: 35;
+    container-type: inline-size;
+    margin: 0;
+    padding: var(--space-4);
+}
+
+.demo-bytes .layer {
+    position: relative;
+}
+
+.demo-bytes-text {
+    position: relative;
+    width: calc((var(--demo-columns) + 0.5) * 1ch);
+    min-height: 3em;
+    line-break: anywhere;
+}
+
+.demo-bytes .demo-rows {
+    position: absolute;
+    inset: 0;
+}
+
+.demo-row {
+    position: absolute;
+    top: calc(var(--demo-row) * 1.5em);
+    left: 0;
+    width: calc(var(--demo-columns) * 1ch);
+    height: 1.5em;
+    overflow: hidden;
+}
+
+.demo-row::before {
+    content: "";
+    display: block;
+    width: 1ch;
+    height: 100%;
+    background: var(--demo-lit);
+    transform: translateX(calc((var(--demo-at) - var(--demo-row) * var(--demo-columns)) * 1ch)) scaleX(var(--demo-len));
+    transform-origin: 0 0;
+    transition: transform var(--demo-in), background-color var(--demo-in);
+}
+
+/* What moves. Each of these is an animation on an element a step put on the
+   page: it ends as the plain element, and a pause can hold it anywhere. */
+.demo-held .demo-state *,
+.demo-held .demo-state *::before,
+.demo-held .demo-state *::after {
+    animation-play-state: paused !important;
+}
+
+/* It slides in from the row's right end, over the places still empty. */
+.demo-packet {
+    position: relative;
+    z-index: 1;
+    animation: demo-packet 460ms var(--demo-ease) both;
+}
+
+.demo .layer:has(> .demo-packet) {
+    z-index: 1;
+    transition: none;
+}
+
+@keyframes demo-packet {
+    from {
+        opacity: 0;
+        transform: translateX(calc(100cqi - var(--demo-place) * (var(--demo-full) + var(--demo-link))));
+    }
+    20% { opacity: 1; }
+}
+
+.demo-nudge {
+    animation: demo-nudge 330ms ease-in-out 340ms 2;
+}
+
+@keyframes demo-nudge {
+    50% { transform: translateY(0.25rem); }
+}
+
+.demo-char {
+    display: inline-block;
+    width: 1ch;
+}
+
+.demo-pour {
+    animation: demo-pour 240ms var(--demo-ease) var(--demo-wait) both;
+}
+
+@keyframes demo-pour {
+    from {
+        opacity: 0;
+        transform: translate(1ch, -1.5em);
+    }
+}
+
+/* A later read's end of the buffer comes as a block from the right, and
+   pushes the one before it into the gap. */
+.demo-tail {
+    position: relative;
+    display: inline-block;
+}
+
+.demo-dock {
+    position: relative;
+    display: inline-block;
+    animation: demo-dock 520ms cubic-bezier(0.3, 0.9, 0.4, 1) 320ms both;
+}
+
+.demo-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.25ch;
+    /* The kit's 14/36 of the height, here a line of bytes. */
+    --chip-radius: calc(var(--demo-byte) * 1.5 * 14 / 36 * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-primary));
+    opacity: 0;
+    animation: demo-block 520ms linear 560ms backwards;
+}
+
+.demo-dock .demo-char {
+    position: relative;
+}
+
+@keyframes demo-dock {
+    from { transform: translateX(100cqi); }
+    70% { transform: translateX(-0.5ch); }
+}
+
+@keyframes demo-block {
+    from, 30% { opacity: 1; }
+}
+
+.demo-pushed {
+    position: absolute;
+    left: 0;
+    opacity: 0;
+    animation: demo-pushed 200ms ease-in 560ms backwards;
+}
+
+@keyframes demo-pushed {
+    from {
+        opacity: 1;
+        transform: none;
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-3ch);
+    }
+}
+
+/* It sets off as what it was where it was, over a short lift, and turns into
+   what it becomes on the way. Across and down ease apart, so it curves. */
+.demo-flight {
+    position: relative;
+    z-index: 2;
+    animation:
+        demo-across 560ms cubic-bezier(0.5, 0, 0.2, 1) var(--demo-wait, 0ms) both,
+        demo-down 560ms cubic-bezier(0.4, 0, 0.6, 1) var(--demo-wait, 0ms) both;
+}
+
+.demo-flight:not(.tag) {
+    display: inline-block;
+}
+
+.demo .demo-flight.tag,
+.demo .demo-face.tag {
+    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+}
+
+/* Brighter while it is off the ground, so it stands out from the panel. */
+.demo-flight.tag::before,
+.demo-face.tag::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 26%, var(--bg-primary));
+    opacity: 0;
+    animation: demo-lift 560ms linear var(--demo-wait, 0ms);
+}
+
+@keyframes demo-lift {
+    15%, 70% { opacity: 1; }
+}
+
+@keyframes demo-across {
+    from, 15% { translate: var(--demo-x, 0) 0; }
+    to { translate: 0 0; }
+}
+
+@keyframes demo-down {
+    from { transform: translateY(var(--demo-y, 0)); }
+    15% { transform: translateY(calc(var(--demo-y, 0px) - 0.375rem)); }
+    to { transform: none; }
+}
+
+.demo-face {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    font-family: var(--font-mono);
+    font-size: var(--demo-byte);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    animation: demo-face 560ms linear var(--demo-wait, 0ms) backwards;
+}
+
+.demo-face.tag {
+    left: 0;
+    font: inherit;
+    font-size: 0.75rem;
+    transform: translateY(-50%);
+}
+
+.demo-label-in {
+    animation: demo-label 560ms linear var(--demo-wait, 0ms) backwards;
+}
+
+@keyframes demo-face {
+    from, 45% { opacity: 1; }
+    65%, to { opacity: 0; }
+}
+
+@keyframes demo-label {
+    from, 45% { opacity: 0; }
+    65%, to { opacity: 1; }
+}
+
+/* The OK says something else than the chip it was, so it waits until the chip
+   is almost down and gone. */
+.demo-face.tag {
+    animation-name: demo-face-late;
+}
+
+.demo-face.tag + .demo-label-in {
+    animation-name: demo-label-late;
+}
+
+@keyframes demo-face-late {
+    from, 65% { opacity: 1; }
+    85%, to { opacity: 0; }
+}
+
+@keyframes demo-label-late {
+    from, 80% { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* The parser waits: a slow pulse, stronger than the band it came from, since
+   it is one character wide. */
+.demo-waiting .demo-row::before {
+    background: var(--demo-pulse);
+    animation: demo-wait 1600ms ease-in-out 240ms infinite;
+}
+
+@keyframes demo-wait {
+    50% { opacity: 0.25; }
+}
+
+/* The parser gives up: the band has stopped on a byte, which turns red, and
+   the panel shakes once. */
+.demo-bad {
+    position: relative;
+}
+
+.demo-bad::after {
+    content: attr(data-char);
+    position: absolute;
+    inset: 0;
+    background: var(--color-error);
+    color: var(--on-color-error, var(--bg-primary));
+    animation: demo-red 120ms linear 220ms backwards;
+}
+
+.demo-fall.demo-bad::after {
+    animation: none;
+}
+
+@keyframes demo-red {
+    from { opacity: 0; }
+}
+
+.demo-shake {
+    animation: demo-shake 380ms linear 320ms;
+}
+
+@keyframes demo-shake {
+    15%, 55% { transform: translateX(-0.3125rem); }
+    35%, 75% { transform: translateX(0.3125rem); }
+    90% { transform: translateX(-0.125rem); }
+}
+
+/* The bytes fall away, and the ones that stood there go at once. */
+.demo-fall {
+    animation: demo-fall 420ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--demo-wait) both;
+}
+
+.demo .layer:has(.demo-fall) {
+    transition: none;
+}
+
+.demo-bytes:has(.layer:not(.layer-out) .demo-fall) .layer-out {
+    display: none;
+}
+
+@keyframes demo-fall {
+    60% { opacity: 1; }
+    to {
+        opacity: 0;
+        transform: translateY(3.5rem) rotate(calc(var(--demo-turn) - 80deg));
+    }
+}
+
+.demo-land {
+    animation: demo-land 420ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+@keyframes demo-land {
+    from {
+        opacity: 0;
+        transform: translateY(-0.875rem);
+    }
+    40% { opacity: 1; }
+    60% { transform: translateY(0.25rem); }
+}
+
+.demo-ok {
+    color: var(--ink-color-success, var(--color-success));
+}
+
+.demo-error {
+    color: var(--ink-color-error, var(--color-error));
+}
+
+/* Each row keeps the height it has when full. */
+.demo-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: var(--chip-h);
+}
+
+.demo-text {
+    min-height: 1.5em;
+}
+
+.demo-replies {
+    min-height: 3em;
+}
+
+.demo .demo-note {
+    margin: var(--space-4) 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+/* In one column what happens to the bytes comes first. */
+@media (max-width: 55.99rem) {
+    .demo-state {
+        order: -1;
+    }
+}
+
+/* A phone fits it all on one screen: smaller code, and only the lines around
+   the running one. */
+@media (max-width: 40rem) {
+    .demo .demo-summary {
+        min-height: 3em;
+    }
+
+    .demo-stage {
+        row-gap: var(--space-4);
+    }
+
+    .demo-state dd {
+        margin: var(--space-1) 0 var(--space-3);
+    }
+
+    .demo-replies {
+        min-height: 4.5em;
+    }
+
+    .demo-code .code-content {
+        --demo-window: 9;
+        box-sizing: content-box;
+        /* The last 10px are for a scrollbar that takes room. */
+        height: calc(var(--demo-window) * 1.5em + 10px);
+        overflow-y: hidden;
+        font-size: 0.75rem;
+    }
+
+    .demo-code .code-content code {
+        min-height: 0;
+        transform: translateY(calc(var(--demo-above) * -1.5em));
+        transition: transform var(--demo-in);
+    }
+
+    .demo-state {
+        --demo-byte: 0.75rem;
+    }
+
+    .demo .demo-bytes {
+        font-size: var(--demo-byte);
+    }
+
+    /* Less room between, so three reads and their chevrons keep one row. */
+    .demo-reads {
+        --demo-link: 1.125rem;
+    }
+
+    .demo-read {
+        padding-inline: var(--space-1);
+    }
+
+    /* The panel's color over the first and last lines, while more are past them. */
+    .demo-function {
+        --demo-panel: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+        position: relative;
+    }
+
+    .demo-function::before,
+    .demo-function::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        inset-inline: 0;
+        height: 1.75rem;
+        pointer-events: none;
+        transition: opacity var(--demo-in);
+    }
+
+    .demo-function::before {
+        top: 0;
+        background: linear-gradient(var(--demo-panel), transparent);
+        opacity: min(var(--demo-above), 1);
+    }
+
+    .demo-function::after {
+        bottom: 0;
+        background: linear-gradient(transparent, var(--demo-panel));
+        opacity: min(var(--demo-below), 1);
+    }
+}
+
+/* The longest summary takes a third line on the narrowest phones. */
+@media (max-width: 24rem) {
+    .demo .demo-summary {
+        min-height: 4.5em;
+    }
+}
+
+@media (min-width: 40rem) {
+    .demo .demo-bytes {
+        --demo-columns: 52;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .demo .demo-bytes {
+        --demo-columns: 35;
+    }
+
+    .demo-replies {
+        min-height: 4.5em;
+    }
+}
+
+@media (min-width: 80rem) {
+    .demo .demo-bytes {
+        --demo-columns: 52;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo *,
+    .demo *::before,
+    .demo *::after {
+        transition: none !important;
+    }
+
+    .demo-state *,
+    .demo-state *::before,
+    .demo-state *::after {
+        animation: none !important;
+    }
+
+    .demo .layer-out,
+    .demo-pushed,
+    .demo-fall {
+        display: none;
+    }
+}
+
 /* === Charts === */
 
 /* Holds a chart and its hover chip, and nothing else, so the chip's

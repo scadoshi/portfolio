@@ -14,6 +14,10 @@ serde_json = "1.0"
 # shell, the site kit). Cargo.lock pins the exact commit; `cargo update -p
 # orangui` pulls the latest deliberately.
 orangui = { git = "https://github.com/scadoshi/orangui" }
+# The real parser behind the Steller page's demo: with the split-read fix
+# (8dfbcf1) and from just before it, which is the split-read-bug branch.
+steller = { git = "https://github.com/scadoshi/steller", rev = "3923d8a" }
+steller-before = { package = "steller", git = "https://github.com/scadoshi/steller", rev = "9d36fcd" }
 
 # build.rs highlights the code snippets in src/data.rs with tree-sitter, and
 # tests/highlight.rs checks that output, so both take the same two crates.
@@ -33,8 +37,9 @@ server = ["dioxus/server"]
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Asks heron for live numbers after the page loads.
 gloo-net = { version = "0.7", default-features = false, features = ["http", "json"] }
-# Pointer capture and the card's laid-out size for the hand of cards.
-web-sys = { version = "0.3", features = ["Element", "Event", "EventTarget", "PointerEvent"] }
+# Pointer capture and the card's laid-out size for the hand of cards. Where the Steller demo's
+# parts fly from, and whether the visitor wants motion.
+web-sys = { version = "0.3", features = ["DomRect", "Element", "Event", "EventTarget", "MediaQueryList", "PointerEvent", "Window"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
