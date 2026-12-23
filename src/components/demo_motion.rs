@@ -1,4 +1,4 @@
-//! What moves in the Steller demo: bytes that pour in, dock and fall away, parts that fly, and a
+//! What moves in the demos: bytes that pour in, dock and fall away, parts that fly, and a
 //! count that runs.
 //!
 //! Everything but the count is a CSS animation on an element that a step puts on the page. A pause
@@ -8,6 +8,7 @@
 use dioxus::core::Task;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
+use orangui::icons::DockIcon;
 
 /// When a read's bytes start to land in the buffer, in milliseconds after its packet sets off.
 const POUR: usize = 340;
@@ -131,16 +132,17 @@ pub(crate) fn Flight(
     }
 }
 
-/// Starts a flight with its face exactly over its source.
+/// Starts a flight with its face, or all of it when it has none, exactly over its source.
 #[cfg(target_arch = "wasm32")]
-fn aim(event: &MountedEvent, source: &str, wait: u32) {
+pub(crate) fn aim(event: &MountedEvent, source: &str, wait: u32) {
     use dioxus::web::WebEventExt;
 
     let Some(flight) = event.try_as_web_event() else {
         return;
     };
     let find = || {
-        let face = flight.query_selector(".demo-face").ok()??;
+        let face = flight.query_selector(".demo-face").ok()?;
+        let face = face.unwrap_or_else(|| flight.clone());
         let state = flight.closest(".demo-state").ok()??;
         let from = state.query_selector(source).ok()??;
         Some((
@@ -164,7 +166,7 @@ fn aim(event: &MountedEvent, source: &str, wait: u32) {
 
 /// Without a browser nothing flies.
 #[cfg(not(target_arch = "wasm32"))]
-fn aim(_event: &MountedEvent, _source: &str, _wait: u32) {}
+pub(crate) fn aim(_event: &MountedEvent, _source: &str, _wait: u32) {}
 
 /// Whether the visitor asked for no motion.
 #[cfg(target_arch = "wasm32")]
@@ -242,6 +244,24 @@ pub(crate) fn use_count(change: Change) -> usize {
         })));
     }));
     shown()
+}
+
+/// An arrow beside a label, which nudges the way it points once when it comes onto the page.
+#[component]
+pub(crate) fn Nudge(path: &'static str) -> Element {
+    let moves = use_moves();
+    rsx! {
+        span { class: "demo-into", class: if moves { "demo-nudge" },
+            DockIcon { path }
+        }
+    }
+}
+
+/// A count of bytes: "1 byte", "1,024 bytes".
+pub(crate) fn byte_count(count: usize) -> String {
+    let unit = if count == 1 { "byte" } else { "bytes" };
+    let count = orangui::with_separators(u64::try_from(count).unwrap_or(u64::MAX));
+    format!("{count} {unit}")
 }
 
 #[cfg(test)]

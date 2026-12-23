@@ -1,16 +1,16 @@
 use std::ops::Range;
 
 use dioxus::prelude::*;
-use gloo_timers::future::TimeoutFuture;
-use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow, PLAY};
-use orangui::{Button, ButtonVariant, Chip};
+use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow};
 
-use crate::components::code_block;
 use crate::components::demo_motion::{
-    self, Change, Characters, Entrance, Flight, Motion, use_count, use_moves,
+    Change, Characters, Entrance, Flight, Nudge, byte_count, use_count, use_moves,
 };
-use crate::components::layers::{Fading, use_layers};
-use crate::steller_demo::{self, Excerpt, Read, SCENES, Scene, Stage, Step};
+use crate::components::demo_player::{self, Cue, EASE, Heading, Label, Player, Script};
+#[cfg(test)]
+use crate::components::demo_player::{WINDOW, window_start};
+use crate::components::layers::use_layers;
+use crate::steller_demo::{Read, SCENES, Scene, Stage, Step};
 
 /// The most bytes the buffer shows in full.
 const LONGEST: usize = 64;
@@ -18,12 +18,8 @@ const LONGEST: usize = 64;
 /// ends so that the tail, where the next read docks, starts a row where there are 52 columns.
 const HEAD: usize = 37;
 const TAIL: usize = 10;
-/// How many lines of code a phone shows at once. `--demo-window` in main.css says the same.
-const WINDOW: usize = 9;
 /// How many rows the buffer's text takes at most, each `--demo-columns` in main.css wide.
 const ROWS: usize = 2;
-/// How long a step takes to ease in, in milliseconds. `--demo-in` in main.css says the same.
-const EASE: u32 = 240;
 /// The most characters of a part that fly to its chip.
 const FACE: usize = 10;
 /// How long after one part the next takes off, when a step finishes two, in milliseconds.
@@ -32,67 +28,6 @@ const NEXT_FLIGHT: u32 = 120;
 const FULL_READ: usize = 1024;
 /// The chevron between two reads, the kit's `CHEVRON_LEFT` turned around.
 const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
-/// The pause icon, two bars drawn as the kit's icons are.
-const PAUSE: &str = "M8 5v14M16 5v14";
-
-/// A place in the demo: a scene and a step in it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Place {
-    scene: usize,
-    step: usize,
-}
-
-impl Place {
-    const START: Self = Self { scene: 0, step: 0 };
-
-    /// The next step, or the next scene's first; `None` after the last scene's last.
-    fn next(self) -> Option<Self> {
-        let step = self.step.saturating_add(1);
-        if SCENES.get(self.scene)?.steps.get(step).is_some() {
-            return Some(Self { step, ..self });
-        }
-        let scene = self.scene.saturating_add(1);
-        SCENES.get(scene).map(|_| Self { scene, step: 0 })
-    }
-
-    /// How long the step stays up while playing, in milliseconds: the time to ease in, then the
-    /// time to read it.
-    fn dwell(self) -> u32 {
-        self.reading().saturating_add(EASE)
-    }
-
-    /// How long the step's motion takes at most, in milliseconds. The dwell always outlasts it.
-    fn moving(self) -> u32 {
-        let stage = SCENES
-            .get(self.scene)
-            .and_then(|scene| scene.steps.get(self.step))
-            .map(|step| step.stage);
-        match stage {
-            Some(Stage::Arrived) => 1000,
-            Some(Stage::Returned | Stage::Settled | Stage::Got(_) | Stage::Replied) => 800,
-            Some(Stage::Header | Stage::Part(_)) | None => EASE,
-        }
-    }
-
-    /// How long the step takes to read, in milliseconds. A scene's opening, which has a new
-    /// summary, and the outcomes take longest.
-    fn reading(self) -> u32 {
-        if self.step == 0 {
-            return 3000;
-        }
-        let stage = SCENES
-            .get(self.scene)
-            .and_then(|scene| scene.steps.get(self.step))
-            .map(|step| step.stage);
-        match stage {
-            Some(Stage::Replied) => 2800,
-            Some(Stage::Returned | Stage::Settled) => 1800,
-            Some(Stage::Arrived) => 1300,
-            Some(Stage::Header | Stage::Part(_) | Stage::Got(_)) | None => 1000,
-        }
-    }
-}
-
 /// Bytes as text, with line breaks spelled out.
 fn wire(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes)
@@ -120,13 +55,6 @@ fn shown(buffer: &[u8], range: Range<usize>) -> String {
     format!("{}{gap}{}", part(0, HEAD), part(tail, length))
 }
 
-/// A count of bytes: "1 byte", "1,024 bytes".
-fn byte_count(count: usize) -> String {
-    let unit = if count == 1 { "byte" } else { "bytes" };
-    let count = orangui::with_separators(u64::try_from(count).unwrap_or(u64::MAX));
-    format!("{count} {unit}")
-}
-
 /// A part's payload as its chip shows it: the text, or its size when it is long.
 fn payload(bytes: &[u8]) -> String {
     if bytes.len() > LONGEST {
@@ -136,87 +64,12 @@ fn payload(bytes: &[u8]) -> String {
     }
 }
 
-/// The first of the [`WINDOW`] lines a phone shows of a `lines` long function, keeping `line` near
-/// the middle.
-fn window_start(line: usize, lines: usize) -> usize {
-    line.saturating_sub(WINDOW / 2)
-        .min(lines.saturating_sub(WINDOW))
-}
-
 /// The class that colors an answer: an error, a finished command, or neither.
 fn tone(answer: &str) -> &'static str {
     match answer {
         "Incomplete" => "",
         "Frame" | "+OK" => "demo-ok",
         _ => "demo-error",
-    }
-}
-
-/// A function on show and its running line.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Running {
-    code: &'static Excerpt,
-    line: Option<usize>,
-}
-
-/// The code on show, a band behind the running line. Within a function the band slides; another
-/// function fades in with its own band already in place, scrolled to its start.
-#[component]
-fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
-    let same_function = |old: &Running, new: &Running| old.code == new.code;
-    rsx! {
-        div { class: "code-block layers",
-            for layer in use_layers(Running { code, line }, same_function) {
-                Function {
-                    key: "{layer.id}",
-                    class: layer.class(),
-                    hidden: layer.hidden(),
-                    running: layer.value,
-                }
-            }
-        }
-    }
-}
-
-/// One function in the code's box.
-#[component]
-fn Function(class: &'static str, hidden: Option<&'static str>, running: Running) -> Element {
-    let Running { code, line } = running;
-    let html = code_block::highlighted(code.code);
-    let mut marked = html.map(|html| html.split('\n'));
-    let mut lines = Vec::new();
-    for (i, plain) in code.code.lines().enumerate() {
-        lines.push((i, marked.as_mut().and_then(Iterator::next), plain));
-    }
-    let at = line.unwrap_or_default();
-    let above = window_start(at, lines.len());
-    let below = lines.len().saturating_sub(above.saturating_add(WINDOW));
-    rsx! {
-        div {
-            class: "{class} demo-function",
-            aria_hidden: hidden,
-            style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
-            pre { class: "code-content",
-                code { class: "language-{code.lang}",
-                    if line.is_some() {
-                        span { class: "demo-band" }
-                    }
-                    for (i, html, plain) in lines {
-                        span {
-                            key: "{i}",
-                            class: "demo-line",
-                            class: if line == Some(i) { "demo-lit" },
-                            if let Some(html) = html {
-                                span { dangerous_inner_html: html }
-                            } else {
-                                span { "{plain}" }
-                            }
-                            "\n"
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -470,14 +323,6 @@ fn Bands(focus: Option<Focus>) -> Element {
     }
 }
 
-/// A row's label, out of sight while the row is empty but keeping its room.
-#[component]
-fn Label(text: &'static str, empty: bool) -> Element {
-    rsx! {
-        dt { class: if empty { "demo-label demo-empty" } else { "demo-label" }, "{text}" }
-    }
-}
-
 /// The scene's reads and how many of them have arrived.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Arrivals {
@@ -557,18 +402,7 @@ fn Packet(size: usize) -> Element {
 fn IntoBuffer(arrival: (u32, usize)) -> Element {
     rsx! {
         for (visit, read) in [arrival] {
-            Nudge { key: "{visit}-{read}" }
-        }
-    }
-}
-
-/// The arrow for one arrival.
-#[component]
-fn Nudge() -> Element {
-    let moves = use_moves();
-    rsx! {
-        span { class: "demo-into", class: if moves { "demo-nudge" },
-            DockIcon { path: ARROW_DOWN }
+            Nudge { key: "{visit}-{read}", path: ARROW_DOWN }
         }
     }
 }
@@ -764,158 +598,68 @@ fn State(
     }
 }
 
-/// The button that plays and pauses: the icon for what a press does.
-#[component]
-fn PlayButton(playing: bool, onclick: EventHandler<MouseEvent>) -> Element {
-    let name = if playing { "Pause" } else { "Play" };
-    rsx! {
-        button {
-            class: "btn-action btn-icon",
-            r#type: "button",
-            aria_pressed: "{playing}",
-            aria_label: name,
-            title: name,
-            onclick,
-            span { class: "layers",
-                for layer in use_layers(playing, PartialEq::eq) {
-                    span { key: "{layer.id}", class: layer.class(),
-                        DockIcon { path: if layer.value { PAUSE } else { PLAY } }
-                    }
-                }
-            }
-        }
+/// The Steller page's demo, as the player asks for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Steller {}
+
+impl Script for Steller {
+    fn scene(index: usize) -> Option<Heading> {
+        SCENES.get(index).map(|scene| Heading {
+            name: scene.name,
+            summary: scene.summary,
+        })
+    }
+
+    fn cue(scene: usize, step: usize) -> Option<Cue> {
+        let now = SCENES.get(scene)?.steps.get(step)?;
+        // A scene's opening, which has a new summary, and the outcomes take longest to read.
+        let reading = match now.stage {
+            _ if step == 0 => 3000,
+            Stage::Replied => 2800,
+            Stage::Returned | Stage::Settled => 1800,
+            Stage::Arrived => 1300,
+            Stage::Header | Stage::Part(_) | Stage::Got(_) => 1000,
+        };
+        let moving = match now.stage {
+            Stage::Arrived => 1000,
+            Stage::Returned | Stage::Settled | Stage::Got(_) | Stage::Replied => 800,
+            Stage::Header | Stage::Part(_) => EASE,
+        };
+        Some(Cue {
+            code: now.code,
+            line: now.code.line(now.line, now.nth),
+            moving,
+            reading,
+        })
     }
 }
+
+/// A place in this demo.
+type Place = demo_player::Place<Steller>;
 
 /// Steller reading three commands, a line of its source at a time. The bytes, errors and replies
 /// come from Steller itself, run here when the page renders.
 #[component]
 pub(crate) fn StellerDemo() -> Element {
     let runs: Vec<Vec<Read>> = use_hook(|| SCENES.iter().map(Scene::run).collect());
-    let mut place = use_signal(|| Place::START);
-    let mut playing = use_signal(|| false);
-    // Counts presses, so a playing loop that a later press replaced knows to stop.
-    let mut turn = use_signal(|| 0_u32);
-
-    // Counts visits to a scene, each of which starts with its bytes on their way in.
-    let mut visit = use_signal(|| 0_u32);
-    let mut held = use_signal(|| false);
-    // Whether the step that is playing has yet to come to rest.
-    let mut moving = use_signal(|| false);
-    let mut live = use_signal(|| false);
-    use_context_provider(|| Motion { live, held });
-
-    let mut go = move |to: Place| {
-        if to.step == 0 {
-            visit.set(visit().wrapping_add(1));
+    let state = use_callback(move |(now, visit): (Place, u32)| {
+        let Some((scene, step)) = SCENES
+            .get(now.scene)
+            .and_then(|scene| Some((scene, scene.steps.get(now.step)?)))
+        else {
+            return rsx! {};
+        };
+        let last = now
+            .step
+            .checked_sub(1)
+            .and_then(|step| scene.steps.get(step));
+        let reads = runs.get(now.scene).cloned().unwrap_or_default();
+        rsx! {
+            State { reads, step, last, visit }
         }
-        place.set(to);
-    };
-    let mut stop = move || {
-        turn.set(turn().wrapping_add(1));
-        live.set(true);
-        playing.set(false);
-        held.set(false);
-    };
-    let play = move |_| {
-        if playing() {
-            stop();
-            held.set(true);
-            return;
-        }
-        let is_first = turn() == 0;
-        let is_resuming = held() && moving();
-        stop();
-        let mine = turn();
-        playing.set(true);
-        // The press shows something at once: the rest of a motion a pause stopped, the still's
-        // bytes on their way in, or the next step.
-        if is_first && !demo_motion::is_reduced() {
-            go(Place::START);
-        } else if !is_resuming {
-            go(place().next().unwrap_or(Place::START));
-        }
-        spawn(async move {
-            loop {
-                let now = place();
-                moving.set(true);
-                TimeoutFuture::new(now.moving()).await;
-                if turn() != mine {
-                    return;
-                }
-                moving.set(false);
-                TimeoutFuture::new(now.dwell().saturating_sub(now.moving())).await;
-                if turn() != mine {
-                    return;
-                }
-                let Some(next) = now.next() else {
-                    playing.set(false);
-                    return;
-                };
-                go(next);
-            }
-        });
-    };
-
-    let now = place();
-    let Some((scene, step)) = SCENES
-        .get(now.scene)
-        .and_then(|scene| Some((scene, scene.steps.get(now.step)?)))
-    else {
-        return rsx! {};
-    };
-    let last = now
-        .step
-        .checked_sub(1)
-        .and_then(|step| scene.steps.get(step));
-    let reads = runs.get(now.scene).cloned().unwrap_or_default();
-
+    });
     rsx! {
-        section {
-            // Nothing fades in until a press, so the page opens on the still.
-            class: if live() { "demo demo-live" } else { "demo" },
-            class: if held() { "demo-held" },
-            "aria-labelledby": "demo-title",
-            h2 { id: "demo-title", "Reading a command" }
-            div { class: "demo-controls",
-                div { class: "demo-buttons",
-                    PlayButton { playing: playing(), onclick: play }
-                    Button {
-                        variant: ButtonVariant::Action,
-                        onclick: move |_| {
-                            stop();
-                            go(place().next().unwrap_or(Place::START));
-                        },
-                        "Step"
-                    }
-                }
-                div { class: "demo-scenes",
-                    for (i, scene) in SCENES.iter().enumerate() {
-                        Chip {
-                            key: "{scene.name}",
-                            selected: i == now.scene,
-                            toggle: true,
-                            onclick: move |_| {
-                                stop();
-                                go(Place { scene: i, step: 0 });
-                            },
-                            "{scene.name}"
-                        }
-                    }
-                }
-            }
-            p { class: "demo-summary",
-                Fading { text: scene.summary }
-            }
-            div { class: "demo-stage",
-                div { class: "demo-code", style: "--demo-lines: {steller_demo::tallest()}",
-                    div { class: "demo-file",
-                        Fading { text: step.code.file }
-                    }
-                    Code { code: step.code, line: step.code.line(step.line, step.nth) }
-                }
-                State { reads, step, last, visit: visit() }
-            }
+        Player::<Steller> { title: "Reading a command", state,
             p { class: "demo-note",
                 "Steller's real parser, before and after the fix, running in your browser. The bytes come from memory instead of a socket."
             }

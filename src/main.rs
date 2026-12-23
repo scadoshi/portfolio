@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 mod changelog;
 mod components;
 mod data;
+mod demo;
 mod home_rows;
 mod pages;
 mod route;

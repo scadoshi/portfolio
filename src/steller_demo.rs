@@ -9,32 +9,10 @@
 
 use std::ops::Range;
 
+use crate::demo::Excerpt;
+
 /// The value in the split scenes: with its header it makes exactly three 1 KiB reads.
 const PAGE_BYTES: usize = 3040;
-
-/// A few lines of Steller. `build.rs` highlights `code` as it does the page snippets, so `lang`
-/// and `code` stay string literals. A `// ...` line stands for lines left out.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Excerpt {
-    /// The file the lines are from, under `src/lib`.
-    pub file: &'static str,
-    /// The tree-sitter grammar.
-    pub lang: &'static str,
-    /// The lines, without the indent of the `impl` they sit in.
-    pub code: &'static str,
-}
-
-impl Excerpt {
-    /// The index of the `nth` line that starts with `text`, indent aside.
-    pub(crate) fn line(&self, text: &str, nth: usize) -> Option<usize> {
-        self.code
-            .lines()
-            .enumerate()
-            .filter(|(_, line)| line.trim_start().starts_with(text))
-            .map(|(i, _)| i)
-            .nth(nth)
-    }
-}
 
 static READ_FRAME: Excerpt = Excerpt {
     file: "inbound/session.rs",
@@ -163,16 +141,6 @@ static PARSE_BULK_BEFORE: Excerpt = Excerpt {
     Ok((Frame::BulkString(payload.to_vec()), remaining))
 }"#,
 };
-
-/// The most lines any excerpt has, which the code's box is sized to so it never changes height.
-pub(crate) fn tallest() -> usize {
-    SCENES
-        .iter()
-        .flat_map(|scene| scene.steps)
-        .map(|step| step.code.code.lines().count())
-        .max()
-        .unwrap_or_default()
-}
 
 /// How far a read has got at a step. Each one shows what the ones before it do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
