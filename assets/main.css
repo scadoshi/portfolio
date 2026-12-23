@@ -1688,19 +1688,7 @@ p.bench-caption {
     font-size: 0.875rem;
 }
 
-/* === Home: the contribution heatmap === */
-
-.heatmap {
-    margin: var(--space-5) 0;
-}
-
-/* A quiet figure at the column's left, small enough to fit a phone. */
-.heatmap .chart-plot {
-    width: 100%;
-    min-width: 0;
-    max-width: 34rem;
-    margin: 0;
-}
+/* === Charts === */
 
 /* Holds a chart and its hover chip, and nothing else, so the chip's
    percentages measure the chart. A chart sits a tenth narrower than its

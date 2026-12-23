@@ -166,8 +166,8 @@ pub fn Benchmark() -> Element {
             // wrapper that holds only the chart.
             div { class: "chart-scroll scroll-fade-x",
             div { class: "chart-plot", onmouseleave: move |_| tip.set(None),
-            // Keyed on the replay count, as the heatmap is: a theme wipe makes a
-            // new key, a new SVG, and every animation below starts over.
+            // Keyed on the replay count: a theme wipe makes a new key, a new
+            // SVG, and every animation below starts over.
             for run in [run] {
             svg {
                 key: "run{run}",

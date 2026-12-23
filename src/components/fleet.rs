@@ -139,8 +139,8 @@ pub fn Fleet() -> Element {
                 }
             }
             div { class: "chart-scroll",
-            // Keyed on the replay count, as the heatmap is: a theme wipe makes a
-            // new key, a new SVG, and every animation below starts over.
+            // Keyed on the replay count: a theme wipe makes a new key, a new
+            // SVG, and every animation below starts over.
             for run in [run] {
             svg {
                 key: "run{run}",
