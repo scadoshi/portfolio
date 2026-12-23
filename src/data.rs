@@ -293,7 +293,7 @@ if distance_from_start > config.distance_threshold
 const ORANGUI: Project = Project {
     name: "Orangui",
     slug: "orangui",
-    headline_template: "The Rust UI kit under Zwipe, Cairn and this site, with {themes} color themes.",
+    headline_template: "The Rust UI kit under Zwipe, Cairn and this site, with {themes} color themes. This site is the demo, so look around.",
     repo_url: "https://github.com/scadoshi/orangui",
     summary: "The UI kit my apps and this site share.",
     facts: &[],

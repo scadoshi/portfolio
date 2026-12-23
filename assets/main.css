@@ -355,7 +355,7 @@ a.panel-action:visited {
 
 /* The entrance fills backwards only, so the page holds no transform once it
    is in. A held one, even an identity matrix, makes the page the containing
-   block for the dialogs' and banners' position: fixed. */
+   block for the dialogs' position: fixed. */
 .theme-wrapper .project-detail.content-enter {
     animation-fill-mode: backwards;
 }
@@ -393,270 +393,6 @@ a.panel-action:visited {
 .project-section li {
     margin-bottom: var(--space-2);
     color: var(--text-subtle);
-}
-
-@keyframes gallery-fade-in {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-/* Rides in Panel's `actions` slot, which is itself a flex row, so the footer
-   needs to claim the full width or it collapses to its content and the counter
-   stops sitting hard right. */
-.gallery-footer {
-    width: 100%;
-}
-
-.gallery-counter {
-    color: var(--text-muted);
-}
-
-/* === Orangui's showcase === */
-
-/* A section per piece. Each opens on a line saying when to use the piece,
-   and its actions row links the source. No line between pieces: the kit
-   feed section's padding parts them, with a heading at the top of each. */
-.kit-part {
-    position: relative;
-    padding-block: var(--space-5);
-}
-
-.flow .kit-part h2 {
-    margin: 0 0 var(--space-2);
-}
-
-.kit-part-eyebrow {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-1);
-}
-
-.kit-part-eyebrow .feed-eyebrow {
-    margin: 0;
-}
-
-.kit-part-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-top: var(--space-5);
-}
-
-.kit-use {
-    margin-bottom: var(--space-4);
-    color: var(--text-subtle);
-    line-height: 1.6;
-}
-
-.kit-label {
-    display: block;
-    margin: var(--space-4) 0 var(--space-2);
-    color: var(--text-subtle);
-}
-
-/* A label over a group of samples reads as a bullet, like the page's lists. */
-p.kit-label {
-    display: list-item;
-    list-style: disc inside;
-}
-
-/* Each group of samples stands clear of the one above it. .flow p zeroes a
-   label's own top margin, so this outranks it. */
-.flow .kit-row + .kit-label,
-.kit-buttons .kit-button-row {
-    margin-top: var(--space-5);
-}
-
-.kit-note {
-    margin-top: var(--space-4);
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-.kit-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.kit-row .btn-xs {
-    margin: 0;
-}
-
-/* Chips are buttons, which do not inherit the page's font on their own. */
-.theme-wrapper .kit-part .chip {
-    font-family: inherit;
-}
-
-.kit-panel-copy {
-    margin-bottom: 0;
-}
-
-/* A button in a panel's action row that has nothing to do yet, as Undo
-   before a save. */
-.panel-action:disabled {
-    opacity: 0.45;
-    cursor: default;
-    pointer-events: none;
-}
-
-/* The full-width button keeps its width and drops its form margin. */
-.theme-wrapper .kit-buttons .btn {
-    margin-bottom: 0;
-}
-
-.kit-button-row {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-5);
-}
-
-.theme-wrapper .kit-button-row .btn-xs {
-    margin: 0;
-}
-
-/* Room under the trigger for the open menu, so it stays inside the card.
-   The stacking context keeps the kit's raised trigger and menu under the
-   sticky nav as the page scrolls. */
-.kit-dropdown {
-    position: relative;
-    z-index: 1;
-}
-
-/* The row's first menu hangs from its trigger's left edge, out over the
-   row, so it never runs past the screen's left edge. It is picked as the
-   dropdown with none before it, not :first-child, because an open menu
-   puts its click-away backdrop in front of its dropdown. The kit hangs the
-   others from their right edge; the last one is set back to that, since
-   closed menus stay laid out and one jutting right would widen the page
-   even shut. */
-.kit-dropdown .nav-dropdown:not(.nav-dropdown ~ .nav-dropdown) .nav-dropdown-content {
-    left: 0;
-    right: auto;
-}
-
-.kit-dropdown .nav-dropdown:last-child .nav-dropdown-content {
-    left: auto;
-    right: 0;
-}
-
-/* A section with an open menu rises over the ones below it. */
-.kit-part:has(.nav-dropdown-open) {
-    position: relative;
-    z-index: 5;
-}
-
-.kit-dialog-input {
-    margin-bottom: 0;
-}
-
-.kit-hint-line {
-    line-height: 2;
-    color: var(--text-subtle);
-}
-
-.kit-swatches {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--space-2);
-}
-
-.kit-swatch {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: 2.75rem;
-    padding-bottom: var(--space-1);
-    border-radius: var(--chip-radius);
-    font-size: 0.75rem;
-    color: var(--bg-primary);
-}
-
-.kit-decode {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-5);
-}
-
-.kit-decode-art {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.875rem;
-    line-height: 0.9;
-    white-space: pre;
-    color: var(--logo);
-}
-
-/* The gallery's frame without the video-height floor, and room at the sides
-   for the arrows. */
-.theme-wrapper .gallery-body.kit-slides {
-    min-height: 0;
-    padding: 0 var(--space-7);
-}
-
-.theme-wrapper .kit-slide {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    width: 100%;
-    min-height: 7.5rem;
-    border-radius: var(--panel-radius);
-    font-size: 0.75rem;
-    animation: gallery-fade-in 0.25s ease-out;
-}
-
-.kit-slide-name {
-    font-size: 1.3125rem;
-    font-weight: 700;
-}
-
-.kit-slides + .gallery-footer {
-    margin-top: var(--space-4);
-}
-
-/* The line chart draws at a fixed size, its 640-unit viewBox at 40rem, so
-   its 12px labels draw at 12px at every width; on a phone it scrolls
-   sideways inside .chart-scroll. */
-.kit-plot {
-    position: relative;
-    width: 40rem;
-}
-
-.theme-wrapper .kit-diagram .diagram {
-    width: 100%;
-    min-width: 24rem;
-}
-
-/* The heat grid keeps a readable cell on a phone and scrolls sideways, with
-   room for a halo on the edge cells. */
-.kit-heat {
-    padding-right: var(--space-1);
-    padding-bottom: var(--space-1);
-}
-
-.kit-heat-plot {
-    position: relative;
-    min-width: 40rem;
-}
-
-.kit-heat-plot .heat-grid {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-/* A raised banner rises at once; the kit's delay is for a banner present at
-   page load. */
-.theme-wrapper .kit-banners .banner {
-    animation-delay: 0s;
 }
 
 /* === Code Blocks === */
@@ -1498,19 +1234,6 @@ p.bench-caption {
     }
 }
 
-/* === Orangui: the ChartTip demo === */
-
-/* The line's fade and pop, with the delays per dot set inline. */
-.commits-chart .commits-area {
-    animation: chart-fade 0.7s ease-out 0.4s backwards;
-}
-
-.commits-chart .commits-dot {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: chart-pop 0.3s cubic-bezier(0.33, 1, 0.68, 1) backwards;
-}
-
 /* A chart the scroll reveal has not reached yet holds its first frame and
    runs when it arrives on screen, so the motion is never spent below the
    fold. The reveal observes the panels; anything already
@@ -1520,8 +1243,6 @@ p.bench-caption {
    these are the rest. */
 .reveal-pending:not(.reveal-in) rect.fleet-bar,
 .reveal-pending:not(.reveal-in) .fleet-value,
-.reveal-pending:not(.reveal-in) .commits-area,
-.reveal-pending:not(.reveal-in) .commits-dot,
 .reveal-pending:not(.reveal-in) .bench-dot {
     animation-play-state: paused;
 }
@@ -1529,53 +1250,8 @@ p.bench-caption {
 @media (prefers-reduced-motion: reduce) {
     rect.fleet-bar,
     .fleet-value,
-    .commits-chart .commits-area,
-    .commits-chart .commits-dot,
     .bench-chart .bench-dot {
         animation: none;
-    }
-}
-
-.commits-chart {
-    display: block;
-    width: 100%;
-    height: auto;
-    font-family: var(--font-mono);
-}
-
-.commits-grid {
-    stroke: var(--border-secondary);
-    stroke-width: 1;
-}
-
-.commits-tick {
-    fill: var(--text-muted);
-    font-size: 12px;
-}
-
-.commits-area {
-    fill: color-mix(in srgb, var(--accent-primary) 18%, transparent);
-}
-
-.commits-line {
-    fill: none;
-    stroke: var(--accent-primary);
-    stroke-width: 2;
-    stroke-linejoin: round;
-}
-
-.commits-dot {
-    fill: var(--accent-primary);
-}
-
-.commits-hit {
-    fill: transparent;
-    cursor: default;
-}
-
-@media (hover: hover) {
-    .commits-hit:hover + .commits-dot {
-        r: 4;
     }
 }
 

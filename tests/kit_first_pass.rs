@@ -243,7 +243,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 16] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 15] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -308,12 +308,6 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 16] = [
         "clickables",
         "src/components/benchmark.rs <rect class=\"bench-hit\">",
         "the Steller chart's hit areas, chart interaction rather than a control",
-        "ui-decisions portfolio/first-pass/p-calls.md line 6, P2 (composer 2026-12-20)",
-    ),
-    (
-        "clickables",
-        "src/components/orangui_showcase.rs <rect class=\"commits-hit\">",
-        "the Orangui page chart's hit areas, chart interaction rather than a control",
         "ui-decisions portfolio/first-pass/p-calls.md line 6, P2 (composer 2026-12-20)",
     ),
     (
