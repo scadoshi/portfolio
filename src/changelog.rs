@@ -113,6 +113,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "The Trends hint says Weeks and Months cover this year and what Active days and All days count, and the Ring shape hint names the counter's screen",
         "Themes open from the palette in the menu, and Settings no longer has a Theme row",
         "Drawers sit on the page color",
+        "Every button has the same gray, and the menu's icons line up with its title",
         "A yellow tag on Home says how far behind pace the year is",
         "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
         "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",

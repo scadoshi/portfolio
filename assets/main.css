@@ -239,24 +239,6 @@ a.panel-action:visited {
     }
 }
 
-/* The header's icon squares sit 8px apart at every width, the gap between
-   every item in Zwipe's web header; the kit's own is 2px. Above the fold each
-   square takes back the links' wider gap. */
-.nav-wrapper nav {
-    --nav-gap: var(--space-2);
-}
-
-.nav-wrapper .nav-persistent {
-    gap: var(--nav-gap);
-}
-
-@media (width > 60rem) {
-    .nav-wrapper .nav-links > li:has(> .nav-cta-icon) + li:has(> .nav-cta-icon),
-    .nav-wrapper .nav-trailing > .theme-picker:first-child {
-        margin-left: calc(var(--nav-gap) - var(--space-3));
-    }
-}
-
 /* === Dropdowns === */
 
 /* A section's trigger is lit on its projects' own pages, as a nav link to
