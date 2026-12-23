@@ -1,10 +1,11 @@
 //! Status colors mean an outcome. Decoration draws from the palette slots. Every
 //! status reference in the stylesheet must be one of these selectors.
 
-const ALLOWED: [&str; 3] = [
+const ALLOWED: [&str; 4] = [
     ".not-found h1",
     ".not-found-page .panel-title",
     ".theme-wrapper .panel-action.btn-danger",
+    ".demo-bad::after",
 ];
 
 #[test]
