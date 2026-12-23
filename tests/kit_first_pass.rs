@@ -350,12 +350,6 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
         "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
     ),
     (
-        TYPE,
-        "main.css .orangutan-frame { font-size: clamp(0.28rem, 0.74vw, 0.68rem) }",
-        "the orangutan art's fluid size: brand art scaled to its window, not text",
-        "ui-decisions portfolio/first-pass/p-calls.md line 20, After lead 229 (composer 2026-12-20)",
-    ),
-    (
         "local copies",
         "src/components/orangui_phone.rs <header class=\"page-header\"> draws the kit's PageHeader by hand",
         "the phone mock's header keeps the page to one h1; the kit's PageHeader always renders an h1",

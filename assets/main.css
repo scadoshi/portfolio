@@ -369,7 +369,7 @@ a.panel-action:visited {
     gap: var(--panel-gap);
 }
 
-/* A flex column child sizes to its widest content unless told it may shrink, which would push the orangutan art past a phone's width. */
+/* A flex column child sizes to its widest content unless told it may shrink, which would push wide art or code past a phone's width. */
 .project-detail > .feed {
     min-width: 0;
     max-width: 100%;
@@ -904,28 +904,6 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 
 .kit-sheet-chips {
     justify-content: center;
-}
-
-/* The orangutan's band: a fixed-height window, in rows of the art's own
-   type size, onto the 166 by 91 art, framed on the face so the rest runs off.
-   The size follows the window's width. */
-.orangutan-frame {
-    font-size: clamp(0.28rem, 0.74vw, 0.68rem);
-    height: 68em;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-}
-
-.orangutan-art {
-    margin: -2em 0 0;
-    font-family: "JetBrains Mono", monospace;
-    font-size: inherit;
-    line-height: 1;
-    white-space: pre;
-    color: var(--logo);
-    /* The face sits left of the art's middle; this centers it. */
-    transform: translateX(2em);
 }
 
 /* === Code Blocks === */

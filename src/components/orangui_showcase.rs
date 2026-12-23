@@ -20,11 +20,6 @@ use super::orangui_phone::OranguiPhone;
 /// Where the source links point: orangui's default branch.
 const REPO: &str = "https://github.com/scadoshi/orangui/blob/main";
 
-/// The nav's S, the art the Decode panel resolves.
-/// The orangutan, the kit's mark: a larger cut than the README's, 166
-/// columns by 91 rows, so the face reads.
-const ORANGUTAN: &str = include_str!("../../assets/orangutan.txt");
-
 /// The marks the Decode panel can show: this site's S, orangui's O and
 /// cairn's C.
 const MARKS: [(&str, &str); 3] = [
@@ -122,7 +117,6 @@ pub fn OranguiShowcase() -> Element {
         document::Style { {APP_CSS} }
         document::Style { {TOAST_CSS} }
         Feed {
-            OrangutanShowcase {}
             PanelShowcase {}
             DropdownShowcase {}
             ButtonShowcase {}
@@ -614,26 +608,6 @@ fn PaletteShowcase() -> Element {
                 }
             }
             p { class: "kit-note", "Showing {name}, {mode}." }
-        }
-    }
-}
-
-/// The orangutan in a band of its own under the goal, cropped to the face
-/// and shown as it is: at this size a decode would be noise for most of a
-/// second, so there is no Replay.
-#[component]
-fn OrangutanShowcase() -> Element {
-    rsx! {
-        KitSection {
-            title: "The orangutan",
-            actions: rsx! {
-                Source { path: "README.md" }
-            },
-            // A window onto the art, cropped to the face; the rest runs off
-            // the panel's edges.
-            div { class: "orangutan-frame",
-                pre { class: "orangutan-art", "aria-label": "An orangutan in ASCII art", "{ORANGUTAN}" }
-            }
         }
     }
 }
