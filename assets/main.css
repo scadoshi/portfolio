@@ -1425,9 +1425,7 @@ p.bench-caption {
 /* === Steller: the demo that reads a command === */
 
 .demo {
-    /* How strong the tint under the running line and its bytes is. Light, so
-       the syntax colors on it stay readable. */
-    --demo-now: 14%;
+    --demo-lit: var(--bg-primary);
     margin-top: var(--space-6);
 }
 
@@ -1477,22 +1475,74 @@ html:not(.js) .demo-controls {
 
 /* As tall as the longest function, so the page holds still between them. */
 .demo-code .code-content {
-    box-sizing: border-box;
-    min-height: calc(var(--demo-lines) * 1.5em + 2 * var(--space-4));
+    /* Always, so a bar that takes room takes it from every function alike. */
+    overflow-x: scroll;
 }
 
 .demo-code .code-content code {
     display: grid;
+    align-content: start;
     width: max-content;
     min-width: 100%;
+    min-height: calc(var(--demo-lines) * 1.5em);
 }
 
+/* The code fades at a side that hides more of it. */
+@property --demo-fade-left {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --demo-fade-right {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes demo-fade-left {
+    from { --demo-fade-left: 0px; }
+    10%, to { --demo-fade-left: 2rem; }
+}
+
+@keyframes demo-fade-right {
+    from, 90% { --demo-fade-right: 2rem; }
+    to { --demo-fade-right: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .demo-code .code-content {
+        --demo-mask-x: linear-gradient(to right, transparent, #000 var(--demo-fade-left), #000 calc(100% - var(--demo-fade-right)), transparent);
+        -webkit-mask-image: var(--demo-mask-x);
+        mask-image: var(--demo-mask-x);
+        animation:
+            demo-fade-left linear both,
+            demo-fade-right linear both;
+        animation-timeline: scroll(self inline), scroll(self inline);
+    }
+}
+
+/* The running line sits on the page's color, where its text reads at least
+   as well as the code around it, with an accent arrow in the margin. */
 .demo-line {
-    transition: background-color 150ms ease;
+    position: relative;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: 0 var(--space-4);
 }
 
 .demo-line-now {
-    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+    background: var(--demo-lit);
+}
+
+.demo-line-now::before {
+    content: "";
+    position: absolute;
+    top: 0.4em;
+    left: 0.3rem;
+    width: 0.5rem;
+    height: 0.7em;
+    background: var(--accent-primary);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .demo-file,
@@ -1530,7 +1580,6 @@ html:not(.js) .demo-controls {
 
 .demo-read {
     padding: var(--space-1) var(--space-2);
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     border-radius: var(--chip-radius);
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
@@ -1539,7 +1588,7 @@ html:not(.js) .demo-controls {
 }
 
 .demo-read-in {
-    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     color: var(--text-primary);
 }
 
@@ -1552,11 +1601,20 @@ html:not(.js) .demo-controls {
 }
 
 .demo-bytes {
-    min-height: 4.5em;
+    min-height: 3em;
 }
 
 .demo-bytes-now {
-    background: color-mix(in srgb, var(--accent-primary) var(--demo-now), transparent);
+    background: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
+}
+
+.demo-ok {
+    color: var(--ink-color-success, var(--color-success));
+}
+
+.demo-error {
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* Each row keeps the height it has when full. */
@@ -1581,13 +1639,57 @@ html:not(.js) .demo-controls {
     font-size: 0.875rem;
 }
 
-/* The same rows when they wrap on a phone. */
+/* In one column what happens to the bytes comes first. */
+@media (max-width: 55.99rem) {
+    .demo-state {
+        order: -1;
+    }
+}
+
+/* A phone fits it all on one screen: smaller code, and only the lines around
+   the running one. */
 @media (max-width: 40rem) {
     .demo .demo-summary {
-        min-height: 4.5em;
+        min-height: 3em;
+    }
+
+    .demo-stage {
+        row-gap: var(--space-4);
+    }
+
+    .demo-state dd {
+        margin: var(--space-1) 0 var(--space-3);
     }
 
     .demo-replies {
+        min-height: 4.5em;
+    }
+
+    .demo-code .code-content {
+        --demo-window: 9;
+        --demo-fade-top: calc(min(var(--demo-above), 1) * 1.75rem);
+        --demo-fade-bottom: calc(min(var(--demo-below), 1) * 1.75rem);
+        --demo-mask-y: linear-gradient(to bottom, transparent, #000 var(--demo-fade-top), #000 calc(100% - var(--demo-fade-bottom)), transparent);
+        box-sizing: content-box;
+        /* The last 10px are for a scrollbar that takes room. */
+        height: calc(var(--demo-window) * 1.5em + 10px);
+        overflow-y: hidden;
+        font-size: 0.75rem;
+        -webkit-mask-image: var(--demo-mask-x, linear-gradient(#000, #000)), var(--demo-mask-y);
+        mask-image: var(--demo-mask-x, linear-gradient(#000, #000)), var(--demo-mask-y);
+        mask-composite: intersect;
+    }
+
+    .demo-code .code-content code {
+        min-height: 0;
+        transform: translateY(calc(var(--demo-above) * -1.5em));
+        transition: transform 200ms ease;
+    }
+}
+
+/* The longest summary takes a third line on the narrowest phones. */
+@media (max-width: 24rem) {
+    .demo .demo-summary {
         min-height: 4.5em;
     }
 }
@@ -1599,7 +1701,7 @@ html:not(.js) .demo-controls {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .demo-line,
+    .demo-code .code-content code,
     .demo-read {
         transition: none;
     }

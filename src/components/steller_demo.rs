@@ -13,6 +13,8 @@ const LONGEST: usize = 64;
 /// How much of each end of a longer one it shows. The head holds the command up to its value.
 const HEAD: usize = 44;
 const TAIL: usize = 10;
+/// How many lines of code a phone shows at once. `--demo-window` in main.css says the same.
+const WINDOW: usize = 9;
 
 /// A place in the demo: a scene and a step in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,8 +36,12 @@ impl Place {
         SCENES.get(scene).map(|_| Self { scene, step: 0 })
     }
 
-    /// How long the step stays up while playing, in milliseconds. Outcomes stay longest.
+    /// How long the step stays up while playing, in milliseconds. A scene's opening, which has a
+    /// new summary to read, and the outcomes stay longest.
     fn dwell(self) -> u32 {
+        if self.step == 0 {
+            return 3000;
+        }
         let stage = SCENES
             .get(self.scene)
             .and_then(|scene| scene.steps.get(self.step))
@@ -92,6 +98,22 @@ fn payload(bytes: &[u8]) -> String {
     }
 }
 
+/// The first of the [`WINDOW`] lines a phone shows of a `lines` long function, keeping `line` near
+/// the middle.
+fn window_start(line: usize, lines: usize) -> usize {
+    line.saturating_sub(WINDOW / 2)
+        .min(lines.saturating_sub(WINDOW))
+}
+
+/// The class that colors an answer: an error, a finished command, or neither.
+fn tone(answer: &str) -> &'static str {
+    match answer {
+        "Incomplete" => "",
+        "Frame" | "+OK" => "demo-ok",
+        _ => "demo-error",
+    }
+}
+
 /// The code on show, with the running line lit.
 #[component]
 fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
@@ -101,8 +123,10 @@ fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
     for (i, plain) in code.code.lines().enumerate() {
         lines.push((i, marked.as_mut().and_then(Iterator::next), plain));
     }
+    let above = window_start(line.unwrap_or_default(), lines.len());
+    let below = lines.len().saturating_sub(above.saturating_add(WINDOW));
     rsx! {
-        pre { class: "code-content",
+        pre { class: "code-content", style: "--demo-above: {above}; --demo-below: {below}",
             code { class: "language-{code.lang}",
                 for (i, html, plain) in lines {
                     span {
@@ -192,12 +216,14 @@ fn State(reads: Vec<Read>, step: &'static Step) -> Element {
             }
             dt { class: label(!answered), "Parser returns" }
             dd { class: "demo-text",
-                if answered { "{read.returned}" }
+                if answered {
+                    span { class: tone(&read.returned), "{read.returned}" }
+                }
             }
             dt { class: label(replies.is_empty()), "Client gets" }
             dd { class: "demo-text demo-replies",
                 for (i, reply) in replies.iter().enumerate() {
-                    div { key: "{i}", "{reply}" }
+                    div { key: "{i}", class: tone(reply), "{reply}" }
                 }
             }
         }
@@ -358,6 +384,15 @@ mod tests {
                     .concat();
                 assert_eq!(split, whole, "{stage:?}");
             }
+        }
+    }
+
+    #[test]
+    fn the_running_line_is_in_the_part_of_the_code_a_phone_shows() {
+        for step in SCENES.iter().flat_map(|scene| scene.steps) {
+            let line = step.code.line(step.line, step.nth).unwrap();
+            let start = window_start(line, step.code.code.lines().count());
+            assert!((start..start + WINDOW).contains(&line), "{}", step.line);
         }
     }
 

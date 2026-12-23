@@ -253,7 +253,7 @@ const INCOMPLETE: &str = "return Err(FrameError::Incomplete);";
 pub(crate) static SCENES: [Scene; 3] = [
     Scene {
         name: "One read",
-        summary: "SET user:1 hello arrives in one read.",
+        summary: "SET user:1 hello arrives in one read and is saved.",
         version: Version::After,
         entry: || ("user:1", "hello".to_string()),
         steps: &[
@@ -275,7 +275,7 @@ pub(crate) static SCENES: [Scene; 3] = [
     },
     Scene {
         name: "The bug",
-        summary: "A 3 KB value takes three reads. The old parser called the first one broken and dropped it.",
+        summary: "A 3 KB value takes three reads. The old parser rejects the first one, and the write is lost.",
         version: Version::Before,
         entry: || ("page", "x".repeat(PAGE_BYTES)),
         steps: &[
@@ -307,7 +307,7 @@ pub(crate) static SCENES: [Scene; 3] = [
     },
     Scene {
         name: "The fix",
-        summary: "The same three reads. The parser asks for more, the buffer stays, and the write lands.",
+        summary: "The same three reads. The parser waits for the rest, and the write is saved.",
         version: Version::After,
         entry: || ("page", "x".repeat(PAGE_BYTES)),
         steps: &[
