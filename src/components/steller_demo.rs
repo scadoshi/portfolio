@@ -2,18 +2,21 @@ use std::ops::Range;
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
-use orangui::icons::{DockIcon, ExternalArrow, PLAY};
+use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow, PLAY};
 use orangui::{Button, ButtonVariant, Chip};
 
 use crate::components::code_block;
+use crate::components::demo_motion::{
+    self, Change, Characters, Entrance, Flight, Motion, use_count, use_moves,
+};
 use crate::components::layers::{Fading, use_layers};
 use crate::steller_demo::{self, Excerpt, Read, SCENES, Scene, Stage, Step};
 
 /// The most bytes the buffer shows in full.
 const LONGEST: usize = 64;
 /// How much of each end of a longer one it shows. The head holds the command up to its value, and
-/// the two fit the text's [`ROWS`].
-const HEAD: usize = 36;
+/// ends so that the tail, where the next read docks, starts a row where there are 52 columns.
+const HEAD: usize = 37;
 const TAIL: usize = 10;
 /// How many lines of code a phone shows at once. `--demo-window` in main.css says the same.
 const WINDOW: usize = 9;
@@ -21,6 +24,14 @@ const WINDOW: usize = 9;
 const ROWS: usize = 2;
 /// How long a step takes to ease in, in milliseconds. `--demo-in` in main.css says the same.
 const EASE: u32 = 240;
+/// The most characters of a part that fly to its chip.
+const FACE: usize = 10;
+/// How long after one part the next takes off, when a step finishes two, in milliseconds.
+const NEXT_FLIGHT: u32 = 120;
+/// The size of a read that fills one of the places in the row of reads: a session's read buffer.
+const FULL_READ: usize = 1024;
+/// The chevron between two reads, the kit's `CHEVRON_LEFT` turned around.
+const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
 /// The pause icon, two bars drawn as the kit's icons are.
 const PAUSE: &str = "M8 5v14M16 5v14";
 
@@ -48,6 +59,19 @@ impl Place {
     /// time to read it.
     fn dwell(self) -> u32 {
         self.reading().saturating_add(EASE)
+    }
+
+    /// How long the step's motion takes at most, in milliseconds. The dwell always outlasts it.
+    fn moving(self) -> u32 {
+        let stage = SCENES
+            .get(self.scene)
+            .and_then(|scene| scene.steps.get(self.step))
+            .map(|step| step.stage);
+        match stage {
+            Some(Stage::Arrived) => 1000,
+            Some(Stage::Returned | Stage::Settled | Stage::Got(_) | Stage::Replied) => 800,
+            Some(Stage::Header | Stage::Part(_)) | None => EASE,
+        }
     }
 
     /// How long the step takes to read, in milliseconds. A scene's opening, which has a new
@@ -178,7 +202,10 @@ fn Function(class: &'static str, hidden: Option<&'static str>, running: Running)
                         span { class: "demo-band" }
                     }
                     for (i, html, plain) in lines {
-                        span { key: "{i}", class: "demo-line",
+                        span {
+                            key: "{i}",
+                            class: "demo-line",
+                            class: if line == Some(i) { "demo-lit" },
                             if let Some(html) = html {
                                 span { dangerous_inner_html: html }
                             } else {
@@ -208,16 +235,207 @@ fn run(buffer: &[u8], focus: Range<usize>) -> Option<Run> {
     (len > 0).then_some(Run { at, len })
 }
 
-/// The buffer's bytes on a panel like the code's, a band behind the ones the parser is on.
+/// What the band does with the characters it is behind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mark {
+    /// The parser is reading them.
+    Reading,
+    /// The parser waits here for the next read.
+    Waiting,
+    /// The parser gave up here.
+    Bad,
+}
+
+/// The run of characters the parser is on, and what it is doing there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Focus {
+    run: Run,
+    mark: Mark,
+}
+
+/// Which bytes the buffer shows. Reads that join bytes already there keep them on the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Filling {
+    /// The visit to the scene.
+    visit: u32,
+    /// The read that found the buffer empty.
+    first: usize,
+    /// Whether the session has taken the bytes out again.
+    is_emptied: bool,
+}
+
+/// The buffer on show.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Contents {
+    filling: Filling,
+    /// The latest read.
+    read: usize,
+    /// The bytes as text, up to the end that a read replaces when the text is too long to show.
+    head: String,
+    /// That end; empty when all of the text shows.
+    tail: String,
+    /// The end the read before this one left, which this one's pushes out of sight.
+    pushed: String,
+    /// Whether these bytes are being thrown away.
+    is_falling: bool,
+    focus: Option<Focus>,
+}
+
+/// [`shown`] in two pieces: what a later read leaves alone, and the end it replaces.
+fn head_and_tail(buffer: &[u8]) -> (String, String) {
+    let length = buffer.len();
+    if length <= LONGEST {
+        return (shown(buffer, 0..length), String::new());
+    }
+    let tail = length.saturating_sub(TAIL);
+    // The gap goes with the head: `shown` puts it on any range that ends past the head.
+    let head = format!("{}...", shown(buffer, 0..HEAD));
+    (head, shown(buffer, tail..length))
+}
+
+/// The buffer at `step`, `visit` being the visit to its scene.
+fn contents(reads: &[Read], step: &Step, visit: u32) -> Option<Contents> {
+    let read = reads.get(step.read)?;
+    let before = reads.get(..step.read).unwrap_or_default();
+    let is_settled = matches!(step.stage, Stage::Settled | Stage::Replied);
+    let is_emptied = is_settled && read.kept == 0;
+    let is_falling = is_emptied && read.is_dropped();
+    let (head, tail) = if is_emptied && !is_falling {
+        (String::new(), String::new())
+    } else {
+        head_and_tail(&read.buffer)
+    };
+    let pushed = before
+        .last()
+        .map(|last| last.buffer.get(..last.kept).unwrap_or_default())
+        .map_or_default(|kept| head_and_tail(kept).1);
+    // Falling bytes keep the mark of the one that brought them down.
+    let stage = if is_falling {
+        Stage::Returned
+    } else {
+        step.stage
+    };
+    let mark = match stage {
+        Stage::Returned | Stage::Settled if read.is_dropped() => Mark::Bad,
+        Stage::Returned | Stage::Settled => Mark::Waiting,
+        Stage::Arrived | Stage::Header | Stage::Part(_) | Stage::Got(_) | Stage::Replied => {
+            Mark::Reading
+        }
+    };
+    Some(Contents {
+        filling: Filling {
+            visit,
+            first: before
+                .iter()
+                .rposition(|read| read.kept == 0)
+                .map_or(0, |at| at.saturating_add(1)),
+            is_emptied,
+        },
+        read: step.read,
+        head,
+        tail,
+        pushed,
+        is_falling,
+        focus: run(&read.buffer, read.focus(stage)).map(|run| Focus { run, mark }),
+    })
+}
+
+/// The buffer's bytes on a panel like the code's, a band behind the ones the parser is on. The
+/// panel shakes when the parser gives up.
 #[component]
-fn Buffer(text: String, focus: Option<Run>) -> Element {
-    let same_text = |old: &(String, Option<Run>), new: &(String, Option<Run>)| old.0 == new.0;
+fn Buffer(contents: Contents) -> Element {
+    let same_bytes = |old: &Contents, new: &Contents| old.filling == new.filling;
+    let is_bad = contents.focus.is_some_and(|focus| focus.mark == Mark::Bad);
     rsx! {
-        div { class: "code-block layers demo-bytes",
-            for layer in use_layers((text, focus), same_text) {
+        div {
+            class: "code-block layers demo-bytes",
+            class: if is_bad { "demo-shake" },
+            for layer in use_layers(contents, same_bytes) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
-                    Bands { focus: layer.value.1 }
-                    div { class: "demo-bytes-text", "{layer.value.0}" }
+                    if !layer.value.is_falling {
+                        Bands { focus: layer.value.focus }
+                    }
+                    Bytes { contents: layer.value.clone() }
+                }
+            }
+        }
+    }
+}
+
+/// The buffer's text, a box for every character.
+#[component]
+fn Bytes(contents: Contents) -> Element {
+    let Contents {
+        filling,
+        read,
+        head,
+        tail,
+        pushed,
+        is_falling,
+        focus,
+    } = contents;
+    let entrance = if is_falling {
+        Entrance::Fall
+    } else {
+        Entrance::Pour
+    };
+    let bad = focus
+        .filter(|focus| focus.mark == Mark::Bad)
+        .map(|focus| focus.run.at);
+    let first = head.chars().count();
+    let total = first.saturating_add(tail.chars().count());
+    let is_docking = read > filling.first && !is_falling;
+    // One image named by its text, so a screen reader doesn't spell it out.
+    let name = (total > 0 && !is_falling).then(|| format!("{head}{tail}"));
+    rsx! {
+        div {
+            class: "demo-bytes-text",
+            role: name.is_some().then_some("img"),
+            aria_label: name,
+            aria_hidden: is_falling.then_some("true"),
+            Characters { text: head, first: 0, total, entrance, bad }
+            // The key puts a new read's tail on the page as a new element, which docks.
+            for read in (!tail.is_empty()).then_some(read) {
+                Tail {
+                    key: "{read}",
+                    text: tail.clone(),
+                    pushed: pushed.clone(),
+                    first,
+                    total,
+                    entrance,
+                    is_docking,
+                    bad,
+                }
+            }
+        }
+    }
+}
+
+/// The end of a long buffer. A read that joins kept bytes brings it as one block, which docks
+/// where the last one was.
+#[component]
+fn Tail(
+    text: String,
+    pushed: String,
+    first: usize,
+    total: usize,
+    entrance: Entrance,
+    is_docking: bool,
+    bad: Option<usize>,
+) -> Element {
+    let docks = use_moves() && is_docking;
+    rsx! {
+        span { class: "demo-tail",
+            if docks {
+                span { class: "demo-pushed", aria_hidden: "true", "{pushed}" }
+            }
+            span { class: if docks { "demo-dock" },
+                Characters {
+                    text,
+                    first,
+                    total,
+                    entrance: if is_docking { Entrance::Still } else { entrance },
+                    bad,
                 }
             }
         }
@@ -226,17 +444,19 @@ fn Buffer(text: String, focus: Option<Run>) -> Element {
 
 /// The band behind the bytes in `focus`. Every row of text has the whole band, moved to where the
 /// row would see it on one long line and clipped to the row, so it slides off the end of one row
-/// and onto the start of the next.
+/// and onto the start of the next. It pulses while the parser waits.
 #[component]
-fn Bands(focus: Option<Run>) -> Element {
-    let still_on = |old: &Option<Run>, new: &Option<Run>| old.is_some() && new.is_some();
+fn Bands(focus: Option<Focus>) -> Element {
+    let still_on = |old: &Option<Focus>, new: &Option<Focus>| old.is_some() && new.is_some();
+    let is_waiting = |focus: Option<Focus>| focus.is_some_and(|focus| focus.mark == Mark::Waiting);
     rsx! {
         for layer in use_layers(focus, still_on) {
             div {
                 key: "{layer.id}",
                 class: "{layer.class()} demo-rows",
+                class: if is_waiting(layer.value) { "demo-waiting" },
                 aria_hidden: "true",
-                if let Some(Run { at, len }) = layer.value {
+                if let Some(Focus { run: Run { at, len }, .. }) = layer.value {
                     for row in 0..ROWS {
                         div {
                             key: "{row}",
@@ -259,18 +479,32 @@ fn Label(text: &'static str, empty: bool) -> Element {
 }
 
 /// The scene's reads and how many of them have arrived.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Arrivals {
+    visit: u32,
+    sizes: Vec<usize>,
+    arrived: usize,
+}
+
+/// The scene's reads in the order they come, each as wide as its bytes, with a chevron on the way
+/// from one to the next.
 #[component]
-fn Reads(sizes: Vec<usize>, arrived: usize) -> Element {
-    let same_reads = |old: &(Vec<usize>, usize), new: &(Vec<usize>, usize)| old.0 == new.0;
+fn Reads(arrivals: Arrivals) -> Element {
+    let same_reads = |old: &Arrivals, new: &Arrivals| old.visit == new.visit;
     rsx! {
         dd { class: "layers",
-            for layer in use_layers((sizes, arrived), same_reads) {
+            for layer in use_layers(arrivals, same_reads) {
                 div {
                     key: "{layer.id}",
                     class: "{layer.class()} demo-reads",
                     aria_hidden: layer.hidden(),
-                    for (i, size) in layer.value.0.iter().enumerate() {
-                        ReadSize { key: "{i}", size: *size, arrived: i < layer.value.1 }
+                    for (i, size) in layer.value.sizes.iter().enumerate() {
+                        ReadSize {
+                            key: "{i}",
+                            size: *size,
+                            is_arrived: i < layer.value.arrived,
+                            place: i,
+                        }
                     }
                 }
             }
@@ -278,27 +512,100 @@ fn Reads(sizes: Vec<usize>, arrived: usize) -> Element {
     }
 }
 
-/// One read: its size, on a fill once it has arrived.
+/// One read: its size, on a fill once it has arrived, after the chevron from the read before it.
+/// `place` counts the reads before it.
 #[component]
-fn ReadSize(size: usize, arrived: bool) -> Element {
+fn ReadSize(size: usize, is_arrived: bool, place: usize) -> Element {
     rsx! {
-        div { class: "layers",
-            for layer in use_layers(arrived, PartialEq::eq) {
-                span {
-                    key: "{layer.id}",
-                    class: "{layer.class()} demo-read",
-                    class: if layer.value { "demo-read-in" },
-                    aria_hidden: layer.hidden(),
-                    "{byte_count(size)}"
+        if place > 0 {
+            span { class: "demo-then", class: if !is_arrived { "demo-ahead" },
+                DockIcon { path: CHEVRON_RIGHT }
+            }
+        }
+        div {
+            class: "layers demo-place",
+            style: "--demo-size: calc({size} / {FULL_READ}); --demo-place: {place}",
+            for layer in use_layers(is_arrived, PartialEq::eq) {
+                div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
+                    if layer.value {
+                        Packet { size }
+                    } else {
+                        div { class: "demo-read", "{byte_count(size)}" }
+                    }
                 }
             }
         }
     }
 }
 
-/// The parts the parser has finished, as chips.
+/// A read that has arrived. It slides in from the right end of the row.
 #[component]
-fn Parts(parts: Vec<String>) -> Element {
+fn Packet(size: usize) -> Element {
+    let moves = use_moves();
+    rsx! {
+        div {
+            class: "demo-read demo-read-in",
+            class: if moves { "demo-packet" },
+            "{byte_count(size)}"
+        }
+    }
+}
+
+/// The arrow from the reads down into the buffer. It nudges down while a read's bytes pour;
+/// `arrival` is that read, and its visit.
+#[component]
+fn IntoBuffer(arrival: (u32, usize)) -> Element {
+    rsx! {
+        for (visit, read) in [arrival] {
+            Nudge { key: "{visit}-{read}" }
+        }
+    }
+}
+
+/// The arrow for one arrival.
+#[component]
+fn Nudge() -> Element {
+    let moves = use_moves();
+    rsx! {
+        span { class: "demo-into", class: if moves { "demo-nudge" },
+            DockIcon { path: ARROW_DOWN }
+        }
+    }
+}
+
+/// A part the parser has finished.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Part {
+    /// What its chip says.
+    label: String,
+    /// The first characters of its payload, as the buffer shows them.
+    face: String,
+    /// Where those start in the buffer's text.
+    at: usize,
+}
+
+impl Part {
+    fn new(read: &Read, index: usize, bytes: &[u8]) -> Self {
+        let range = read.payload(index);
+        Self {
+            label: payload(bytes),
+            face: shown(&read.buffer, range.clone())
+                .chars()
+                .take(FACE)
+                .collect(),
+            at: run(&read.buffer, range).map_or(0, |run| run.at),
+        }
+    }
+}
+
+/// The parts the parser has finished, as chips, each made of its own bytes from the buffer. The
+/// step before this one had finished `before` of them.
+#[component]
+fn Parts(parts: Vec<Part>, before: usize) -> Element {
+    let wait = |i: usize| {
+        let ahead = u32::try_from(i.saturating_sub(before)).unwrap_or_default();
+        ahead.saturating_mul(NEXT_FLIGHT)
+    };
     rsx! {
         dd { class: "layers",
             for layer in use_layers(parts, |old, new| new.starts_with(old)) {
@@ -307,7 +614,14 @@ fn Parts(parts: Vec<String>) -> Element {
                     class: "{layer.class()} demo-parts",
                     aria_hidden: layer.hidden(),
                     for (i, part) in layer.value.iter().enumerate() {
-                        span { key: "{i}", class: "tag tag-fact demo-arrive", "{part}" }
+                        Flight {
+                            key: "{i}",
+                            class: "tag tag-fact",
+                            source: ".demo-bytes > .layer:not(.layer-out) [data-at='{part.at}']",
+                            face: part.face.clone(),
+                            label: part.label.clone(),
+                            wait: wait(i),
+                        }
                     }
                 }
             }
@@ -315,72 +629,131 @@ fn Parts(parts: Vec<String>) -> Element {
     }
 }
 
-/// Answers a line each, colored by [`tone`].
+/// The parser's answer, colored by [`tone`].
 #[component]
-fn Answers(answers: Vec<String>, #[props(default)] class: &'static str) -> Element {
+fn Answer(answer: Option<String>) -> Element {
     rsx! {
-        dd { class: "layers demo-text {class}",
-            for layer in use_layers(answers, |old, new| new.starts_with(old)) {
+        dd { class: "layers demo-text",
+            for layer in use_layers(answer, |old, new| old.is_none() && new.is_some()) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
-                    for (i, answer) in layer.value.iter().enumerate() {
-                        div { key: "{i}", class: "{tone(answer)} demo-arrive", "{answer}" }
+                    if let Some(answer) = &layer.value {
+                        div { class: "{tone(answer)} demo-arrive", "{answer}" }
                     }
                 }
             }
         }
+    }
+}
+
+/// What the client has been sent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Sent {
+    /// The replies, in order.
+    replies: Vec<String>,
+    /// What the last part's chip says, which an OK is made of.
+    value: Option<String>,
+}
+
+/// What the client gets, a line each. An error drops in from above. The OK is the last part's
+/// chip, come all the way through.
+#[component]
+fn Replies(sent: Sent) -> Element {
+    let continues = |old: &Sent, new: &Sent| new.replies.starts_with(&old.replies);
+    rsx! {
+        dd { class: "layers demo-text demo-replies",
+            for layer in use_layers(sent, continues) {
+                div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
+                    for (i, reply) in layer.value.replies.iter().enumerate() {
+                        div { key: "{i}", class: tone(reply),
+                            if let Some(value) = layer.value.value.clone().filter(|_| tone(reply) == "demo-ok") {
+                                Flight {
+                                    class: "",
+                                    face_class: "tag tag-fact",
+                                    source: ".demo-parts:not(.layer-out) > .tag:last-child",
+                                    face: value,
+                                    label: reply.clone(),
+                                }
+                            } else {
+                                div { class: "demo-land", "{reply}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The buffer's label, its bytes counted up as they pour in and down as they go.
+#[component]
+fn Count(change: Change) -> Element {
+    let count = use_count(change);
+    rsx! {
+        "Buffer, {byte_count(count)}"
     }
 }
 
 /// What the bytes have come to at `step`: the reads, the buffer, the parts and the replies.
+/// `last` is the step before it in the scene, and `visit` the visit to the scene.
 #[component]
-fn State(reads: Vec<Read>, step: &'static Step) -> Element {
-    let Some(read) = reads.get(step.read) else {
+fn State(
+    reads: Vec<Read>,
+    step: &'static Step,
+    last: Option<&'static Step>,
+    visit: u32,
+) -> Element {
+    let (Some(read), Some(contents)) = (reads.get(step.read), contents(&reads, step, visit)) else {
         return rsx! {};
     };
-    let settled = matches!(step.stage, Stage::Settled | Stage::Replied);
-    let answered = settled || step.stage == Stage::Returned;
-    let held = if settled {
-        read.kept
+    let is_settled = matches!(step.stage, Stage::Settled | Stage::Replied);
+    let is_answered = is_settled || step.stage == Stage::Returned;
+    let held = read.buffer.len();
+    let (from, to) = if is_settled {
+        (held, read.kept)
     } else {
-        read.buffer.len()
+        (held.saturating_sub(read.len), held)
     };
-    let bytes = read.buffer.get(..held).unwrap_or_default();
-    let parts: Vec<String> = read
+    let id = (visit, step.read, is_settled);
+    let parts: Vec<Part> = read
         .parts
         .iter()
+        .enumerate()
         .take(read.finished(step.stage))
-        .map(|(_, bytes)| payload(bytes))
+        .map(|(i, (_, bytes))| Part::new(read, i, bytes))
         .collect();
-    let returned: Vec<String> = answered
-        .then(|| read.returned.clone())
-        .into_iter()
-        .collect();
+    let before = last
+        .filter(|last| last.read == step.read)
+        .map_or(0, |last| read.finished(last.stage));
     let replies: Vec<String> = reads
         .iter()
         .enumerate()
         .filter(|(i, _)| *i < step.read || (*i == step.read && step.stage == Stage::Replied))
         .filter_map(|(_, read)| read.reply.clone())
         .collect();
+    let value = parts.last().map(|part| part.label.clone());
     rsx! {
         dl { class: "demo-state",
-            dt { "Reads" }
+            dt { "Incoming" }
             Reads {
-                sizes: reads.iter().map(|read| read.len).collect::<Vec<usize>>(),
-                arrived: step.read.saturating_add(1),
+                arrivals: Arrivals {
+                    visit,
+                    sizes: reads.iter().map(|read| read.len).collect(),
+                    arrived: step.read.saturating_add(1),
+                },
             }
             dt {
-                "Buffer, "
-                Fading { text: byte_count(held) }
+                IntoBuffer { arrival: (visit, step.read) }
+                Count { change: Change { from, to, id } }
             }
             dd {
-                Buffer { text: shown(bytes, 0..held), focus: run(bytes, read.focus(step.stage)) }
+                Buffer { contents }
             }
             Label { text: "Parsed", empty: parts.is_empty() }
-            Parts { parts }
-            Label { text: "Parser returns", empty: !answered }
-            Answers { answers: returned }
+            Parts { parts, before }
+            Label { text: "Parser returns", empty: !is_answered }
+            Answer { answer: is_answered.then(|| read.returned.clone()) }
             Label { text: "Client gets", empty: replies.is_empty() }
-            Answers { answers: replies, class: "demo-replies" }
+            Replies { sent: Sent { replies, value } }
         }
     }
 }
@@ -418,31 +791,62 @@ pub(crate) fn StellerDemo() -> Element {
     // Counts presses, so a playing loop that a later press replaced knows to stop.
     let mut turn = use_signal(|| 0_u32);
 
+    // Counts visits to a scene, each of which starts with its bytes on their way in.
+    let mut visit = use_signal(|| 0_u32);
+    let mut held = use_signal(|| false);
+    // Whether the step that is playing has yet to come to rest.
+    let mut moving = use_signal(|| false);
+    let mut live = use_signal(|| false);
+    use_context_provider(|| Motion { live, held });
+
+    let mut go = move |to: Place| {
+        if to.step == 0 {
+            visit.set(visit().wrapping_add(1));
+        }
+        place.set(to);
+    };
     let mut stop = move || {
         turn.set(turn().wrapping_add(1));
+        live.set(true);
         playing.set(false);
+        held.set(false);
     };
     let play = move |_| {
         if playing() {
             stop();
+            held.set(true);
             return;
         }
-        turn.set(turn().wrapping_add(1));
+        let is_first = turn() == 0;
+        let is_resuming = held() && moving();
+        stop();
         let mine = turn();
         playing.set(true);
-        // From the end, or a scene's still first step, the press shows something at once.
-        place.set(place().next().unwrap_or(Place::START));
+        // The press shows something at once: the rest of a motion a pause stopped, the still's
+        // bytes on their way in, or the next step.
+        if is_first && !demo_motion::is_reduced() {
+            go(Place::START);
+        } else if !is_resuming {
+            go(place().next().unwrap_or(Place::START));
+        }
         spawn(async move {
             loop {
-                TimeoutFuture::new(place().dwell()).await;
+                let now = place();
+                moving.set(true);
+                TimeoutFuture::new(now.moving()).await;
                 if turn() != mine {
                     return;
                 }
-                let Some(next) = place().next() else {
+                moving.set(false);
+                TimeoutFuture::new(now.dwell().saturating_sub(now.moving())).await;
+                if turn() != mine {
+                    return;
+                }
+                let Some(next) = now.next() else {
                     playing.set(false);
                     return;
                 };
-                place.set(next);
+                go(next);
             }
         });
     };
@@ -454,12 +858,17 @@ pub(crate) fn StellerDemo() -> Element {
     else {
         return rsx! {};
     };
+    let last = now
+        .step
+        .checked_sub(1)
+        .and_then(|step| scene.steps.get(step));
     let reads = runs.get(now.scene).cloned().unwrap_or_default();
 
     rsx! {
         section {
             // Nothing fades in until a press, so the page opens on the still.
-            class: if turn() == 0 { "demo" } else { "demo demo-live" },
+            class: if live() { "demo demo-live" } else { "demo" },
+            class: if held() { "demo-held" },
             "aria-labelledby": "demo-title",
             h2 { id: "demo-title", "Reading a command" }
             div { class: "demo-controls",
@@ -469,7 +878,7 @@ pub(crate) fn StellerDemo() -> Element {
                         variant: ButtonVariant::Action,
                         onclick: move |_| {
                             stop();
-                            place.set(place().next().unwrap_or(Place::START));
+                            go(place().next().unwrap_or(Place::START));
                         },
                         "Step"
                     }
@@ -482,7 +891,7 @@ pub(crate) fn StellerDemo() -> Element {
                             toggle: true,
                             onclick: move |_| {
                                 stop();
-                                place.set(Place { scene: i, step: 0 });
+                                go(Place { scene: i, step: 0 });
                             },
                             "{scene.name}"
                         }
@@ -499,7 +908,7 @@ pub(crate) fn StellerDemo() -> Element {
                     }
                     Code { code: step.code, line: step.code.line(step.line, step.nth) }
                 }
-                State { reads, step }
+                State { reads, step, last, visit: visit() }
             }
             p { class: "demo-note",
                 "Steller's real parser, before and after the fix, running in your browser. The bytes come from memory instead of a socket."
@@ -588,6 +997,57 @@ mod tests {
                 let lit: String = text[at..at + len].iter().collect();
                 assert_eq!(lit, shown(&read.buffer, focus), "{stage:?}");
             }
+        }
+    }
+
+    #[test]
+    fn the_two_pieces_of_the_buffer_are_its_text() {
+        for read in SCENES.iter().flat_map(Scene::run) {
+            let (head, tail) = head_and_tail(&read.buffer);
+            assert_eq!(head + &tail, shown(&read.buffer, 0..read.buffer.len()));
+        }
+    }
+
+    #[test]
+    fn a_part_flies_from_the_bytes_it_is_made_of() {
+        for read in SCENES.iter().flat_map(Scene::run) {
+            let text: Vec<char> = shown(&read.buffer, 0..read.buffer.len()).chars().collect();
+            for (i, (_, bytes)) in read.parts.iter().enumerate() {
+                let Part { face, at, .. } = Part::new(&read, i, bytes);
+                let from: String = text[at..].iter().take(face.chars().count()).collect();
+                assert_eq!(from, face);
+                assert!(String::from_utf8_lossy(bytes).starts_with(&face), "{face}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_band_ends_up_where_the_parser_stopped() {
+        let stopped = |scene: &Scene, read: usize| {
+            let steps = scene.steps.iter().filter(|step| step.read == read);
+            let returned = steps.clone().find(|step| step.stage == Stage::Returned);
+            let reads = scene.run();
+            let contents = contents(&reads, returned.unwrap(), 0).unwrap();
+            let Focus { run, mark } = contents.focus.unwrap();
+            let total = (contents.head + &contents.tail).chars().count();
+            (run.at, total - run.at - run.len, mark)
+        };
+        // The first read of the split command ends in its value: the last byte.
+        assert_eq!(stopped(&SCENES[1], 0).1, 0);
+        assert_eq!(stopped(&SCENES[1], 0).2, Mark::Bad);
+        // The digits a length should have start at the second character.
+        assert_eq!(stopped(&SCENES[1], 2).0, 1);
+        assert_eq!(stopped(&SCENES[1], 2).2, Mark::Bad);
+        assert_eq!(stopped(&SCENES[2], 0).0, stopped(&SCENES[1], 0).0);
+        assert_eq!(stopped(&SCENES[2], 0).2, Mark::Waiting);
+    }
+
+    #[test]
+    fn a_step_stays_up_until_its_motion_is_over() {
+        let mut place = Some(Place::START);
+        while let Some(now) = place {
+            assert!(now.moving() < now.dwell(), "{now:?}");
+            place = now.next();
         }
     }
 

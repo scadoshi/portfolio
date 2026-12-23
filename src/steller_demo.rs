@@ -390,23 +390,55 @@ impl Read {
         )
     }
 
-    /// The bytes the parser is on at `stage`; empty when it is on none.
+    /// The byte the parser couldn't get past; empty when it finished. That is the first character
+    /// of a length that isn't a digit, and otherwise the last byte, with what should follow it
+    /// missing.
+    fn stopped(&self) -> Range<usize> {
+        let at = match self.returned.as_str() {
+            FRAME => return 0..0,
+            "InvalidLength" => self
+                .buffer
+                .iter()
+                .skip(1)
+                .position(|byte| !byte.is_ascii_digit())
+                .map_or(0, |at| at.saturating_add(1)),
+            _ => self.buffer.len().saturating_sub(1),
+        };
+        at..at.saturating_add(1)
+    }
+
+    /// The bytes the parser is on at `stage`; empty when it is on none. It stays on the byte that
+    /// stopped it for as long as the buffer holds it.
     pub(crate) fn focus(&self, stage: Stage) -> Range<usize> {
         match stage {
             Stage::Header => self.header(),
             Stage::Part(index) | Stage::Got(index) => self.part(index),
-            Stage::Arrived | Stage::Returned | Stage::Settled | Stage::Replied => 0..0,
+            Stage::Returned => self.stopped(),
+            Stage::Settled if self.kept > 0 => self.stopped(),
+            Stage::Arrived | Stage::Settled | Stage::Replied => 0..0,
         }
+    }
+
+    /// Whether the session throws away what the buffer holds because of the parser's answer.
+    pub(crate) fn is_dropped(&self) -> bool {
+        self.kept == 0 && self.returned != FRAME
+    }
+
+    /// The bytes of part `index`'s payload, without its length and line breaks.
+    pub(crate) fn payload(&self, index: usize) -> Range<usize> {
+        self.parts.get(index).map_or(0..0, |(range, payload)| {
+            let end = range.end.saturating_sub(2);
+            end.saturating_sub(payload.len())..end
+        })
     }
 
     /// How many parts the parser has finished by `stage`. Thrown-away bytes take theirs along.
     pub(crate) fn finished(&self, stage: Stage) -> usize {
-        let dropped = self.kept == 0 && self.returned != FRAME;
         match stage {
             Stage::Arrived | Stage::Header => 0,
             Stage::Part(index) => index,
             Stage::Got(index) => index.saturating_add(1),
-            Stage::Settled | Stage::Replied if dropped => 0,
+            Stage::Settled | Stage::Replied if self.is_dropped() => 0,
             Stage::Returned | Stage::Settled | Stage::Replied => self.parts.len(),
         }
     }

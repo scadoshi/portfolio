@@ -3,6 +3,7 @@ pub(crate) mod changelog;
 pub(crate) mod chart;
 pub(crate) mod code_block;
 pub(crate) mod cta;
+pub(crate) mod demo_motion;
 pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod hand;

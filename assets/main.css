@@ -1428,16 +1428,25 @@ p.bench-caption {
 /* === Steller: the demo that reads a command === */
 
 .demo {
-    /* The band: past the page's own color, so it stands out from the panel by
-       itself and its text reads at least as well as the text around it. */
-    --demo-lit: color-mix(in srgb, var(--bg-primary) 50%, #000);
+    /* The band: a wash of the text color over the panel. */
+    --demo-lit: color-mix(in srgb, var(--text-primary) 11%, transparent);
+    --demo-pulse: color-mix(in srgb, var(--text-primary) 20%, transparent);
+    --demo-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
     --demo-in: 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
     --demo-out: 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
     margin-top: var(--space-6);
 }
 
-html:has(.theme-wrapper[class$="-light"]) .demo {
-    --demo-lit: color-mix(in srgb, var(--bg-primary) 30%, #fff);
+/* Their text is paler than most, so a full wash would cost it too much. */
+.theme-ayu-light .demo,
+.theme-kanagawa-light .demo,
+.theme-kanagawa-dragon-light .demo {
+    --demo-pulse: color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+
+.theme-kanagawa-light .demo,
+.theme-kanagawa-dragon-light .demo {
+    --demo-lit: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 /* A value and the ones it replaced share a place, so one fades into the
@@ -1590,6 +1599,17 @@ html:not(.js) .demo-controls {
     position: relative;
 }
 
+.demo-line * {
+    transition: -webkit-text-fill-color var(--demo-in);
+}
+
+/* The wash costs the code some contrast, so the running line's colors move
+   toward the text color, enough that what reads at 4.5:1 off the band still
+   does on it. */
+.demo-lit * {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 60%, var(--text-primary));
+}
+
 .demo-file,
 .demo-state dt {
     color: var(--ink-text-muted, var(--text-muted));
@@ -1598,6 +1618,7 @@ html:not(.js) .demo-controls {
 }
 
 .demo-state {
+    --demo-byte: 0.875rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -1622,11 +1643,52 @@ html:not(.js) .demo-controls {
     margin-bottom: 0;
 }
 
+/* Three full reads and the chevrons between them fill the row. A smaller one
+   takes its share, or its own text's width when that is more. A packet comes
+   in at the row's right end, so the row cuts off what is past it. */
 .demo-reads {
+    --demo-link: 1.75rem;
+    --demo-full: calc((100cqi - 2 * var(--demo-link)) / 3);
+    container-type: inline-size;
+    display: flex;
+    overflow: clip;
+}
+
+.demo-place {
+    flex: none;
+    width: calc(var(--demo-size) * var(--demo-full));
+    min-width: max-content;
+}
+
+.demo-then {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: var(--space-2);
+    flex: none;
+    place-items: center;
+    width: var(--demo-link);
+    transition: opacity var(--demo-in) 160ms;
+}
+
+.demo-then.demo-ahead {
+    opacity: 0;
+    transition: opacity var(--demo-out);
+}
+
+.demo-then svg,
+.demo-into svg {
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: var(--ink-text-muted, var(--text-muted));
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.demo-into {
+    display: inline-block;
+    margin-right: var(--space-1);
+    vertical-align: -0.125em;
 }
 
 .demo-read {
@@ -1635,10 +1697,12 @@ html:not(.js) .demo-controls {
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
     text-align: center;
+    white-space: nowrap;
 }
 
+/* Solid, for the places it passes on its way in. */
 .demo-read-in {
-    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
     color: var(--text-primary);
 }
 
@@ -1655,6 +1719,7 @@ html:not(.js) .demo-controls {
    rounding from wrapping a full row early. */
 .demo .demo-bytes {
     --demo-columns: 35;
+    container-type: inline-size;
     margin: 0;
     padding: var(--space-4);
 }
@@ -1692,7 +1757,291 @@ html:not(.js) .demo-controls {
     background: var(--demo-lit);
     transform: translateX(calc((var(--demo-at) - var(--demo-row) * var(--demo-columns)) * 1ch)) scaleX(var(--demo-len));
     transform-origin: 0 0;
-    transition: transform var(--demo-in);
+    transition: transform var(--demo-in), background-color var(--demo-in);
+}
+
+/* What moves. Each of these is an animation on an element a step put on the
+   page: it ends as the plain element, and a pause can hold it anywhere. */
+.demo-held .demo-state *,
+.demo-held .demo-state *::before,
+.demo-held .demo-state *::after {
+    animation-play-state: paused !important;
+}
+
+/* It slides in from the row's right end, over the places still empty. */
+.demo-packet {
+    position: relative;
+    z-index: 1;
+    animation: demo-packet 460ms var(--demo-ease) both;
+}
+
+.demo .layer:has(> .demo-packet) {
+    z-index: 1;
+    transition: none;
+}
+
+@keyframes demo-packet {
+    from {
+        opacity: 0;
+        transform: translateX(calc(100cqi - var(--demo-place) * (var(--demo-full) + var(--demo-link))));
+    }
+    20% { opacity: 1; }
+}
+
+.demo-nudge {
+    animation: demo-nudge 330ms ease-in-out 340ms 2;
+}
+
+@keyframes demo-nudge {
+    50% { transform: translateY(0.25rem); }
+}
+
+.demo-char {
+    display: inline-block;
+    width: 1ch;
+}
+
+.demo-pour {
+    animation: demo-pour 240ms var(--demo-ease) var(--demo-wait) both;
+}
+
+@keyframes demo-pour {
+    from {
+        opacity: 0;
+        transform: translate(1ch, -1.5em);
+    }
+}
+
+/* A later read's end of the buffer comes as a block from the right, and
+   pushes the one before it into the gap. */
+.demo-tail {
+    position: relative;
+    display: inline-block;
+}
+
+.demo-dock {
+    position: relative;
+    display: inline-block;
+    animation: demo-dock 520ms cubic-bezier(0.3, 0.9, 0.4, 1) 320ms both;
+}
+
+.demo-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.25ch;
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-primary));
+    opacity: 0;
+    animation: demo-block 520ms linear 560ms backwards;
+}
+
+.demo-dock .demo-char {
+    position: relative;
+}
+
+@keyframes demo-dock {
+    from { transform: translateX(100cqi); }
+    70% { transform: translateX(-0.5ch); }
+}
+
+@keyframes demo-block {
+    from, 30% { opacity: 1; }
+}
+
+.demo-pushed {
+    position: absolute;
+    left: 0;
+    opacity: 0;
+    animation: demo-pushed 200ms ease-in 560ms backwards;
+}
+
+@keyframes demo-pushed {
+    from {
+        opacity: 1;
+        transform: none;
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-3ch);
+    }
+}
+
+/* It sets off as what it was where it was, over a short lift, and turns into
+   what it becomes on the way. Across and down ease apart, so it curves. */
+.demo-flight {
+    position: relative;
+    z-index: 2;
+    animation:
+        demo-across 560ms cubic-bezier(0.5, 0, 0.2, 1) var(--demo-wait, 0ms) both,
+        demo-down 560ms cubic-bezier(0.4, 0, 0.6, 1) var(--demo-wait, 0ms) both;
+}
+
+.demo-flight:not(.tag) {
+    display: inline-block;
+}
+
+.demo .demo-flight.tag,
+.demo .demo-face.tag {
+    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+}
+
+/* Brighter while it is off the ground, so it stands out from the panel. */
+.demo-flight.tag::before,
+.demo-face.tag::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--text-primary) 26%, var(--bg-primary));
+    opacity: 0;
+    animation: demo-lift 560ms linear var(--demo-wait, 0ms);
+}
+
+@keyframes demo-lift {
+    15%, 70% { opacity: 1; }
+}
+
+@keyframes demo-across {
+    from, 15% { translate: var(--demo-x, 0) 0; }
+    to { translate: 0 0; }
+}
+
+@keyframes demo-down {
+    from { transform: translateY(var(--demo-y, 0)); }
+    15% { transform: translateY(calc(var(--demo-y, 0px) - 0.375rem)); }
+    to { transform: none; }
+}
+
+.demo-face {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    font-family: var(--font-mono);
+    font-size: var(--demo-byte);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    animation: demo-face 560ms linear var(--demo-wait, 0ms) backwards;
+}
+
+.demo-face.tag {
+    left: 0;
+    font: inherit;
+    font-size: 0.75rem;
+    transform: translateY(-50%);
+}
+
+.demo-label-in {
+    animation: demo-label 560ms linear var(--demo-wait, 0ms) backwards;
+}
+
+@keyframes demo-face {
+    from, 45% { opacity: 1; }
+    65%, to { opacity: 0; }
+}
+
+@keyframes demo-label {
+    from, 45% { opacity: 0; }
+    65%, to { opacity: 1; }
+}
+
+/* The OK says something else than the chip it was, so it waits until the chip
+   is almost down and gone. */
+.demo-face.tag {
+    animation-name: demo-face-late;
+}
+
+.demo-face.tag + .demo-label-in {
+    animation-name: demo-label-late;
+}
+
+@keyframes demo-face-late {
+    from, 65% { opacity: 1; }
+    85%, to { opacity: 0; }
+}
+
+@keyframes demo-label-late {
+    from, 80% { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* The parser waits: a slow pulse, stronger than the band it came from, since
+   it is one character wide. */
+.demo-waiting .demo-row::before {
+    background: var(--demo-pulse);
+    animation: demo-wait 1600ms ease-in-out 240ms infinite;
+}
+
+@keyframes demo-wait {
+    50% { opacity: 0.25; }
+}
+
+/* The parser gives up: the band has stopped on a byte, which turns red, and
+   the panel shakes once. */
+.demo-bad {
+    position: relative;
+}
+
+.demo-bad::after {
+    content: attr(data-char);
+    position: absolute;
+    inset: 0;
+    background: var(--color-error);
+    color: var(--on-color-error, var(--bg-primary));
+    animation: demo-red 120ms linear 220ms backwards;
+}
+
+.demo-fall.demo-bad::after {
+    animation: none;
+}
+
+@keyframes demo-red {
+    from { opacity: 0; }
+}
+
+.demo-shake {
+    animation: demo-shake 380ms linear 320ms;
+}
+
+@keyframes demo-shake {
+    15%, 55% { transform: translateX(-0.3125rem); }
+    35%, 75% { transform: translateX(0.3125rem); }
+    90% { transform: translateX(-0.125rem); }
+}
+
+/* The bytes fall away, and the ones that stood there go at once. */
+.demo-fall {
+    animation: demo-fall 420ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--demo-wait) both;
+}
+
+.demo .layer:has(.demo-fall) {
+    transition: none;
+}
+
+.demo-bytes:has(.layer:not(.layer-out) .demo-fall) .layer-out {
+    display: none;
+}
+
+@keyframes demo-fall {
+    60% { opacity: 1; }
+    to {
+        opacity: 0;
+        transform: translateY(3.5rem) rotate(calc(var(--demo-turn) - 80deg));
+    }
+}
+
+.demo-land {
+    animation: demo-land 420ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+@keyframes demo-land {
+    from {
+        opacity: 0;
+        transform: translateY(-0.875rem);
+    }
+    40% { opacity: 1; }
+    60% { transform: translateY(0.25rem); }
 }
 
 .demo-ok {
@@ -1766,8 +2115,21 @@ html:not(.js) .demo-controls {
         transition: transform var(--demo-in);
     }
 
+    .demo-state {
+        --demo-byte: 0.75rem;
+    }
+
     .demo .demo-bytes {
-        font-size: 0.75rem;
+        font-size: var(--demo-byte);
+    }
+
+    /* Less room between, so three reads and their chevrons keep one row. */
+    .demo-reads {
+        --demo-link: 1.125rem;
+    }
+
+    .demo-read {
+        padding-inline: var(--space-1);
     }
 
     /* The panel's color over the first and last lines, while more are past them. */
@@ -1840,7 +2202,15 @@ html:not(.js) .demo-controls {
         transition: none !important;
     }
 
-    .demo .layer-out {
+    .demo-state *,
+    .demo-state *::before,
+    .demo-state *::after {
+        animation: none !important;
+    }
+
+    .demo .layer-out,
+    .demo-pushed,
+    .demo-fall {
         display: none;
     }
 }
