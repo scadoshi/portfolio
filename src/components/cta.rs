@@ -1,10 +1,10 @@
 //! The site's outbound calls to action, GitHub, X, LinkedIn and Email, as icon
 //! pills: the kit's `nav-cta-icon` with the mark inside and the name as the
-//! link's label and tooltip. The nav bar and the footer draw the same list.
+//! link's label and tooltip, for the nav bar.
 
 use orangui::icons;
 
-/// An outbound link the nav and the footer show as an icon pill.
+/// An outbound link the nav shows as an icon pill.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) struct Cta {
     /// The link's accessible name and tooltip.
@@ -16,7 +16,7 @@ pub(crate) struct Cta {
 }
 
 /// The calls to action, left to right: GitHub, X, LinkedIn, Email. The nav
-/// shows them beside the theme picker and the footer under the copyright.
+/// shows them beside the theme picker, or beside the hamburger once it folds.
 pub(crate) const CTAS: [Cta; 4] = [
     Cta {
         label: "GitHub",

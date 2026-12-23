@@ -1,14 +1,11 @@
-//! The site footer: the copyright and the calls to action (the icon squares
-//! and the Contribute link, as the kit's nav links) in one centered row, as
-//! zwipe.net's footer has them, then the note on how the site is built, whose
-//! links stay links.
+//! The site footer: the copyright and the Contribute link in one centered row,
+//! then the note on how the site is built, whose links stay links. The social
+//! icon squares are the header's alone.
 
 use dioxus::prelude::*;
-use orangui::NavCtaIcon;
 use orangui::icons::ExternalArrow;
 
 use crate::Route;
-use crate::components::cta::CTAS;
 
 /// The site footer, drawn under every page.
 #[component]
@@ -17,14 +14,9 @@ pub fn Footer() -> Element {
         footer { class: "site-footer",
             div { class: "footer-row",
                 p { class: "footer-copy", "\u{00a9} 2026 Scotty Fermo" }
-                // The kit's nav links: the squares sit as the nav's do, and
-                // Contribute on its own page is lit as the nav's current link.
+                // A kit nav link, so on its own page it is lit as the nav's
+                // current link is.
                 ul { class: "nav-links",
-                    for cta in CTAS {
-                        li { key: "{cta.label}",
-                            NavCtaIcon { href: cta.href, label: cta.label, path: cta.path }
-                        }
-                    }
                     li {
                         Link { to: Route::Contribute {}, active_class: "active", "Contribute" }
                     }
