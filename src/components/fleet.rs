@@ -138,6 +138,9 @@ pub fn Fleet() -> Element {
                     }
                 }
             }
+            // The scroller fades out at its sides, which would take a focus ring with it, so the
+            // frame draws the ring.
+            div { class: "chart-frame",
             div { class: "chart-scroll scroll-fade-x",
             // Keyed on the replay count: a theme wipe makes a new key, a new
             // SVG, and every animation below starts over.
@@ -185,6 +188,7 @@ pub fn Fleet() -> Element {
                         }
                     }
                 }
+            }
             }
             }
             }

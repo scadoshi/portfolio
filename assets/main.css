@@ -2194,6 +2194,17 @@ html:not(.js) .demo-controls {
     margin-top: -2.25rem;
 }
 
+/* The scroller's faded sides would take its focus ring with them, so the
+   frame around it draws the ring. */
+.chart-scroll:focus-visible {
+    outline: none;
+}
+
+.chart-frame:has(> .chart-scroll:focus-visible) {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 .theme-wrapper .fleet-metrics,
 .theme-wrapper .bench-commands {
     position: relative;

@@ -162,9 +162,12 @@ pub fn Benchmark() -> Element {
                     }
                 }
             }
+            // The scroller fades out at its sides, which would take a focus ring with it, so the
+            // frame draws the ring.
+            div { class: "chart-frame",
+            div { class: "chart-scroll scroll-fade-x",
             // The chip is placed by percentages of the chart, so it lives in a
             // wrapper that holds only the chart.
-            div { class: "chart-scroll scroll-fade-x",
             div { class: "chart-plot", onmouseleave: move |_| tip.set(None),
             // Keyed on the replay count: a theme wipe makes a new key, a new
             // SVG, and every animation below starts over.
@@ -273,6 +276,7 @@ pub fn Benchmark() -> Element {
             }
             if let Some(tip) = tip() {
                 ChartTip { text: tip.text, left: tip.left, top: tip.top, class: "tag tag-p1" }
+            }
             }
             }
             }
