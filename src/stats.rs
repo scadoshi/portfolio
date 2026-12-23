@@ -45,34 +45,12 @@ pub(crate) struct RepoStats {
     pub counts: Option<Counts>,
 }
 
-/// One day of the contribution calendar.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub(crate) struct Day {
-    /// `YYYY-MM-DD`.
-    pub date: String,
-    /// 0 for none through 4 for the top quartile, GitHub's own shading.
-    pub level: u8,
-}
-
-/// A year of contributions on GitHub across every repository, as the profile
-/// page draws it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub(crate) struct Calendar {
-    pub total: u32,
-    /// Oldest first, without gaps.
-    pub days: Vec<Day>,
-}
-
 /// The body of heron's `GET /stats`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub(crate) struct Snapshot {
     /// RFC 3339 in UTC.
     pub generated_at: String,
     pub repos: Vec<RepoStats>,
-    /// `None` in an answer from before heron served it, or when heron could
-    /// not read it.
-    #[serde(default)]
-    pub calendar: Option<Calendar>,
 }
 
 impl Snapshot {
@@ -106,16 +84,6 @@ pub(crate) fn current(live: Option<&Snapshot>) -> Option<(&Snapshot, Source)> {
     BAKED
         .as_ref()
         .map(|baked| (baked, Source::AsOf(baked.day().to_string())))
-}
-
-/// The contribution calendar and where it came from, when the current snapshot
-/// has one.
-pub(crate) fn calendar(live: Option<&Snapshot>) -> Option<(&Calendar, Source)> {
-    let (snapshot, source) = current(live)?;
-    snapshot
-        .calendar
-        .as_ref()
-        .map(|calendar| (calendar, source))
 }
 
 /// Asks heron for the live numbers. `None` on any failure.
@@ -192,7 +160,6 @@ mod tests {
                     measured_at: "2026-10-01T08:58:00Z".to_string(),
                 }),
             }],
-            calendar: None,
         };
         let (snapshot, source) = current(Some(&live)).expect("the live snapshot");
         assert_eq!(snapshot.repos.first().map(|repo| repo.commits), Some(4242));
