@@ -42,9 +42,9 @@ pub enum Route {
         ProjectDetail { slug: String },
         #[route("/contribute/")]
         Contribute {},
-        // The Projects page is now the nav's section menus, and side quests moved under
-        // Projects. These addresses only ever render the redirect to where
-        // each page went (data::MOVED).
+        // The nav's section menus stand in for the Projects page, and side
+        // quests are projects. These addresses only ever render the redirect
+        // to where each page went (data::MOVED).
         #[route("/projects/")]
         OldProjects {},
         #[route("/side-quests/")]

@@ -1540,13 +1540,9 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin-top: var(--space-1);
 }
 
-/* The all-projects link, then the heatmap under it. */
+/* Home's paragraphs, one step apart. */
 .home .feed-section:last-child p {
     margin: 0 0 var(--space-5);
-}
-
-.home .heatmap {
-    margin: 0;
 }
 
 /* The footer's rule on the home page, full bleed like the feed's, so the
@@ -2163,9 +2159,15 @@ p.bench-caption {
     margin-bottom: var(--space-6);
 }
 
-.home .splash-after .intro {
+/* The about text sits as far over the footer's rule as under the columns'. The
+   page's own bottom padding is part of that space. */
+.home .splash-after p.intro {
     max-width: none;
-    margin: 0 0 var(--space-4);
+    margin: 0;
+}
+
+.home .feed-section:last-child {
+    padding-bottom: calc(var(--space-6) - var(--space-4));
 }
 
 @media (max-width: 1099px) {
