@@ -272,6 +272,61 @@ a.panel-action:visited {
 
 /* === Dropdowns === */
 
+/* The Projects menu: each section's name, muted, over its projects. In the
+   folded menu the groups stack and take the kit's rows of chips. */
+.projects-menu .projects-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: var(--space-2);
+}
+
+.projects-menu .projects-group .nav-dropdown-label {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+/* The trigger is lit on a project's own pages, as a nav link to them would be. */
+.projects-menu.current .nav-dropdown-trigger {
+    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: var(--nav-current);
+}
+
+/* Above the kit's fold the four groups sit side by side, in a menu that grows
+   from the trigger's right end and never passes the window's edge. */
+@media (width > 60rem) {
+    .projects-menu .nav-dropdown-content {
+        width: max-content;
+        max-width: calc(100vw - 2 * var(--space-5));
+        transform-origin: top right;
+    }
+
+    .projects-menu .nav-dropdown-rows {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        align-items: start;
+    }
+
+    .projects-menu .projects-group {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    .projects-menu .projects-group .nav-dropdown-label {
+        margin-top: 0;
+    }
+}
+
+/* In the folded menu the rows open inside the panel, which has a backdrop of
+   its own. The dropdown's would lie over the hamburger and take its tap. */
+@media (max-width: 60rem) {
+    .projects-menu .nav-dropdown-backdrop {
+        display: none;
+    }
+}
+
 /* === Theme Picker === */
 
 /* The theme picker (switcher, sheet, mode toggle) comes from
@@ -1323,7 +1378,7 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
     margin-top: var(--space-6);
 }
 
-/* === Index pages (projects, contribute) ===
+/* === Index pages ===
    Type scale: h1 21px, h2 18px bold, h3 16px bold, body 14px, small 12px muted. */
 
 .index-page {
@@ -1342,12 +1397,12 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 
 /* A feed page (Changelog, Privacy, Contribute) reads in the same 60rem
    column as the plain pages and zwipe.net's text pages, so its title lines
-   up with Projects' and Page not found's. */
+   up with Page not found's. */
 .index-page:not(.flow) > .feed {
     max-width: 60rem;
 }
 
-/* The plain pages (projects, contribute): headings and text on the page
+/* The plain pages: headings and text on the page
    color, no panels, in a reading column. Type scale: the 21/18/16/14/12 scale
    at a 16px root, small text muted. The box holds the side padding, so the
    text gets zwipe.net's 60rem reading column. */
@@ -1360,14 +1415,6 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .flow h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .flow p { margin: 0 0 var(--space-3); }
 .flow .flow-note { font-size: .75rem; color: var(--text-muted); margin: 0 0 var(--space-1); }
-
-/* A project on the index is the kit's row link (.row-link): its name in the
-   link ink, its line muted under it, a fill on hover and press. It sits out
-   by its padding so the text lines up with the column, and the page's own
-   heading and paragraph margins are reset inside it. */
-.project-row { margin: 0 calc(var(--space-3) * -1); }
-.flow .project-row .row-link-title { margin: 0; }
-.flow .project-row .row-link-summary { margin: var(--space-1) 0 0; }
 
 /* The header's brand is the whole name, and the S at phone widths. Both marks
    are the kit's size. */
@@ -2154,10 +2201,6 @@ p.bench-caption {
 .home .splash-after .intro {
     max-width: none;
     margin: 0 0 var(--space-4);
-}
-
-.home p.splash-all {
-    margin: 0;
 }
 
 @media (max-width: 1099px) {

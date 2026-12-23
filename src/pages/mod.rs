@@ -5,4 +5,3 @@ pub(crate) mod home;
 pub(crate) mod moved;
 pub(crate) mod not_found;
 pub(crate) mod privacy;
-pub(crate) mod projects;

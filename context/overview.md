@@ -4,7 +4,7 @@ scottyfermo.com. A Rust developer's portfolio written in Rust: Dioxus, prerender
 
 ## Where things live
 
-Content is data, not markup. Every project is a `Project` const in `src/data.rs` and lives at `/projects/<slug>`. `/projects` lists them all as rows, and the home page shows three of them (`SHOWN` in `pages/home.rs`).
+Content is data, not markup. Every project is a `Project` const in `src/data.rs` and lives at `/projects/<slug>`. The nav's Projects menu (`components/projects_menu.rs`) lists them all by section, and the home page shows three of them (`SHOWN` in `pages/home.rs`).
 
 Adding a project:
 
@@ -20,10 +20,10 @@ src/
   data.rs            every Project and Snippet, MOVED
   stats.rs           every number from heron: baked stats.json, live fetch after load
   stats.json         heron's answer, replaced before each build
-  components/        navbar, footer, project_row, gallery, code_block, linked_text,
+  components/        navbar, projects_menu, footer, gallery, code_block, linked_text,
                      page_meta, fleet, benchmark, hand, chart, cta,
                      orangui_showcase
-  pages/             home, projects, detail, moved (redirects), contribute,
+  pages/             home, detail, moved (redirects), contribute,
                      changelog, privacy, not_found
 assets/              CSS, favicons, the three card images, per-project media, the two ascii logos
 public/              copied to the site root verbatim: sitemap, robots, og image, fonts, highlight.js

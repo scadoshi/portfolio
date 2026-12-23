@@ -44,7 +44,13 @@ fn moved_or_missing(path: &str) -> Element {
     }
 }
 
-/// `/side-quests`, now `/projects`.
+/// `/projects`, whose list is now the nav's Projects menu.
+#[component]
+pub fn OldProjects() -> Element {
+    moved_or_missing("/projects")
+}
+
+/// `/side-quests`, a list of projects as `/projects` was.
 #[component]
 pub fn OldSideQuests() -> Element {
     moved_or_missing("/side-quests")

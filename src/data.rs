@@ -108,7 +108,7 @@ fn opens_a_database_left_at_every_older_version() {
     changelog_path: Some(crate::pages::changelog::CAIRN_CHANGELOG_PATH),
 };
 
-/// The shelves the work sits on. Each is a block on `/projects`, and every
+/// The shelves the work sits on. Each is a group in the nav's Projects menu, and every
 /// project is on exactly one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Section {
@@ -182,12 +182,13 @@ pub(crate) const MOVED: &[Moved] = &[
     // Renames.
     moved("/side-quests/diprotodon/", "/projects/steller/"),
     moved("/side-quests/nighthawk/", "/projects/chickadee/"),
-    // Section pages folded into the one Projects page.
-    moved("/projects/products/", "/projects/"),
-    moved("/projects/systems/", "/projects/"),
-    moved("/projects/tooling/", "/projects/"),
-    moved("/projects/experiments/", "/projects/"),
-    moved("/side-quests/", "/projects/"),
+    // The lists of projects, now the nav's Projects menu.
+    moved("/projects/", "/"),
+    moved("/projects/products/", "/"),
+    moved("/projects/systems/", "/"),
+    moved("/projects/tooling/", "/"),
+    moved("/projects/experiments/", "/"),
+    moved("/side-quests/", "/"),
     moved("/side-quests/cairn/", "/projects/cairn/"),
     moved("/side-quests/chickadee/", "/projects/chickadee/"),
     moved("/side-quests/gotcha/", "/projects/gotcha/"),
@@ -1140,10 +1141,10 @@ mod tests {
     }
 
     #[test]
-    fn the_old_section_pages_lead_to_projects() {
+    fn the_old_section_pages_lead_home() {
         for section in Section::ALL {
             let old = format!("/projects/{}/", section.name().to_lowercase());
-            assert_eq!(moved_to(&old), Some("/projects/"), "{old}");
+            assert_eq!(moved_to(&old), Some("/"), "{old}");
         }
     }
 

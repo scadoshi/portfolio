@@ -6,6 +6,7 @@ use orangui::{
 
 use crate::Route;
 use crate::components::cta::CTAS;
+use crate::components::projects_menu::ProjectsMenu;
 
 /// The whole name in block glyphs, the brand above phone widths.
 const LOGO_NAME: &str = include_str!("../../assets/scotty.txt");
@@ -29,7 +30,7 @@ pub(crate) struct ThemeWipe {
 const ESCAPE_JS: &str =
     "document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dioxus.send(true); });";
 
-/// The site's top bar: brand, the Projects link, the icon pills and the theme picker.
+/// The site's top bar: brand, the Projects menu, the icon pills and the theme picker.
 #[component]
 pub fn Navbar() -> Element {
     let ThemeWipe {
@@ -40,6 +41,13 @@ pub fn Navbar() -> Element {
     let mut open = use_signal(|| false);
     // Handed to ThemePicker, so Escape can close its menu too.
     let theme_open = use_signal(|| false);
+    let mut projects_open = use_signal(|| false);
+    // The phone menu takes the Projects menu inside it shut as it closes.
+    use_effect(move || {
+        if !open() && *projects_open.peek() {
+            projects_open.set(false);
+        }
+    });
     // Escape closes whichever menu is open, the phone menu included.
     use_effect(move || {
         spawn(async move {
@@ -47,6 +55,9 @@ pub fn Navbar() -> Element {
             while keys.recv::<bool>().await.is_ok() {
                 if *open.peek() {
                     open.set(false);
+                }
+                if *projects_open.peek() {
+                    projects_open.set(false);
                 }
                 let mut menu = theme_open;
                 if *menu.peek() {
@@ -89,11 +100,9 @@ pub fn Navbar() -> Element {
             },
             links: rsx! {
                 li {
-                    Link {
-                        to: Route::Projects {},
-                        active_class: "active",
-                        onclick: move |_| open.set(false),
-                        "Projects"
+                    ProjectsMenu {
+                        open: projects_open,
+                        on_pick: move |()| open.set(false),
                     }
                 }
                 // Outbound CTAs as icon pills in palette slot 5. Hidden in

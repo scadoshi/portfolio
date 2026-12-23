@@ -15,10 +15,9 @@ use crate::pages::changelog::CairnChangelog;
 use crate::pages::contribute::Contribute;
 use crate::pages::detail::ProjectDetail;
 use crate::pages::home::Home;
-use crate::pages::moved::{OldSideQuest, OldSideQuests};
+use crate::pages::moved::{OldProjects, OldSideQuest, OldSideQuests};
 use crate::pages::not_found::NotFound;
 use crate::pages::privacy::CairnPrivacy;
-use crate::pages::projects::Projects;
 
 /// Every page on the site, by address. The order matters: the router tries
 /// routes top to bottom, so a fixed path sits above the parameter that would
@@ -33,8 +32,6 @@ pub enum Route {
     #[layout(NavbarLayout)]
         #[route("/")]
         Home {},
-        #[route("/projects/")]
-        Projects {},
         // The App Store listing's privacy policy URL and the release history.
         // Two segments, so neither collides with a project slug.
         #[route("/projects/cairn/privacy/")]
@@ -45,8 +42,11 @@ pub enum Route {
         ProjectDetail { slug: String },
         #[route("/contribute/")]
         Contribute {},
-        // Side quests moved under Projects. These addresses only
-        // ever render the redirect to where each page went (data::MOVED).
+        // The Projects page is now the nav's menu, and side quests moved under
+        // Projects. These addresses only ever render the redirect to where
+        // each page went (data::MOVED).
+        #[route("/projects/")]
+        OldProjects {},
         #[route("/side-quests/")]
         OldSideQuests {},
         #[route("/side-quests/:slug/")]

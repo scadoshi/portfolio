@@ -149,9 +149,6 @@ pub fn Home() -> Element {
                             }
                         }
                         p { class: "intro", "{home_rows::ABOUT}" }
-                        p { class: "splash-all",
-                            Link { to: Route::Projects {}, "All projects" }
-                        }
                     }
                 }
             }
