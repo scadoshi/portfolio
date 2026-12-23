@@ -1369,6 +1369,22 @@ html[data-wipe="left"]::view-transition-new(theme-sheet) {
 .flow .project-row .row-link-title { margin: 0; }
 .flow .project-row .row-link-summary { margin: var(--space-1) 0 0; }
 
+/* The header's brand is the whole name, and the S at phone widths. Both marks
+   are the kit's size. */
+.nav-brand .nav-logo-s {
+    display: none;
+}
+
+@media (max-width: 40rem) {
+    .nav-brand .nav-logo-name {
+        display: none;
+    }
+
+    .nav-brand .nav-logo-s {
+        display: block;
+    }
+}
+
 /* === Home: one feed of full-bleed bands === */
 
 /* The header gets a full-bleed line under it. Local until the kit's NavBar
@@ -1965,53 +1981,6 @@ p.bench-caption {
 
 .home {
     --headline: clamp(2.25rem, 6vw, 5rem);
-}
-
-/* The block-letter name over the headline and as wide as it: 48 columns of
-   JetBrains Mono, 28.8em, against the headline's 7.3em. */
-.home h1.home-title {
-    margin: 0 0 var(--space-4);
-    line-height: 1;
-}
-
-.home-name {
-    display: block;
-    position: relative;
-    width: 28.8em;
-    font-family: "JetBrains Mono", monospace;
-    font-size: calc(var(--headline) * 0.253);
-    font-weight: 400;
-    letter-spacing: normal;
-    line-height: 0.9;
-    white-space: pre;
-    color: var(--logo);
-}
-
-/* The name is served blank for the decode, its art in `data-art`. Without
-   script, or for less motion, the art is drawn settled over it instead. */
-.home-name::before {
-    position: absolute;
-    inset: 0;
-}
-
-:root:not(.js) .home-name {
-    color: transparent;
-}
-
-:root:not(.js) .home-name::before {
-    content: attr(data-art);
-    color: var(--logo);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-name {
-        color: transparent;
-    }
-
-    .home-name::before {
-        content: attr(data-art);
-        color: var(--logo);
-    }
 }
 
 /* The picture, then the headline and the role line. */

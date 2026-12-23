@@ -21,7 +21,7 @@ src/
   stats.rs           every number from heron: baked stats.json, live fetch after load
   stats.json         heron's answer, replaced before each build
   components/        navbar, footer, project_row, gallery, code_block, linked_text,
-                     page_meta, name_art, fleet, benchmark, hand, chart, cta,
+                     page_meta, fleet, benchmark, hand, chart, cta,
                      orangui_showcase
   pages/             home, projects, detail, moved (redirects), contribute,
                      changelog, privacy, not_found

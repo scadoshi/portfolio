@@ -7,7 +7,6 @@ pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod hand;
 pub(crate) mod linked_text;
-pub(crate) mod name_art;
 pub(crate) mod navbar;
 pub(crate) mod orangui_phone;
 pub(crate) mod orangui_showcase;

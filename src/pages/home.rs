@@ -5,7 +5,6 @@ use orangui::{Feed, FeedSection};
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
-use crate::components::name_art::NameArt;
 use crate::components::page_meta::PageMeta;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data};
@@ -127,7 +126,7 @@ pub fn Home() -> Element {
                                 alt: "",
                             }
                             div {
-                                NameArt {}
+                                h1 { class: "sr-only", "Scotty Fermo" }
                                 p { class: "splash-headline", "Rust that runs." }
                                 p { class: "splash-role", "{home_rows::ROLE}" }
                             }
