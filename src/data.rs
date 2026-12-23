@@ -108,6 +108,9 @@ fn opens_a_database_left_at_every_older_version() {
     changelog_path: Some(crate::pages::changelog::CAIRN_CHANGELOG_PATH),
 };
 
+/// The UI kit under Zwipe, Cairn and this site.
+pub(crate) const ORANGUI_REPO: &str = "https://github.com/scadoshi/orangui";
+
 /// The shelves the work sits on. Each is a menu in the nav, and every
 /// project is on exactly one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -136,13 +139,24 @@ impl Section {
         }
     }
 
+    /// A repository listed first in the section's menu with no page here: Orangui is
+    /// what this site is built from, so the site is its demo.
+    pub(crate) fn repo(self) -> Option<Link> {
+        match self {
+            Self::Tooling => Some(Link {
+                label: "Orangui",
+                url: ORANGUI_REPO,
+            }),
+            Self::Products | Self::Systems | Self::Experiments => None,
+        }
+    }
+
     /// The section's projects, in the order they are shown.
     pub(crate) fn projects(self) -> &'static [Project] {
         match self {
             Self::Products => &[ZWIPE, CAIRN],
             Self::Systems => &[STELLER, CHICKADEE, HERON],
             Self::Tooling => &[
-                ORANGUI,
                 HALO_ACTION_IMPORTER,
                 HALO_CUSTOM_FIELD_BUILDER,
                 RUSTMAS,
@@ -288,21 +302,6 @@ if distance_from_start > config.distance_threshold
             }),
         },
     ],
-};
-
-const ORANGUI: Project = Project {
-    name: "Orangui",
-    slug: "orangui",
-    headline_template: "The Rust UI kit under Zwipe, Cairn and this site, with {themes} color themes. This site is the demo, so look around.",
-    repo_url: "https://github.com/scadoshi/orangui",
-    summary: "The UI kit my apps and this site share.",
-    facts: &[],
-    snippets: &[],
-    site: None,
-    store_url: None,
-    play_url: None,
-    privacy_path: None,
-    changelog_path: None,
 };
 
 const HALO_ACTION_IMPORTER: Project = Project {
