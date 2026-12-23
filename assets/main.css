@@ -1568,7 +1568,9 @@ html:not(.js) .demo-controls {
     content: "";
     position: absolute;
     inset: 0 -0.25ch;
-    border-radius: 0.25rem;
+    /* The kit's 14/36 of the height, here a line of bytes. */
+    --chip-radius: calc(var(--demo-byte) * 1.5 * 14 / 36 * var(--corner-scale));
+    border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-primary));
     opacity: 0;
     animation: demo-block 520ms linear 560ms backwards;
@@ -1631,7 +1633,7 @@ html:not(.js) .demo-controls {
     position: absolute;
     z-index: -1;
     inset: 0;
-    border-radius: inherit;
+    border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) 26%, var(--bg-primary));
     opacity: 0;
     animation: demo-lift 560ms linear var(--demo-wait, 0ms);

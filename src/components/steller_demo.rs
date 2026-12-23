@@ -587,9 +587,15 @@ struct Part {
 impl Part {
     fn new(read: &Read, index: usize, bytes: &[u8]) -> Self {
         let range = read.payload(index);
+        // The gap in a long buffer isn't bytes, so the part of the payload before it flies.
+        let end = if read.buffer.len() > LONGEST && range.start < HEAD {
+            range.end.min(HEAD)
+        } else {
+            range.end
+        };
         Self {
             label: payload(bytes),
-            face: shown(&read.buffer, range.clone())
+            face: shown(&read.buffer, range.start..end)
                 .chars()
                 .take(FACE)
                 .collect(),
