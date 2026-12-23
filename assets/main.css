@@ -1076,126 +1076,150 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 .excerpt h2 { margin-top: 0; }
 .excerpt .flow-note { margin: var(--space-2) 0 0; }
 
-/* === The hand of three === */
+/* === The hand of cards === */
 
+/* Sized from its column, so the whole fan stays inside it: at a card width of
+   --w it is 2.65 --w wide, its outer cards' corners hang 0.2 --w under the
+   resting line and its middle ones stand 1.41 --w over it. */
+.project-visual:has(> .hand) {
+    container-type: inline-size;
+}
 .hand {
+    --most: 210px;
+    --w: var(--most);
     position: relative;
-    width: 520px;
-    max-width: 100%;
-    height: 380px;
+    height: calc(var(--w) * 1.61 + 30px);
     margin: 0 auto;
-    perspective: 1100px;
-    --ks: 1;
-    --kr: 1;
-    /* How long a card takes to fly home. */
-    --home: 0.35s;
 }
 /* A card that is up lies over the whole page, the sticky header (101)
-   included. Its box and any box around it that stacks on its own rise at once
-   and come back down when the card is home. */
+   included. Its box and any box around it that stacks on its own rise with it
+   and come back down once every card is home. */
 .hand,
-.proof:has(> .hand) {
+:is(.proof, .project-visual):has(> .hand) {
     position: relative;
     z-index: 0;
-    transition: z-index 0s var(--home, 0.35s);
 }
-.hand:has(.lit, .held),
-.proof:has(.lit, .held) {
+.hand[data-up],
+:is(.proof, .project-visual):has(> .hand[data-up]) {
     z-index: 102;
-    transition: none;
 }
-/* The slot is the hit box and carries the resting fan: the card's place and
-   tilt, so the area under the pointer is where the card sits at rest. Only
-   the card inside lifts, tilts toward the pointer or is pulled, so nothing
-   moves out from under the pointer. */
+/* The slot holds the card's place and never moves. Only its resting shape, below,
+   takes the pointer, and the card itself once it is out. MOTION_JS in hand.rs
+   says when a card is out (data-lift), in front (data-over) and how far each one
+   stands aside (--give). */
 .hand-slot {
-    --a: calc(var(--r) * var(--kr));
+    --hang: calc(var(--drop) * var(--w));
+    --pose: translateY(var(--hang)) rotate(var(--turn));
     position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 210px;
+    bottom: calc(var(--w) * 0.2 + 14px);
+    left: calc(50% + var(--place) * var(--w) * 0.385);
+    width: var(--w);
     margin-left: -105px;
     aspect-ratio: 488 / 680;
-    translate: calc(var(--x) * var(--ks)) 10px;
-    rotate: var(--a);
-    transform-origin: 50% 135%;
     cursor: grab;
     /* A sideways drag pulls the card; a vertical swipe still scrolls the page
        and a pinch still zooms it. */
     touch-action: pan-y pinch-zoom;
     user-select: none;
     z-index: 0;
-    transition: z-index var(--home) linear;
-}
-.hand-slot:nth-child(2) {
-    z-index: 2;
-    translate: calc(var(--x) * var(--ks)) -12px;
-}
-/* Over the other cards while it is up. On the way home it sinks steadily, so
-   it is under a card picked up after it and over the rest until it lands. */
-.hand-slot.lit,
-.hand-slot.held { z-index: 50; transition: none; }
-.hand-slot.held { cursor: grabbing; }
-.hand-card {
-    position: relative;
-    height: 100%;
-    /* On the card, not the image: the image's clip-path would cut it off. */
-    border-radius: var(--chip-radius);
-    box-shadow: var(--shadow-md);
-    transition: transform var(--home) cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.hand-card img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    clip-path: inset(0 round 4.6% / 3.3%);
     pointer-events: none;
 }
-/* A shine that follows the pointer across the card. */
-.hand-card::after {
+.hand-slot[data-over] { z-index: 50; }
+.hand-slot.held { cursor: grabbing; }
+/* The resting shape: it parts with its card but doesn't rise, so the pointer
+   that lit a card still has it. */
+.hand-slot::before {
     content: "";
     position: absolute;
     inset: 0;
-    clip-path: inset(0 round 4.6% / 3.3%);
-    background: radial-gradient(circle at var(--sx) var(--sy), rgb(255 255 255 / 30%), transparent 55%);
-    opacity: 0;
-    transition: opacity 0.2s;
-    pointer-events: none;
+    pointer-events: auto;
 }
-.hand-slot.lit .hand-card::after,
-.hand-slot.held .hand-card::after { opacity: 1; }
-.hand-slot.lit .hand-card {
-    transform: translateY(-50px) scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
+.hand-slot::before,
+.hand-card {
+    transform-origin: 50% 100%;
+    transition: transform 260ms cubic-bezier(0.25, 0.5, 0.25, 1);
 }
-.hand-slot:nth-child(2).lit .hand-card {
-    transform: translateY(-28px) scale(1.07) rotateX(var(--rx)) rotateY(var(--ry));
+.hand-slot::before {
+    transform: translateX(var(--give, 0px)) var(--pose);
 }
-/* A pull is measured on the screen, so it is turned back through the slot's
-   fan angle to move the card where the pointer went. */
-.hand-slot.held .hand-card {
-    --vx: var(--dx);
-    --vy: calc(var(--dy) - 50px);
-    transition: none;
+/* The drag: the pointer's way since the grab, leaning about the point it holds. */
+.hand-drag {
+    height: 100%;
+    transform-origin: 50% 100%;
     transform:
         translate(
-            calc(var(--vx) * cos(var(--a)) + var(--vy) * sin(var(--a))),
-            calc(var(--vy) * cos(var(--a)) - var(--vx) * sin(var(--a)))
+            calc(var(--dx) * var(--follow, 1) + var(--from-x, 0px) + var(--grab-x, 0px)),
+            calc(var(--dy) * var(--follow, 1) + var(--from-y, 0px) + var(--grab-y, 0px))
         )
-        scale(1.1);
+        rotate(var(--lean, 0deg))
+        translate(calc(-1 * var(--grab-x, 0px)), calc(-1 * var(--grab-y, 0px)));
 }
-/* Reduced motion lifts the card and nothing more: no tilt, no shine, no spring. */
+/* Out, the card undoes its pose, rises 1.5rem and grows, all in the one move its
+   neighbors part in. */
+.hand-card {
+    height: 100%;
+    transform: translateX(var(--give, 0px)) var(--pose) rotate(0deg) translateY(0) scale(1);
+}
+.hand-slot[data-lift="out"] .hand-card {
+    pointer-events: auto;
+    transform: translateX(var(--give, 0px)) var(--pose) rotate(calc(-1 * var(--turn)))
+        translateY(calc(-1 * var(--hang) - 1.5rem)) scale(1.06);
+}
+.hand-face {
+    position: relative;
+    height: 100%;
+    pointer-events: none;
+    /* On the face, not the image: the image's clip-path would cut it off. */
+    border-radius: var(--chip-radius);
+    box-shadow: var(--shadow-md);
+}
+/* The printed card's own corner, a pixel in, where a scan shows a light rim. */
+.hand-face img,
+.hand-face::after {
+    clip-path: inset(1px round 5% / 3.6%);
+}
+.hand-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+/* Under a mouse the card leans toward the pointer and wears a soft shine there. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hand-face {
+        transform: perspective(60rem) rotateX(calc(-1 * var(--rx))) rotateY(calc(-1 * var(--ry)));
+        transition: transform 450ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    .hand-slot[data-lift="out"] .hand-face.tilting {
+        transform: perspective(60rem) rotateX(calc(-1 * var(--rx))) rotateY(calc(-1 * var(--ry))) translateY(-0.35rem);
+        transition-duration: 120ms;
+    }
+    .hand-face::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at var(--sx) var(--sy), rgb(255 255 255 / 16%), transparent 60%);
+        opacity: 0;
+        transition: opacity 450ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    .hand-slot[data-lift="out"] .hand-face.tilting::after {
+        opacity: 1;
+        transition-duration: 160ms;
+    }
+}
+/* Reduced motion lifts the card and parts the hand at once, and drags nothing. */
 @media (prefers-reduced-motion: reduce) {
-    .hand,
-    .proof:has(> .hand),
-    .hand-slot,
+    .hand-slot::before,
     .hand-card { transition: none; }
-    .hand-slot.lit .hand-card,
-    .hand-slot:nth-child(2).lit .hand-card { transform: translateY(-40px) scale(1.07); }
-    .hand-card::after { display: none; }
+    .hand-drag { transform: none; }
 }
 @media (max-width: 40rem) {
-    .hand { height: 270px; --ks: 0.775; --kr: 0.92; }
-    .hand-slot { width: 150px; margin-left: -75px; }
+    .hand { --most: 150px; --w: var(--most); }
+    .hand-slot { margin-left: -75px; }
+}
+/* A column narrower than the full-size fan. */
+@container (max-width: 36.25rem) {
+    .hand { --w: min(var(--most), (100cqw - 1.5rem) / 2.65); }
+    .hand-slot { margin-left: calc(var(--w) / -2); }
 }
 
 /* === Changelog (cairn) === */
@@ -1954,30 +1978,18 @@ p.bench-caption {
     margin-bottom: var(--space-5);
 }
 
-/* The hand sized from its column, so the whole fan, turned corners and shadow
-   included, stays in its own box. At a card width of --w the fan is 2.53 --w
-   wide, its turned side cards reach 0.11 --w under their resting line and the
-   raised middle card 1.5 --w over it. */
+/* The hand's cards stay a phone's size here. */
 .splash-section .proof:has(.hand) {
     container-type: inline-size;
 }
 
 .splash-section .hand {
-    --w: min(150px, (100cqw - 1.5rem) / 2.53);
-    height: calc(var(--w) * 1.5 + 30px);
+    --most: 150px;
     margin: 0;
-    --kr: 0.92;
 }
 
 .splash-section .hand-slot {
-    bottom: calc(var(--w) * 0.11 + 16px);
-    width: var(--w);
     margin-left: calc(var(--w) / -2);
-    translate: calc(var(--x) / 80px * var(--w) * 0.41) 10px;
-}
-
-.splash-section .hand-slot:nth-child(2) {
-    translate: 0 -12px;
 }
 
 .home .splash-section .code-content {

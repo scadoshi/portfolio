@@ -12,7 +12,7 @@ Adding a project:
 2. Add its `<loc>` to `public/sitemap.xml`.
 3. If it is one of the three on the home page, add it to `SHOWN`.
 
-A project page is a headline, a few `facts`, links, an optional visual beside them (Zwipe's hand of three cards, Steller's benchmark, Heron's fleet, chosen by slug in `pages/detail.rs`), a gallery when it has media, and its `snippets`, each with a permalink to the real source.
+A project page is a headline, a few `facts`, links, an optional visual beside them (Zwipe's hand of four cards, Steller's benchmark, Heron's fleet, chosen by slug in `pages/detail.rs`), a gallery when it has media, and its `snippets`, each with a permalink to the real source.
 
 ```
 src/
@@ -76,7 +76,7 @@ Every chart is an inline SVG the site draws itself, so it takes the theme's colo
 
 ## The hand
 
-Zwipe's page shows three Magic cards fanned like a hand (`components/hand.rs`). A card lifts and tilts toward the pointer. A press with the primary button or a touch pulls it out and captures the pointer, so the drag follows outside the card and the window, and letting go springs it back. A second pointer is ignored while one holds a card. Cards take `touch-action: pan-y`, so a vertical swipe still scrolls the page. Reduced motion lifts the card with no tilt, shine or spring. The footer carries the Wizards fan-content notice because of these images.
+Home and Zwipe's page show four Magic cards fanned like a hand (`components/hand.rs`), moving as the card hand on app.zwipe.net does. The card under a mouse comes out upright while its neighbors part, and it changes its place in the stack only in a frame where it is clear of them, so no card passes through another. It leans toward the pointer. A press with the primary button or a touch pulls it anywhere and captures the pointer, so the drag follows outside the card and the window, and letting go flies it back into the gap the hand kept open. The Rust side tracks the pointer, `MOTION_JS` moves the cards and `main.css` draws them. A second pointer is ignored while one holds a card. Cards take `touch-action: pan-y`, so a vertical swipe still scrolls the page. Reduced motion lifts the card and parts the hand at once, with no slide, tilt, shine or drag. The footer carries the Wizards fan-content notice because of these images.
 
 ## Source counts
 
