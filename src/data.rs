@@ -569,28 +569,25 @@ const CHICKADEE: Project = Project {
     snippets: &[Snippet {
         title: "Corruption Recovery",
         lang: "rust",
-        code: r"// 10-byte header: [magic: 0x4443 (2B)][crc32 (4B)][len (4B)]
-// If magic or checksum fails, scan forward byte-by-byte
-fn header_read_next(&mut self) -> anyhow::Result<Option<Entry>> {
-    loop {
-        match try_read_header(&mut self.reader) {
-            Ok(entry) => return Ok(Some(entry)),
-            Err(CorruptionType::NotEnoughBytes) => return Ok(None), // EOF
-            Err(CorruptionType::MagicBytesMismatch) => {
-                // Advance 1 byte past the bad position, retry
-                self.reader.seek(SeekFrom::Current(-(HEADER_SIZE as i64 - 1)))?;
-            }
-            Err(CorruptionType::ChecksumMismatch) => {
-                // CRC32 doesn't match, skip this entry
-                self.reader.seek(SeekFrom::Current(-(HEADER_SIZE as i64 - 1)))?;
-            }
-            Err(CorruptionType::ParseError) => {
-                // Magic+CRC valid but wincode parse failed, skip entry
-            }
+        code: r#"fn header_read_next(&mut self) -> anyhow::Result<Option<T>> {
+    let pos = self.stream_position()?;
+    // ...
+    let mut bytes = Vec::<u8>::new();
+    self.read_to_end(&mut bytes)?;
+    for p in 0..bytes.len() {
+        let Some(window) = bytes.get(p..) else { break };
+        if let Ok((entry, len)) = HeaderDeserializer::deserialize(window) {
+            let next = pos
+                .checked_add(u64::try_from(p)?)
+                .and_then(|n| n.checked_add(u64::try_from(len).ok()?))
+                .context("entry offset overflows u64")?;
+            self.seek(SeekFrom::Start(next))?;
+            return Ok(Some(entry));
         }
     }
-}",
-        description: "A crash mid-write can leave partial data in the WAL. Instead of failing on startup, the reader scans past garbage to find the next valid entry. Four distinct corruption types so callers know exactly what went wrong.",
+    Ok(None)
+}"#,
+        description: "A crash mid-write can leave half an entry in the WAL. Startup doesn't fail on it: the reader tries every byte from there until one parses with its magic bytes and checksum intact, and carries on after that entry.",
         source: None,
     }],
     site: None,
