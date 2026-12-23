@@ -2186,16 +2186,27 @@ p.bench-caption {
     }
 }
 
+/* On a phone the words stay beside the picture, the headline on one line at
+   the size the width leaves it. */
 @media (max-width: 760px) {
     .splash-lead {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-5);
+        gap: var(--space-4);
+    }
+
+    .splash-lead > div {
+        flex: 1;
+        min-width: 0;
     }
 
     .splash-avatar {
-        width: 8rem;
-        height: 8rem;
+        width: 6.5rem;
+        height: 6.5rem;
+    }
+
+    .home .splash-lead p.splash-headline {
+        margin-bottom: 0.75rem;
+        font-size: min(6.3vw, 3rem);
+        white-space: nowrap;
     }
 }
 
