@@ -167,7 +167,6 @@ fn NavbarLayout() -> Element {
     use_context_provider(|| components::navbar::ThemeWipe {
         picked,
         shown: follow.shown,
-        follow,
     });
     // Core's css_class() is just "theme-{name}-{mode}".
     let css_class = theme.read().css_class();

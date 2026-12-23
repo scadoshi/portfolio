@@ -1,7 +1,7 @@
 //! One radius, the kit's rule on the portfolio: every container rounds at the panel radius, a box
 //! inside a container takes the panel radius and padding too, and every chip and button rounds at
 //! the chip radius. No rule sets a radius of its own, except the shapes that are no container, chip
-//! or button: the phone mockup, a link's focus ring and a list bullet.
+//! or button: a link's focus ring and a list bullet.
 
 #![expect(
     clippy::string_slice,
@@ -16,13 +16,7 @@ const CSS: &str = include_str!("../assets/main.css");
 const ALLOWED: [&str; 2] = ["var(--panel-radius)", "var(--chip-radius)"];
 
 /// Rules whose shape is no container, chip or button, each keeping its own radius.
-const OUT_OF_SCOPE: [&str; 7] = [
-    // The phone mockup: its frame, its notch, its screen, and the kit's settings list scaled
-    // down inside it.
-    ".phone",
-    ".phone::after",
-    ".phone-viewport",
-    ".theme-wrapper .phone-screen .settings-list",
+const OUT_OF_SCOPE: [&str; 3] = [
     // A footer link's focus ring, which follows its text.
     ".footer-built-repo:focus-visible",
     // A list bullet, a round dot.

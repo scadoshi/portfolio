@@ -36,11 +36,6 @@ fn running_text_fills_its_panel() {
         !CSS.contains("70ch"),
         "no text is capped to a reading measure"
     );
-    let copy = rule(".kit-phone-copy").unwrap_or_default();
-    assert!(
-        !copy.contains("max-width"),
-        "the kit page's copy beside the phone: {copy}"
-    );
 }
 
 #[test]

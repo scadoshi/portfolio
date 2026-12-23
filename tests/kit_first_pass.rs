@@ -124,10 +124,8 @@ const KIT_SECTIONS: [&str; 2] = ["FeedSection", "FeedChannel"];
 
 /// Rules that draw a border but no line between sections, each with why. An entry that no longer
 /// draws one fails, so the list only shrinks.
-const NOT_A_RULE: [(&str, &str); 2] = [
-    (".skip-link", "the skip link's focus box, shown only on Tab"),
-    (".phone", "the phone mockup's bezel on the Orangui page"),
-];
+const NOT_A_RULE: [(&str, &str); 1] =
+    [(".skip-link", "the skip link's focus box, shown only on Tab")];
 
 /// Properties that space things apart: the kit's `--space-1..7` set them.
 const SPACING_PROPS: [&str; 15] = [
@@ -171,14 +169,7 @@ const SIZE_PROPS: [&str; 4] = ["width", "height", "min-width", "min-height"];
 
 /// Rules whose corner is no container, chip or button, each with why: the scope
 /// `tests/one_radius.rs` already keeps out. An entry that sets no radius now fails.
-const NOT_A_CONTROL_CORNER: [(&str, &str); 6] = [
-    (".phone", "the phone mockup's bezel"),
-    (".phone::after", "the phone mockup's notch"),
-    (".phone-viewport", "the phone mockup's glass"),
-    (
-        ".theme-wrapper .phone-screen .settings-list",
-        "the kit's settings list scaled down inside the phone",
-    ),
+const NOT_A_CONTROL_CORNER: [(&str, &str); 2] = [
     (".flow ul.facts li::before", "a list bullet, a round dot"),
     (
         ".footer-built-repo:focus-visible",
@@ -252,7 +243,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 16] = [
     (
         TYPE,
         "main.css .home .intro { font-size: 1.25rem }",
@@ -348,12 +339,6 @@ const NAMED_ALLOWS: [(&str, &str, &str, &str); 18] = [
         "main.css .chart-scroll { margin-top: -2.25rem } (off the scale)",
         "gives the tip's room back to the page, so the chart sits where it would without it",
         "ui-decisions portfolio/first-pass/p-calls.md line 20, P5 (composer 2026-12-20)",
-    ),
-    (
-        "local copies",
-        "src/components/orangui_phone.rs <header class=\"page-header\"> draws the kit's PageHeader by hand",
-        "the phone mock's header keeps the page to one h1; the kit's PageHeader always renders an h1",
-        "ui-decisions portfolio/first-pass/p-calls.md line 39, After lead 236 (composer 2026-12-21)",
     ),
 ];
 

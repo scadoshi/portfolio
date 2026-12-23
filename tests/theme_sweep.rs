@@ -5,14 +5,12 @@
 const SHEET: &str = include_str!("../assets/main.css");
 
 #[test]
-fn nothing_is_a_layer_of_its_own_while_the_themes_drawer_is_open() {
-    let closed = ".theme-wrapper:not(:has(.theme-picker-sheet .bottom-sheet.show)) ";
+fn nothing_on_the_page_is_a_layer_of_its_own() {
     let layers: Vec<&str> = SHEET
         .split('}')
         .filter(|rule| rule.contains("view-transition-name:"))
         .filter_map(|rule| rule.split_once('{'))
         .filter_map(|(selector, _)| selector.trim().lines().last())
         .collect();
-    let want = [".phone-viewport", ".nav-wrapper"].map(|layer| format!("{closed}{layer}"));
-    assert_eq!(layers, want);
+    assert!(layers.is_empty(), "{layers:?}");
 }

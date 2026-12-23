@@ -8,7 +8,6 @@ pub(crate) mod footer;
 pub(crate) mod hand;
 pub(crate) mod linked_text;
 pub(crate) mod navbar;
-pub(crate) mod orangui_phone;
 pub(crate) mod orangui_showcase;
 pub(crate) mod page_meta;
 pub(crate) mod section_menu;

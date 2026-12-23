@@ -1,7 +1,6 @@
 //! Orangui's pieces, live on its own project page: a panel per component,
 //! each with a line on when to use it, the piece running in the site's
-//! theme, and a link to its source. The app pieces run in a phone of their
-//! own ([`super::orangui_phone`]).
+//! theme, and a link to its source.
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
@@ -11,11 +10,9 @@ use orangui::{
     Chip, DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, DialogAction, DialogHostView, Feed,
     GalleryFooter, GalleryFrame, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGrid, HeatHit, HeatReadout,
     HintBullet, HintBullets, HintKey, HintLine, InfoButton, NavDropdown, PasswordInput, Replay,
-    TOAST_CSS, ThemeConfig, area, curve, display_theme_name, heat_span, use_dialog_host,
-    use_heat_pick, use_overlay_back_stack,
+    ThemeConfig, area, curve, display_theme_name, heat_span, use_dialog_host, use_heat_pick,
+    use_overlay_back_stack,
 };
-
-use super::orangui_phone::OranguiPhone;
 
 /// Where the source links point: orangui's default branch.
 const REPO: &str = "https://github.com/scadoshi/orangui/blob/main";
@@ -101,8 +98,8 @@ fn ReplayButton(replay: Signal<u32>) -> Element {
     }
 }
 
-/// Every piece of the kit in a panel of its own, the phone for the app
-/// pieces, and the dialog and banner layers they open into.
+/// Every piece of the kit in a panel of its own, and the
+/// dialog and banner layers they open into.
 #[component]
 pub fn OranguiShowcase() -> Element {
     let stack = use_overlay_back_stack();
@@ -112,10 +109,9 @@ pub fn OranguiShowcase() -> Element {
     let banners = use_signal(Vec::<u32>::new);
 
     rsx! {
-        // The app sheets, for the dialogs, the hints, the password field and
-        // the phone. None of their class names appear elsewhere on the site.
+        // The app sheets, for the dialogs, the hints, and the password
+        // field. None of their class names appear elsewhere on the site.
         document::Style { {APP_CSS} }
-        document::Style { {TOAST_CSS} }
         Feed {
             PanelShowcase {}
             DropdownShowcase {}
@@ -131,7 +127,6 @@ pub fn OranguiShowcase() -> Element {
             ChartShowcase {}
             DiagramShowcase {}
             HeatShowcase {}
-            OranguiPhone {}
         }
         div { class: "banner-stack kit-banners",
             for id in banners() {

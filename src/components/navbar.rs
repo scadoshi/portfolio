@@ -1,8 +1,6 @@
 use dioxus::document;
 use dioxus::prelude::*;
-use orangui::{
-    BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, Replay, ThemeConfig, ThemeFollow, ThemePicker,
-};
+use orangui::{BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, Replay, ThemeConfig, ThemePicker};
 
 use crate::Route;
 use crate::components::cta::CTAS;
@@ -13,14 +11,12 @@ use crate::data::Section;
 const LOGO_S: &str = include_str!("../../assets/s.txt");
 
 /// The site's theme wipe, shared by everything that picks a theme: the nav's
-/// picker and the phone on the orangui page. `picked` takes a pick and sweeps
-/// it across the page; `shown` is what a picker shows as current meanwhile;
-/// `follow` is the same wipe for a theme sheet that waits on it.
+/// picker. `picked` takes a pick and sweeps it across the page; `shown` is
+/// what a picker shows as current meanwhile.
 #[derive(Clone, Copy)]
 pub(crate) struct ThemeWipe {
     pub picked: Signal<ThemeConfig>,
     pub shown: Signal<ThemeConfig>,
-    pub follow: ThemeFollow,
 }
 
 /// Sends `true` on every Escape, for the nav to close its open menu.
