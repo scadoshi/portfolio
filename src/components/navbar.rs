@@ -74,6 +74,7 @@ pub fn Navbar() -> Element {
                 Link {
                     to: Route::Home {},
                     class: "nav-brand",
+                    "aria-label": "Scotty Fermo",
                     onclick: move |_| {
                         open.set(false);
                         // On the home page this runs the entrance again.
