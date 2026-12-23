@@ -714,7 +714,6 @@ p.kit-label {
     aspect-ratio: 414 / 896;
     overflow: hidden;
     border-radius: max(0.15rem, calc(var(--phone-radius) - 1px - var(--phone-inset)));
-    view-transition-name: phone-screen;
 }
 
 /* The app at the phone's own 414 by 896 points, zoomed down to the glass.
@@ -735,8 +734,15 @@ p.kit-label {
     color: var(--text-primary);
 }
 
-/* The phone wipes down its screen as the apps do, whatever way the page
-   around it wipes; light to dark runs back up. */
+/* A theme sweep is one snapshot of the page, with the Themes drawer and its
+   dim in it, so everything under one edge changes together. A pick made on
+   the phone is the exception: no drawer is over the page then, and the phone
+   is a layer of its own that wipes down its screen as the apps do, whatever
+   way the page around it wipes. */
+.theme-wrapper:not(:has(.theme-picker-sheet .bottom-sheet.show)) .phone-viewport {
+    view-transition-name: phone-screen;
+}
+
 ::view-transition-group(phone-screen),
 ::view-transition-old(phone-screen) {
     animation: none;
@@ -751,11 +757,11 @@ html[data-wipe="left"]::view-transition-new(phone-screen) {
     animation-name: theme-wipe-up;
 }
 
-/* The sticky header is a layer of its own, stacked over the phone's so the
+/* The sticky header is then a layer too, stacked over the phone's so the
    phone never wipes across it. It wipes with the page: its clip is measured
    in viewport units from the top of the screen, where it sits, so its edge
    runs level with the page's. */
-.nav-wrapper {
+.theme-wrapper:not(:has(.theme-picker-sheet .bottom-sheet.show)) .nav-wrapper {
     view-transition-name: site-nav;
 }
 
@@ -784,114 +790,6 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 
     html[data-wipe="left"]::view-transition-new(site-nav) {
         animation-name: nav-wipe-up;
-    }
-}
-
-/* The theme sheet is the header's descendant, so without a layer of its own
-   it would be captured inside the header's and clipped to the bar. It gets
-   its own, over the header's, and wipes with the page: the sheet sits on the
-   bottom edge of the viewport, so a clip measured in viewport units from its
-   bottom runs level with the page's edge coming down, and one measured from
-   its own top runs level with the edge coming up. */
-.theme-picker-sheet .bottom-sheet {
-    view-transition-name: theme-sheet;
-}
-
-/* Layer order: site-nav 2, sheet-dim 3, theme-sheet 4. */
-::view-transition-group(theme-sheet) {
-    z-index: 4;
-    animation: none;
-}
-
-::view-transition-old(theme-sheet) {
-    animation: none;
-}
-
-::view-transition-new(theme-sheet) {
-    mix-blend-mode: normal;
-    animation: sheet-wipe-down 0.4s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-html[data-wipe="left"]::view-transition-new(theme-sheet) {
-    animation-name: sheet-wipe-up;
-}
-
-/* From the kit's drawer width the sheet is a drawer along the right edge,
-   and the page sweeps across rather than down, so the sheet's layer sweeps
-   across with it. The clip is a polygon whose edge is placed from the
-   viewport's left through the drawer's place (the kit's: 1rem in from the
-   right, `--drawer-w` wide), so it runs level with the page's edge at every
-   frame. A polygon, not an inset: its points may lie outside the drawer's
-   box, where an inset larger than the box is shrunk to fit it, which an
-   engine animating the clip on its compositor reads as a start at the
-   drawer's own edge. The far corners overhang 1rem for the shadow. */
-@media (min-width: 60rem) {
-    ::view-transition-new(theme-sheet) {
-        --drawer-w: min(24rem, 100vw - 2rem);
-        animation-name: drawer-wipe;
-    }
-
-    html[data-wipe="left"]::view-transition-new(theme-sheet) {
-        animation-name: drawer-wipe-left;
-    }
-}
-
-@keyframes drawer-wipe {
-    from {
-        clip-path: polygon(-1rem -1rem, calc(var(--drawer-w) + 1rem - 100vw) -1rem, calc(var(--drawer-w) + 1rem - 100vw) calc(100% + 1rem), -1rem calc(100% + 1rem));
-    }
-    to {
-        clip-path: polygon(-1rem -1rem, calc(var(--drawer-w) + 1rem) -1rem, calc(var(--drawer-w) + 1rem) calc(100% + 1rem), -1rem calc(100% + 1rem));
-    }
-}
-
-@keyframes drawer-wipe-left {
-    from {
-        clip-path: polygon(calc(var(--drawer-w) + 1rem) -1rem, calc(100% + 1rem) -1rem, calc(100% + 1rem) calc(100% + 1rem), calc(var(--drawer-w) + 1rem) calc(100% + 1rem));
-    }
-    to {
-        clip-path: polygon(calc(var(--drawer-w) + 1rem - 100vw) -1rem, calc(100% + 1rem) -1rem, calc(100% + 1rem) calc(100% + 1rem), calc(var(--drawer-w) + 1rem - 100vw) calc(100% + 1rem));
-    }
-}
-
-/* The sheet's dim is a header descendant that covers the whole page, so it
-   gets its own still layer between the header and the sheet instead of being
-   clipped to the bar. Old and new dims are the same shade, so only the new
-   one draws: with no cross-fade, the two stacked would darken the page for
-   the length of the sweep. */
-.theme-picker-sheet .sheet-backdrop {
-    view-transition-name: sheet-dim;
-}
-
-::view-transition-group(sheet-dim) {
-    z-index: 3;
-    animation: none;
-}
-
-::view-transition-old(sheet-dim) {
-    display: none;
-}
-
-::view-transition-new(sheet-dim) {
-    animation: none;
-    mix-blend-mode: normal;
-}
-
-@keyframes sheet-wipe-down {
-    from {
-        clip-path: inset(0 0 100vh 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@keyframes sheet-wipe-up {
-    from {
-        clip-path: inset(100% 0 0 0);
-    }
-    to {
-        clip-path: inset(calc(100% - 100vh) 0 0 0);
     }
 }
 
