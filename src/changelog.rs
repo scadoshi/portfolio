@@ -113,7 +113,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "The Trends hint says Weeks and Months cover this year and what Active days and All days count, and the Ring shape hint names the counter's screen",
         "Themes open from the palette in the menu, and Settings no longer has a Theme row",
         "Drawers sit on the page color",
-        "Every button has the same gray, and the menu's icons line up with its title",
+        "Every button has the same gray and changes while held, and the menu's icons line up with its title",
         "A yellow tag on Home says how far behind pace the year is",
         "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
         "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",
@@ -141,6 +141,9 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A goal counter on Home sets its figures in two rows of two beside the rings, with full numbers",
         "A counter's screen shows exact counts instead of rounding from ten thousand up",
         "A counter's screen draws its figures as rings and bars in place of rows of numbers",
+        "A counter whose year goal is reached reads goal met, with nothing left to go today, and counts in Home's goals met",
+        "A +1 then a -1 leaves a toast saying the counter is back where it was, in place of +0",
+        "With a hint open, one tap on another ? opens that one, and Escape closes the hint alone",
     ],
 }];
 
