@@ -160,7 +160,7 @@ fn Function(class: &'static str, hidden: Option<&'static str>, running: Running)
             class: "{class} demo-function",
             aria_hidden: hidden,
             style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
-            pre { class: "code-content",
+            pre { class: "code-content scroll-fade-x",
                 code { class: "language-{code.lang}",
                     if line.is_some() {
                         span { class: "demo-band" }

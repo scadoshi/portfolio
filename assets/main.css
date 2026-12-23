@@ -229,16 +229,6 @@ a.panel-action:visited {
     color: var(--text-primary);
 }
 
-/* The :not() lifts the unvisited rule to the specificity of the generic
-   a[class]:hover brighten above, which it would otherwise lose to, leaving
-   the text on that mix while the border goes to the accent. */
-@media (hover: hover) {
-    a.panel-action:not(.tag):hover,
-    a.panel-action:visited:hover {
-        color: var(--accent-primary);
-    }
-}
-
 /* === Dropdowns === */
 
 /* A section's trigger is lit on its projects' own pages, as a nav link to
@@ -363,7 +353,8 @@ a.panel-action:visited {
 .project-detail {
     max-width: var(--page-max);
     margin: 0 auto;
-    padding: 0 var(--space-5) var(--space-4);
+    /* The foot is the page's end gap, whatever the page ends on. */
+    padding: 0 var(--space-5) var(--space-7);
     display: flex;
     flex-direction: column;
     gap: var(--panel-gap);
@@ -416,9 +407,14 @@ a.panel-action:visited {
     margin: 0;
 }
 
-/* The frame clips anything outside it, so a focused block draws its ring
-   inside. */
+/* The code fades out at its sides, which would take the ring's with it, so the
+   frame draws a focused block's ring, just inside. */
 .code-content:focus-visible {
+    outline: none;
+}
+
+.code-block:has(.code-content:focus-visible) {
+    outline: 2px solid var(--accent-primary);
     outline-offset: -2px;
 }
 
@@ -537,7 +533,7 @@ a.panel-action:visited {
    rows, so the code blocks of a pair start on the same line however many
    lines the descriptions run. */
 @media (min-width: 56rem) {
-    .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+    .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; margin-top: 0; }
     .excerpt {
         display: grid;
         grid-row: span 3;
@@ -546,7 +542,7 @@ a.panel-action:visited {
            instead of pushing the block over the next one. */
         grid-template-columns: minmax(0, 1fr);
         row-gap: 0;
-        margin-bottom: var(--space-6);
+        margin-top: var(--space-6);
     }
     .excerpt > * { align-self: start; }
 }
@@ -1285,41 +1281,6 @@ html:not(.js) .demo-controls {
     position: relative;
     min-width: 100%;
     min-height: calc(var(--demo-lines) * 1.5em);
-}
-
-/* The code fades at a side that hides more of it. */
-@property --demo-fade-left {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-@property --demo-fade-right {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-@keyframes demo-fade-left {
-    from { --demo-fade-left: 0px; }
-    10%, to { --demo-fade-left: 2rem; }
-}
-
-@keyframes demo-fade-right {
-    from, 90% { --demo-fade-right: 2rem; }
-    to { --demo-fade-right: 0px; }
-}
-
-@supports (animation-timeline: scroll()) {
-    .demo-code .code-content {
-        --demo-mask-x: linear-gradient(to right, transparent, #000 var(--demo-fade-left), #000 calc(100% - var(--demo-fade-right)), transparent);
-        -webkit-mask-image: var(--demo-mask-x);
-        mask-image: var(--demo-mask-x);
-        animation:
-            demo-fade-left linear both,
-            demo-fade-right linear both;
-        animation-timeline: scroll(self inline), scroll(self inline);
-    }
 }
 
 /* The band runs the width of the box, out over the padding the lines sit in. */
