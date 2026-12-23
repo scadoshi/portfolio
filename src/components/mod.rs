@@ -1,4 +1,7 @@
 pub(crate) mod benchmark;
+pub(crate) mod cairn_celebration;
+pub(crate) mod cairn_counter;
+pub(crate) mod cairn_ring;
 pub(crate) mod changelog;
 pub(crate) mod chart;
 pub(crate) mod chickadee_demo;

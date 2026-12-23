@@ -3,6 +3,7 @@ use orangui::icons::{self, ExternalArrow};
 use orangui::{LinkButton, NavCtaIcon};
 
 use crate::components::benchmark::Benchmark;
+use crate::components::cairn_counter::CairnCounter;
 use crate::components::chickadee_demo::ChickadeeDemo;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
@@ -25,9 +26,10 @@ fn visual(project: &Project) -> Option<Element> {
     }
 }
 
-/// The demo under the intro, for the projects whose code runs on the page.
+/// The demo under the intro: a project's code running on the page, or Cairn's counter to press.
 fn demo(project: &Project) -> Element {
     match project.slug {
+        "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
         "steller" => rsx! { StellerDemo {} },
         _ => rsx! {},

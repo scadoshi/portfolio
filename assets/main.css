@@ -2162,6 +2162,438 @@ html:not(.js) .demo-controls {
     }
 }
 
+/* === Cairn: a counter to press === */
+
+/* The ring, its easing and the celebrations below are Cairn's own
+   (assets/main.css there), at the size of a page instead of a phone. */
+.cairn-counter {
+    margin-top: var(--space-6);
+}
+
+.cairn-counter h2 {
+    margin: 0;
+}
+
+.cairn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+/* The kit's chip rule comes later in the page, so this one names more. */
+.cairn-counter .cairn-to-go {
+    --tone: var(--color-progress);
+    --tone-ink: var(--ink-color-progress, var(--color-progress));
+}
+
+.cairn-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+}
+
+.cairn-ring {
+    flex: none;
+    width: 10rem;
+    height: 10rem;
+}
+
+.cairn-figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+.cairn-figure b {
+    color: var(--text-primary);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.cairn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.cairn-key {
+    width: 0.625rem;
+    height: 0.625rem;
+    fill: var(--ring);
+}
+
+.cairn-ring,
+.cairn-key {
+    --ring: var(--color-progress);
+}
+
+/* A met goal turns the ring, its ends and the mark to success. */
+.cairn-met {
+    --ring: var(--ink-color-success, var(--color-success));
+}
+
+/* Where a theme's progress and success would share a hue, progress takes
+   another the theme has, as in Cairn. */
+:is(.theme-rose-pine-dark, .theme-rose-pine-light) .cairn-counter {
+    --color-progress: var(--palette-5);
+    --ink-color-progress: var(--ink-palette-5, var(--palette-5));
+}
+
+:is(.theme-protanopia-dark, .theme-protanopia-light) .cairn-counter {
+    --color-progress: var(--palette-2);
+    --ink-color-progress: var(--ink-palette-2, var(--palette-2));
+}
+
+:is(.theme-deuteranopia-dark, .theme-deuteranopia-light, .theme-tritanopia-dark, .theme-tritanopia-light) .cairn-counter {
+    --color-progress: var(--palette-1);
+    --ink-color-progress: var(--ink-palette-1, var(--palette-1));
+}
+
+/* Light themes whose own hues read under 4.5:1 as text darken a chip's ink
+   toward black, by the share of the hue each can keep, as in Cairn. */
+.theme-ayu-light .cairn-chips { --chip-ink-keep: 59%; }
+.theme-catppuccin-light .cairn-chips { --chip-ink-keep: 63%; }
+.theme-everforest-light .cairn-chips { --chip-ink-keep: 58%; }
+.theme-rose-pine-light .cairn-chips { --chip-ink-keep: 60%; }
+.theme-solarized-light .cairn-chips { --chip-ink-keep: 71%; }
+.theme-tokyo-night-light .cairn-chips { --chip-ink-keep: 72%; }
+
+:is(.theme-ayu-light, .theme-catppuccin-light, .theme-everforest-light, .theme-rose-pine-light, .theme-solarized-light, .theme-tokyo-night-light) .cairn-chips .stat-chip {
+    --tone-ink: color-mix(in srgb, var(--tone) var(--chip-ink-keep), black);
+}
+
+.cairn-track,
+.cairn-fill {
+    fill: none;
+    stroke: var(--ring);
+}
+
+.cairn-track {
+    stroke-opacity: 0.18;
+}
+
+.cairn-fill {
+    /* The gap is long enough that no second dash starts on the line. */
+    stroke-dasharray: 100 200;
+    transition:
+        stroke-dashoffset 400ms ease-out,
+        offset-distance 400ms ease-out,
+        stroke 400ms ease-out,
+        fill 400ms ease-out;
+}
+
+.cairn-fill.cairn-end {
+    fill: var(--ring);
+    stroke: none;
+}
+
+/* An empty ring's ends would still draw a dot at twelve o'clock. They hide
+   only once the fill has run back to nothing. */
+.cairn-fill.cairn-empty {
+    opacity: 0;
+    transition:
+        stroke-dashoffset 400ms ease-out,
+        offset-distance 400ms ease-out,
+        opacity 0s linear 400ms;
+}
+
+.cairn-steps {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 24rem;
+    margin-top: var(--space-5);
+}
+
+.cairn-steps > .btn-action {
+    flex: 1;
+}
+
+.cairn-counter .cairn-note {
+    margin: var(--space-4) 0 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+/* Without script nothing answers a press. */
+html:not(.js) .cairn-steps {
+    display: none;
+}
+
+/* Over the whole page, header included, and never in the way of a press. */
+.celebrate {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* A level up: the screen lifts, a band of light runs up it, sparks go with
+   it, and the words land. Tinted with the theme accent rather than white,
+   which is what separates it from the plain flash it used to be. */
+.celebrate-levelup::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tint);
+    animation: levelup-lift 700ms ease-out forwards;
+}
+
+.levelup-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 30vh;
+    background: linear-gradient(
+        to top,
+        transparent,
+        color-mix(in srgb, var(--tint) 20%, transparent),
+        color-mix(in srgb, var(--tint) 75%, white),
+        color-mix(in srgb, var(--tint) 20%, transparent),
+        transparent
+    );
+    animation: levelup-rise 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+/* Small sparks carried up with the beam, drifting sideways as they go so
+   they do not read as a grid. */
+.levelup-spark {
+    position: absolute;
+    bottom: -2vh;
+    width: 0.3rem;
+    height: 0.3rem;
+    overflow: visible;
+    fill: var(--tint);
+    filter: drop-shadow(0 0 0.4rem var(--tint));
+    opacity: 0;
+    animation-name: levelup-spark;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+/* The words themselves: overshoot, settle, hold, gone. Letter spacing and
+   the hard shadow are the arcade part. */
+.levelup-word {
+    position: absolute;
+    top: 38%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    /* The spacing is between characters, so the last one pushes the line
+       off center by one gap without this. */
+    text-indent: 0.35em;
+    color: var(--tint);
+    text-shadow: 0 0 1.2rem var(--tint);
+    opacity: 0;
+    animation: levelup-word 1000ms cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+
+@keyframes levelup-rise {
+    from {
+        transform: translateY(100vh);
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    to {
+        transform: translateY(-32vh);
+        opacity: 0;
+    }
+}
+
+/* Peaks while the band is mid-screen, so the lift reads as the band's own
+   glow rather than a separate flash. */
+@keyframes levelup-lift {
+    from {
+        opacity: 0;
+    }
+    45% {
+        opacity: 0.1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes levelup-spark {
+    from {
+        transform: translate(0, 0) scale(0.6);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    to {
+        transform: translate(var(--drift), -95vh) scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes levelup-word {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    35% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    50% {
+        transform: scale(1);
+    }
+    75% {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.confetti-piece {
+    position: absolute;
+    top: -6vh;
+    width: 0.5rem;
+    height: 0.8rem;
+    opacity: 0;
+    animation-name: confetti-fall;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+/* The theme's own hues, each falling back to the accent. */
+.confetti-color-0 { fill: var(--hue-blue, var(--accent-primary)); }
+.confetti-color-1 { fill: var(--hue-orange, var(--accent-primary)); }
+.confetti-color-2 { fill: var(--hue-green, var(--accent-primary)); }
+.confetti-color-3 { fill: var(--hue-purple, var(--accent-primary)); }
+
+@keyframes confetti-fall {
+    from {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    to {
+        transform: translateY(110vh) rotate(540deg);
+        opacity: 0;
+    }
+}
+
+/* Party poppers: two barrels in the bottom corners firing up and inward. */
+/* Held a little above the bottom edge, so there is visible screen below for
+   the pieces to fall through. At bottom: 0 the descent happened entirely
+   outside the clip and read as the pieces being snatched away. */
+.popper {
+    position: absolute;
+    bottom: 12vh;
+    width: 0;
+    height: 0;
+}
+
+.popper-left {
+    left: 4vw;
+}
+
+.popper-right {
+    right: 4vw;
+}
+
+.popper-arc {
+    position: absolute;
+    /* Slightly eased, so the sideways drift bleeds off as the piece falls
+       rather than sliding at a constant rate all the way down. */
+    animation: popper-across 1900ms cubic-bezier(0.1, 0.5, 0.3, 1) forwards;
+}
+
+.popper-bit {
+    display: block;
+    width: 0.45rem;
+    height: 0.7rem;
+    opacity: 0;
+    /* No timing function here: each keyframe sets its own, because a rise
+       and a fall need opposite curves and one function applies to both. */
+    animation: popper-up 1900ms linear forwards;
+}
+
+@keyframes popper-across {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(var(--dx));
+    }
+}
+
+/* A lob: decelerating up to the apex, accelerating down from it, which is
+   what gravity looks like. The piece then fades out in mid-air rather than
+   reaching an edge, because a burst launched from the bottom corners has
+   almost no screen below it to fall through, and anything crossing that
+   edge gets cut mid-flight however long the animation runs. */
+@keyframes popper-up {
+    from {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+        animation-timing-function: cubic-bezier(0.12, 0.7, 0.3, 1);
+    }
+    6% {
+        opacity: 1;
+    }
+    35% {
+        transform: translateY(var(--dy)) rotate(calc(var(--spin) * 0.5));
+        animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55);
+    }
+    60% {
+        opacity: 1;
+    }
+    to {
+        transform: translateY(4vh) rotate(var(--spin));
+        opacity: 0;
+    }
+}
+
+/* One of three theme colors for each level up in a row. */
+.tint-0 {
+    --tint: var(--hue-blue, var(--accent-primary));
+}
+
+.tint-1 {
+    --tint: var(--hue-purple, var(--accent-primary));
+}
+
+.tint-2 {
+    --tint: var(--color-progress);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .celebrate {
+        display: none;
+    }
+
+    .cairn-fill,
+    .cairn-fill.cairn-empty {
+        transition: none;
+    }
+}
+
 /* === Charts === */
 
 /* Holds a chart and its hover chip, and nothing else, so the chip's

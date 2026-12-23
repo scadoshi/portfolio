@@ -48,59 +48,10 @@ const CAIRN: Project = Project {
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     facts: &[
-        "Hexagonal in one crate. The domain never touches Dioxus, rusqlite or the clock: today is an argument, which is what makes the stats testable and what will let them run on a watch",
-        "Events are the source of truth and daily totals are derived, so changing when a day starts rebuilds history instead of losing it",
-        "The hourly quote is a pure function of the clock hour, so there is no cache to invalidate. The stride through the list is coprime with its length, so all 72 appear before any repeat",
-        "Every deploy backs the phone up first, because it holds taps that exist nowhere else",
+        "Every tap is kept and the daily totals are worked out from them, so changing when a day starts loses nothing",
+        "The counting code never touches the UI, the database or the clock, so its tests need none of them",
     ],
-    snippets: &[
-        Snippet {
-            title: "The quote with no state",
-            lang: "rust",
-            code: r"/// The quote for the hour that `at` falls in.
-pub fn for_time<Tz: TimeZone>(at: &DateTime<Tz>) -> Option<&'static Quote> {
-    at_hour(at.timestamp().div_euclid(3600))
-}
-
-pub fn at_hour(hours: i64) -> Option<&'static Quote> {
-    let len = QUOTES.len();
-    // The empty check is load-bearing, not defensive: rem_euclid(0) is a
-    // divide by zero, which took the whole screen down while this list was
-    // still being filled in.
-    if len == 0 {
-        return None;
-    }
-    let slot = usize::try_from(hours.rem_euclid(i64::try_from(len).ok()?)).ok()?;
-    QUOTES.get(slot.wrapping_mul(STEP) % len)
-}",
-            description: "Whole hours since the epoch, so it turns over on the hour rather than an hour after launch. Nothing is written down, so nothing can drift. The comment is there because I shipped the divide by zero to my own phone.",
-            source: None,
-        },
-        Snippet {
-            title: "The test the suite was missing",
-            lang: "rust",
-            code: r#"/// Every other store test starts from `in_memory()`, which is version 0,
-/// so all five rungs always run and the version guards are never
-/// exercised. That leaves the path a real phone takes, an existing
-/// database being upgraded, with no coverage at all: changing
-/// `if version < 5` to `if version < 4` used to pass the whole suite
-/// while breaking every install that already had data.
-#[test]
-fn opens_a_database_left_at_every_older_version() {
-    let ladder = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7];
-    for version in 1..=SCHEMA_VERSION {
-        let steps = &ladder[..usize::try_from(version).unwrap()];
-        let s = SqliteStore::open(&aged_db(&dir, version, steps))
-            .unwrap_or_else(|e| panic!("v{version} database would not open: {e}"));
-        let list = s.list_counters()
-            .unwrap_or_else(|e| panic!("v{version} database would not read: {e}"));
-        assert_eq!(list.len(), 1, "v{version} lost the existing counter");
-    }
-}"#,
-            description: "Found by mutation testing rather than by reading. Two one-character changes to the migration ladder passed all 64 tests while breaking every existing install, because nothing ever opened a database that already had a version.",
-            source: None,
-        },
-    ],
+    snippets: &[],
     site: None,
     store_url: Some(crate::pages::changelog::CAIRN_APP_STORE_URL),
     play_url: None,
