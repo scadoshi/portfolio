@@ -194,7 +194,7 @@ impl Act {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Tile {
     pub key: String,
-    /// What it shows: "ann oslo", "cat deleted", or a key alone when a read wants it.
+    /// What it shows: "ann oslo", "cat gone", or a key alone when a read wants it.
     pub text: String,
     /// The number of the file it is in, or was read from.
     pub file: Option<usize>,
@@ -205,7 +205,7 @@ impl Tile {
         let key = entry.key();
         Self {
             key: key.to_string(),
-            text: format!("{key} {}", entry.value().unwrap_or("deleted")),
+            text: format!("{key} {}", entry.value().unwrap_or("gone")),
             file,
         }
     }
@@ -532,12 +532,12 @@ fn run() -> Option<Vec<Scene>> {
     Some(vec![
         Scene {
             name: "Writes",
-            summary: "Writes land in a table in memory. Each time it is flushed, it becomes a file.",
+            summary: "Writes land in a table in memory. A flush makes it a file.",
             steps: writes,
         },
         Scene {
             name: "The merge",
-            summary: "Three files become one. A heap hands over the smallest key, and old and deleted entries drop out.",
+            summary: "A heap hands over the smallest key. Old and deleted entries drop out.",
             steps: merge,
         },
         Scene {
@@ -667,14 +667,14 @@ mod tests {
                 "ann oslo",
                 "bob kyoto",
                 "bob lima",
-                "cat deleted",
+                "cat gone",
                 "cat rome",
                 "dan cairo",
                 "eve quito"
             ]
         );
         assert_eq!(of(Act::Stale), ["bob lima", "cat rome"]);
-        assert_eq!(of(Act::Deleted), ["cat deleted"]);
+        assert_eq!(of(Act::Deleted), ["cat gone"]);
         for step in steps {
             assert!(step.waiting.is_sorted_by(|a, b| a.key <= b.key), "{step:?}");
         }

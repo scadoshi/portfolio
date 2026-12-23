@@ -1903,6 +1903,7 @@ html:not(.js) .demo-controls {
 .demo-store {
     --demo-gap: 0.25rem;
     --demo-entry: 1.5rem;
+    --chip-radius: calc(var(--demo-entry) * 14 / 36 * var(--corner-scale));
     /* How tall a byte is in a file's block. */
     --demo-per-byte: 0.0625rem;
     container-type: inline-size;
@@ -1929,8 +1930,9 @@ html:not(.js) .demo-controls {
     grid-column: 2 / -1;
 }
 
-.demo-pair dd {
+.demo-store .demo-pair dd {
     grid-column: 1 / -1;
+    margin-bottom: var(--space-4);
 }
 
 .demo-seats {
@@ -1987,7 +1989,8 @@ html:not(.js) .demo-controls {
     z-index: -1;
     inset: 0;
     border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
+    corner-shape: inherit;
+    background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
     transition: opacity var(--demo-in), background-color var(--demo-in);
 }
 
@@ -1996,11 +1999,11 @@ html:not(.js) .demo-controls {
 }
 
 .demo-picked::before {
-    background: color-mix(in srgb, var(--text-primary) 30%, var(--bg-primary));
+    background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-primary));
 }
 
 @keyframes demo-pick {
-    40% { transform: translateY(-0.25rem) scale(1.08); }
+    40% { transform: translateY(-0.375rem) scale(1.16); }
 }
 
 .demo-spent {
@@ -2094,6 +2097,7 @@ html:not(.js) .demo-controls {
     z-index: -1;
     inset: 0;
     border-radius: var(--chip-radius);
+    corner-shape: inherit;
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     transform-origin: 50% 0;
     transition: background-color var(--demo-in);

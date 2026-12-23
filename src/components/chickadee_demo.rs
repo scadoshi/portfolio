@@ -176,7 +176,11 @@ fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Ele
                         Entry {
                             text: tile.text,
                             look: if i < file.read { Look::Spent } else { Look::Plain },
-                            from: From::Place(format!("table-{i}"), stagger(i)),
+                            from: if grows {
+                                From::Place(format!("table-{i}"), stagger(i))
+                            } else {
+                                From::Nowhere
+                            },
                         }
                     }
                 }
