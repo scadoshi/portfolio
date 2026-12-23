@@ -112,10 +112,12 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                     section { key: "{project.slug}-{snippet.title}", class: "excerpt",
                         h2 { "{snippet.title}" }
                         p { "{snippet.description}" }
-                        CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
-                        if let Some(source) = &snippet.source {
-                            div { class: "excerpt-source",
-                                a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
+                        div {
+                            CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
+                            if let Some(source) = &snippet.source {
+                                div { class: "excerpt-source",
+                                    a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
+                                }
                             }
                         }
                     }

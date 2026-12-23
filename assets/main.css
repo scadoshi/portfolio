@@ -1044,14 +1044,14 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 .link-row a.nav-cta-icon:visited { color: var(--text-primary); }
 
 .excerpts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6) var(--panel-gap); margin-top: var(--space-6); }
-/* Side by side, an excerpt's title, line, code and source take four shared
+/* Side by side, an excerpt's title, line and code take three shared
    rows, so the code blocks of a pair start on the same line however many
    lines the descriptions run. */
 @media (min-width: 56rem) {
     .excerpts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
     .excerpt {
         display: grid;
-        grid-row: span 4;
+        grid-row: span 3;
         grid-template-rows: subgrid;
         row-gap: 0;
         margin-bottom: var(--space-6);
@@ -1061,6 +1061,7 @@ html[data-wipe="left"]::view-transition-new(site-nav) {
 .excerpt h2 { margin-top: 0; }
 /* The code's source, a button like every link that stands on its own. */
 .excerpt-source { margin-top: var(--space-4); }
+.excerpt .code-block { margin-bottom: 0; }
 
 /* === The hand of cards === */
 
