@@ -2164,7 +2164,7 @@ html:not(.js) .demo-controls {
 
 /* === Cairn: a counter to press === */
 
-/* The ring, its easing and the celebrations below are Cairn's own
+/* The rings, their easing and the celebrations below are Cairn's own
    (assets/main.css there), at the size of a page instead of a phone. */
 .cairn-counter {
     margin-top: var(--space-6);
@@ -2187,6 +2187,7 @@ html:not(.js) .demo-controls {
     --tone-ink: var(--ink-color-progress, var(--color-progress));
 }
 
+/* The rings take the room the figures leave, up to their full size. */
 .cairn-progress {
     display: flex;
     align-items: center;
@@ -2194,10 +2195,27 @@ html:not(.js) .demo-controls {
     margin-top: var(--space-5);
 }
 
-.cairn-ring {
+.cairn-rings {
+    flex: 0 1 10rem;
+    min-width: 4.5rem;
+    aspect-ratio: 1;
+}
+
+.cairn-figures {
     flex: none;
-    width: 10rem;
-    height: 10rem;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: var(--space-3) var(--space-5);
+}
+
+@media (max-width: 40rem) {
+    .cairn-progress {
+        gap: var(--space-3);
+    }
+
+    .cairn-figures {
+        column-gap: var(--space-3);
+    }
 }
 
 .cairn-figure {
@@ -2205,12 +2223,13 @@ html:not(.js) .demo-controls {
     flex-direction: column;
     gap: var(--space-1);
     color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.875rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
 }
 
 .cairn-figure b {
     color: var(--text-primary);
-    font-size: 2rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
@@ -2219,21 +2238,23 @@ html:not(.js) .demo-controls {
 .cairn-label {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
 }
 
 .cairn-key {
-    width: 0.625rem;
-    height: 0.625rem;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
     fill: var(--ring);
 }
 
-.cairn-ring,
-.cairn-key {
-    --ring: var(--color-progress);
-}
+/* Each period's own color, as in Cairn: today the theme's progress, the month
+   purple and the year blue, each falling back to an accent the theme has. */
+.cairn-day { --ring: var(--color-progress); }
+.cairn-month { --ring: var(--hue-purple, var(--accent-tertiary)); }
+.cairn-year { --ring: var(--hue-blue, var(--accent-primary)); }
 
-/* A met goal turns the ring, its ends and the mark to success. */
+/* A met goal turns its ring, the ends and the mark to success. */
 .cairn-met {
     --ring: var(--ink-color-success, var(--color-success));
 }
@@ -2293,6 +2314,10 @@ html:not(.js) .demo-controls {
     stroke: none;
 }
 
+.cairn-fill.cairn-round {
+    stroke-linecap: round;
+}
+
 /* An empty ring's ends would still draw a dot at twelve o'clock. They hide
    only once the fill has run back to nothing. */
 .cairn-fill.cairn-empty {
@@ -2301,6 +2326,11 @@ html:not(.js) .demo-controls {
         stroke-dashoffset 400ms ease-out,
         offset-distance 400ms ease-out,
         opacity 0s linear 400ms;
+}
+
+/* A morph moves the lines frame by frame, so the fills follow at once. */
+.cairn-morphing .cairn-fill {
+    transition: none;
 }
 
 .cairn-steps {
@@ -2314,6 +2344,25 @@ html:not(.js) .demo-controls {
     flex: 1;
 }
 
+.cairn-shape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-5);
+}
+
+.cairn-shape-label {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+.cairn-shapes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 .cairn-counter .cairn-note {
     margin: var(--space-4) 0 0;
     color: var(--ink-text-muted, var(--text-muted));
@@ -2321,7 +2370,7 @@ html:not(.js) .demo-controls {
 }
 
 /* Without script nothing answers a press. */
-html:not(.js) .cairn-steps {
+html:not(.js) :is(.cairn-steps, .cairn-shape) {
     display: none;
 }
 
