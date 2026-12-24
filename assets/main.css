@@ -1285,8 +1285,14 @@ html:not(.js) .demo-controls {
     line-height: 1.5;
 }
 
-/* A key or a command in a sentence. It leaves the line's height to the text around it. */
+/* A key or a command in a sentence, on a faint fill as tall as the code font's own box, 1.32em.
+   It leaves the line's height to the text around it. */
 .demo :is(.demo-summary, .demo-says) code {
+    --chip-radius: calc(1.32em * 14 / 36 * var(--corner-scale));
+    padding: 0 0.1875em;
+    border-radius: var(--chip-radius);
+    background: var(--demo-lit);
+    color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     line-height: 0;
 }
