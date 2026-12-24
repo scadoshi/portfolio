@@ -309,12 +309,13 @@ fn labels(act: Act) -> (&'static str, &'static str) {
     }
 }
 
-/// What the entries have come to at a step. Another visit to a scene fades in over this one.
+/// What the entries have come to at a step. Another visit to a scene fades in over this one, and
+/// so does a step back.
 #[component]
 fn State(view: View) -> Element {
     rsx! {
         div { class: "demo-state demo-store layers",
-            for layer in use_layers(view, |old, new| old.visit == new.visit) {
+            for layer in use_layers(view, |old, new| old.visit == new.visit && old.index <= new.index) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
                     Entries { view: layer.value }
                 }
@@ -454,5 +455,16 @@ pub(crate) fn ChickadeeDemo() -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::components::demo_player;
+
+    #[test]
+    fn stepping_back_goes_through_the_same_steps() {
+        demo_player::tests::assert_back_undoes_forward::<Chickadee>();
     }
 }

@@ -6,7 +6,9 @@ use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow};
 use crate::components::demo_motion::{
     Change, Characters, Entrance, Flight, Nudge, byte_count, use_count, use_moves,
 };
-use crate::components::demo_player::{self, Cue, EASE, Heading, Label, Player, Script};
+use crate::components::demo_player::{
+    self, CHEVRON_RIGHT, Cue, EASE, Heading, Label, Player, Script,
+};
 #[cfg(test)]
 use crate::components::demo_player::{WINDOW, window_start};
 use crate::components::layers::use_layers;
@@ -26,8 +28,7 @@ const FACE: usize = 10;
 const NEXT_FLIGHT: u32 = 120;
 /// The size of a read that fills one of the places in the row of reads: a session's read buffer.
 const FULL_READ: usize = 1024;
-/// The chevron between two reads, the kit's `CHEVRON_LEFT` turned around.
-const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
+
 /// Bytes as text, with line breaks spelled out.
 fn wire(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes)
@@ -197,7 +198,9 @@ fn contents(reads: &[Read], step: &Step, visit: u32) -> Option<Contents> {
 /// panel shakes when the parser gives up.
 #[component]
 fn Buffer(contents: Contents) -> Element {
-    let same_bytes = |old: &Contents, new: &Contents| old.filling == new.filling;
+    // A step back to an earlier read has fewer bytes, which fade in over the ones there were.
+    let same_bytes =
+        |old: &Contents, new: &Contents| old.filling == new.filling && old.read <= new.read;
     let is_bad = contents.focus.is_some_and(|focus| focus.mark == Mark::Bad);
     rsx! {
         div {
@@ -514,13 +517,22 @@ fn Replies(sent: Sent) -> Element {
                                     label: reply.clone(),
                                 }
                             } else {
-                                div { class: "demo-land", "{reply}" }
+                                Landing { reply: reply.clone() }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/// An error the client gets, which drops in from above.
+#[component]
+fn Landing(reply: String) -> Element {
+    let moves = use_moves();
+    rsx! {
+        div { class: if moves { "demo-land" }, "{reply}" }
     }
 }
 
@@ -702,6 +714,11 @@ mod tests {
         let steps: usize = SCENES.iter().map(|scene| scene.steps.len()).sum();
         assert_eq!(seen, steps);
         assert_eq!(place.scene, SCENES.len() - 1);
+    }
+
+    #[test]
+    fn stepping_back_goes_through_the_same_steps() {
+        demo_player::tests::assert_back_undoes_forward::<Steller>();
     }
 
     #[test]

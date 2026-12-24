@@ -26,13 +26,15 @@ pub(crate) struct Motion {
     pub live: Signal<bool>,
     /// Whether a pause holds every motion where it is.
     pub held: Signal<bool>,
+    /// Whether the last press stepped back, to a step that eases in with its motion already done.
+    pub rewound: Signal<bool>,
 }
 
-/// Whether the element this is called for came onto the page after the first press. It keeps the
-/// answer, so what was there before never starts to move.
+/// Whether the element this is called for came onto the page after the first press, on the way
+/// forward. It keeps the answer, so what was there before never starts to move.
 pub(crate) fn use_moves() -> bool {
     let motion = use_context::<Motion>();
-    use_hook(|| *motion.live.peek())
+    use_hook(|| *motion.live.peek() && !*motion.rewound.peek())
 }
 
 /// How characters come to be where they are.
@@ -112,7 +114,8 @@ fn Character(class: &'static str, character: char, at: usize, style: String, bad
 }
 
 /// Something that flies in from where `source` (a selector inside the demo's state) stands. It
-/// sets off as `face`, the way it looked there, and turns into `label` on the way.
+/// sets off as `face`, the way it looked there, and turns into `label` on the way. A step back
+/// has it landed already.
 #[component]
 pub(crate) fn Flight(
     source: String,
@@ -122,10 +125,16 @@ pub(crate) fn Flight(
     #[props(default)] face_class: &'static str,
     #[props(default)] wait: u32,
 ) -> Element {
+    let moves = use_moves();
     rsx! {
         span {
             class: "{class} demo-flight",
-            onmounted: move |event| aim(&event, &source, wait),
+            class: if !moves { "demo-landed" },
+            onmounted: move |event| {
+                if moves {
+                    aim(&event, &source, wait);
+                }
+            },
             span { class: "demo-face {face_class}", aria_hidden: "true", "{face}" }
             span { class: "demo-label-in", "{label}" }
         }
@@ -208,8 +217,8 @@ fn count_at(Change { from, to, .. }: Change, tick: usize) -> usize {
     }
 }
 
-/// The count to show for `change`: its end at first, and after the first press every number on
-/// the way there.
+/// The count to show for `change`: its end at first and on a step back, and otherwise every number
+/// on the way there.
 pub(crate) fn use_count(change: Change) -> usize {
     let motion = use_context::<Motion>();
     let mut shown = use_signal(|| change.to);
@@ -218,7 +227,8 @@ pub(crate) fn use_count(change: Change) -> usize {
         if let Some(task) = running.take() {
             task.cancel();
         }
-        if !*motion.live.peek() || change.from == change.to || is_reduced() {
+        let is_still = !*motion.live.peek() || *motion.rewound.peek() || is_reduced();
+        if is_still || change.from == change.to {
             shown.set(change.to);
             return;
         }

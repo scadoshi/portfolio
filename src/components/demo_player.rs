@@ -1,12 +1,12 @@
-//! The player every demo runs in: play, pause and step through scenes, with the line of source
-//! that is running beside what it does.
+//! The player every demo runs in: play, pause and step back and forward through scenes, with the
+//! line of source that is running beside what it does.
 
 use std::marker::PhantomData;
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
-use orangui::icons::{DockIcon, PLAY};
-use orangui::{Button, ButtonVariant, Chip};
+use orangui::Chip;
+use orangui::icons::{CHEVRON_LEFT, DockIcon, PLAY};
 
 use crate::components::code_block;
 use crate::components::demo_motion::{self, Motion};
@@ -19,6 +19,8 @@ pub(crate) const WINDOW: usize = 9;
 pub(crate) const EASE: u32 = 240;
 /// The pause icon, two bars drawn as the kit's icons are.
 const PAUSE: &str = "M8 5v14M16 5v14";
+/// A chevron pointing right, the kit's `CHEVRON_LEFT` turned around.
+pub(crate) const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
 
 /// What the controls say about a scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +87,19 @@ impl<S: Script> Place<S> {
         [next, opening]
             .into_iter()
             .find(|place| place.cue().is_some())
+    }
+
+    /// The step before, or the last one of the scene before; `None` at [`Self::START`].
+    pub(crate) fn back(self) -> Option<Self> {
+        if let Some(step) = self.step.checked_sub(1) {
+            return Some(Self { step, ..self });
+        }
+        let opening = Self::opening(self.scene.checked_sub(1)?);
+        let steps = std::iter::successors(Some(opening), |place| {
+            let step = place.step.saturating_add(1);
+            Some(Self { step, ..*place }).filter(|next| next.cue().is_some())
+        });
+        steps.last()
     }
 
     /// How long the step stays up while playing, in milliseconds: the time to ease in, then the
@@ -160,7 +175,10 @@ fn Function(class: &'static str, hidden: Option<&'static str>, running: Running)
             class: "{class} demo-function",
             aria_hidden: hidden,
             style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
-            pre { class: "code-content scroll-fade-x",
+            pre {
+                class: "code-content scroll-fade-x",
+                // It only takes focus where it scrolls, and there the arrow keys scroll it.
+                onkeydown: |event| event.stop_propagation(),
                 code { class: "language-{code.lang}",
                     if line.is_some() {
                         span { class: "demo-band" }
@@ -216,6 +234,30 @@ fn PlayButton(playing: bool, disabled: bool, onclick: EventHandler<MouseEvent>) 
     }
 }
 
+/// A button that moves one step. With no step to move to it does nothing and says so, but stays
+/// focusable, so the arrow keys go on working after a press on it reaches an end.
+#[component]
+fn StepButton(
+    name: &'static str,
+    path: &'static str,
+    disabled: bool,
+    is_at_end: bool,
+    onclick: EventHandler<MouseEvent>,
+) -> Element {
+    rsx! {
+        button {
+            class: "btn-action btn-icon",
+            r#type: "button",
+            disabled,
+            aria_disabled: is_at_end.then_some("true"),
+            aria_label: name,
+            title: name,
+            onclick,
+            DockIcon { path }
+        }
+    }
+}
+
 /// A demo of `S`. `state` draws what a step has come to, given its place and a number for this
 /// visit to its scene. `children` are the note and links under it.
 #[component]
@@ -235,12 +277,18 @@ pub(crate) fn Player<S: Script>(
     // Whether the step that is playing has yet to come to rest.
     let mut moving = use_signal(|| false);
     let mut live = use_signal(|| false);
-    use_context_provider(|| Motion { live, held });
+    let mut rewound = use_signal(|| false);
+    use_context_provider(|| Motion {
+        live,
+        held,
+        rewound,
+    });
 
     let mut go = move |to: Place<S>| {
         if to.step == 0 {
             visit.set(visit().wrapping_add(1));
         }
+        rewound.set(false);
         place.set(to);
     };
     let mut stop = move || {
@@ -248,6 +296,23 @@ pub(crate) fn Player<S: Script>(
         live.set(true);
         playing.set(false);
         held.set(false);
+    };
+    let mut forward = move || {
+        if let Some(next) = place().next() {
+            stop();
+            go(next);
+        }
+    };
+    let mut back = move || {
+        let now = place();
+        if let Some(last) = now.back() {
+            stop();
+            if last.scene != now.scene {
+                visit.set(visit().wrapping_add(1));
+            }
+            rewound.set(true);
+            place.set(last);
+        }
     };
     let play = move |_| {
         if playing() {
@@ -305,18 +370,37 @@ pub(crate) fn Player<S: Script>(
             class: if live() { "demo demo-live" } else { "demo" },
             class: if held() { "demo-held" },
             "aria-labelledby": "demo-title",
+            // A press focuses the demo where the browser doesn't focus the button, as in Safari.
+            tabindex: "-1",
+            onkeydown: move |event| {
+                if !event.modifiers().is_empty() {
+                    return;
+                }
+                if event.key() == Key::ArrowLeft {
+                    event.prevent_default();
+                    back();
+                } else if event.key() == Key::ArrowRight {
+                    event.prevent_default();
+                    forward();
+                }
+            },
             h2 { id: "demo-title", "{title}" }
             div { class: "demo-controls",
                 div { class: "demo-buttons",
-                    PlayButton { playing: playing(), disabled: !ready(), onclick: play }
-                    Button {
-                        variant: ButtonVariant::Action,
+                    StepButton {
+                        name: "Step back",
+                        path: CHEVRON_LEFT,
                         disabled: !ready(),
-                        onclick: move |_| {
-                            stop();
-                            go(place().next().unwrap_or(Place::<S>::START));
-                        },
-                        "Step"
+                        is_at_end: now.back().is_none(),
+                        onclick: move |_| back(),
+                    }
+                    PlayButton { playing: playing(), disabled: !ready(), onclick: play }
+                    StepButton {
+                        name: "Step forward",
+                        path: CHEVRON_RIGHT,
+                        disabled: !ready(),
+                        is_at_end: now.next().is_none(),
+                        onclick: move |_| forward(),
                     }
                 }
                 div { class: "demo-scenes",
@@ -350,5 +434,78 @@ pub(crate) fn Player<S: Script>(
             }
             {children}
         }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    static CODE: Excerpt = Excerpt {
+        file: "",
+        lang: "rust",
+        code: "",
+    };
+
+    /// Three scenes, of two steps, one and three.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Short {}
+
+    impl Script for Short {
+        fn scene(index: usize) -> Option<Heading> {
+            (index < 3).then_some(Heading {
+                name: "",
+                summary: "",
+            })
+        }
+
+        fn cue(scene: usize, step: usize) -> Option<Cue> {
+            (step < *[2, 1, 3].get(scene)?).then_some(Cue {
+                code: &CODE,
+                line: None,
+                moving: EASE,
+                reading: 0,
+            })
+        }
+    }
+
+    fn at<S: Script>(scene: usize, step: usize) -> Place<S> {
+        Place {
+            step,
+            ..Place::opening(scene)
+        }
+    }
+
+    /// Checks that every step of `S` is one back from the step after it, first to last.
+    pub(crate) fn assert_back_undoes_forward<S: Script + std::fmt::Debug>() {
+        let mut place = Place::<S>::START;
+        while let Some(next) = place.next() {
+            assert_eq!(next.back(), Some(place), "back from {next:?}");
+            place = next;
+        }
+        assert_eq!(S::scene(place.scene.saturating_add(1)), None);
+    }
+
+    #[test]
+    fn back_from_a_scene_s_start_is_the_end_of_the_scene_before() {
+        assert_eq!(at::<Short>(2, 0).back(), Some(at(1, 0)));
+        assert_eq!(at::<Short>(1, 0).back(), Some(at(0, 1)));
+    }
+
+    #[test]
+    fn forward_from_a_scene_s_end_is_the_start_of_the_next() {
+        assert_eq!(at::<Short>(0, 1).next(), Some(at(1, 0)));
+        assert_eq!(at::<Short>(1, 0).next(), Some(at(2, 0)));
+    }
+
+    #[test]
+    fn nothing_is_before_the_first_step_or_after_the_last() {
+        assert_eq!(Place::<Short>::START.back(), None);
+        assert_eq!(at::<Short>(2, 2).next(), None);
+    }
+
+    #[test]
+    fn forward_then_back_lands_on_the_same_step() {
+        assert_back_undoes_forward::<Short>();
     }
 }
