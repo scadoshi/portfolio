@@ -40,8 +40,8 @@ server = ["dioxus/server"]
 # Asks heron for live numbers after the page loads.
 gloo-net = { version = "0.7", default-features = false, features = ["http", "json"] }
 # Pointer capture and the card's laid-out size for the hand of cards. Where the Steller demo's
-# parts fly from, and whether the visitor wants motion.
-web-sys = { version = "0.3", features = ["DomRect", "Element", "Event", "EventTarget", "MediaQueryList", "PointerEvent", "Window"] }
+# parts fly from, whether the visitor wants motion, and the motions a demo plays at double speed.
+web-sys = { version = "0.3", features = ["Animation", "AnimationEffect", "AnimationTimeline", "Document", "DocumentTimeline", "DomRect", "Element", "Event", "EventTarget", "KeyframeEffect", "MediaQueryList", "Performance", "PointerEvent", "Window"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

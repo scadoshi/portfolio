@@ -1269,6 +1269,32 @@ p.bench-caption {
     cursor: not-allowed;
 }
 
+/* Double speed, on: the accent a picked scene has. */
+.demo-buttons .demo-speed {
+    font-weight: 700;
+}
+
+.demo-speed.selected {
+    --fill: var(--accent-primary);
+    --on-fill: var(--on-accent-primary, var(--bg-primary));
+}
+
+@supports (color: rgb(from red calc(255 - r) g b)) {
+    .demo-speed.selected {
+        --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
+    }
+
+    @media (hover: hover) {
+        .demo-speed.selected:hover {
+            background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
+        }
+    }
+
+    .demo-speed.selected:active {
+        background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
+    }
+}
+
 .demo-scenes {
     display: flex;
     flex-wrap: wrap;

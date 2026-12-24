@@ -5,6 +5,8 @@
 //! can stop it halfway, it ends as the plain element, and a step that leaves the element alone
 //! never cuts it short.
 
+use std::time::Duration;
+
 use dioxus::core::Task;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
@@ -18,6 +20,47 @@ const SPREAD: usize = 420;
 const TICK: u32 = 30;
 /// How many frames the count runs for, about as long as the bytes pour.
 const TICKS: usize = 18;
+/// About how long a frame shows, in milliseconds.
+const FRAME: u32 = 16;
+
+/// How fast a demo plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Speed {
+    /// Every time is as written.
+    #[default]
+    Normal,
+    /// Everything takes half as long.
+    Double,
+}
+
+impl Speed {
+    /// The other speed.
+    pub(crate) fn toggled(self) -> Self {
+        match self {
+            Self::Normal => Self::Double,
+            Self::Double => Self::Normal,
+        }
+    }
+
+    /// How many milliseconds of the demo go by in one.
+    const fn rate(self) -> u32 {
+        match self {
+            Self::Normal => 1,
+            Self::Double => 2,
+        }
+    }
+
+    /// How long `time` of the demo takes at this speed, both in milliseconds.
+    pub(crate) fn wait(self, time: u32) -> u32 {
+        time.checked_div(self.rate()).unwrap_or(time)
+    }
+
+    /// How many milliseconds of the demo go by in `elapsed` at this speed.
+    pub(crate) fn played(self, elapsed: Duration) -> u32 {
+        let elapsed = elapsed.saturating_mul(self.rate());
+        u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX)
+    }
+}
 
 /// What the demo's moving parts need to know about it.
 #[derive(Clone, Copy, PartialEq)]
@@ -28,6 +71,115 @@ pub(crate) struct Motion {
     pub held: Signal<bool>,
     /// Whether the last press stepped back, to a step that eases in with its motion already done.
     pub rewound: Signal<bool>,
+    /// Whether the demo is playing.
+    pub playing: Signal<bool>,
+    /// The speed it plays at.
+    pub speed: Signal<Speed>,
+}
+
+impl Motion {
+    /// How fast things move: a step by hand always takes its normal time.
+    pub(crate) fn pace(self) -> Speed {
+        if (self.playing)() {
+            (self.speed)()
+        } else {
+            Speed::Normal
+        }
+    }
+}
+
+/// Keeps what moves in the demo at the speed it plays at. It runs again whenever `shown`, what the
+/// demo has on the page, changes, since each step brings motions of its own.
+pub(crate) fn use_pace<T: PartialEq + Copy + 'static>(motion: Motion, shown: T) {
+    let mut following = use_signal(|| None::<Task>);
+    use_effect(use_reactive!(|shown| {
+        // Only a new value matters, not what it is.
+        let _ = shown;
+        if let Some(task) = following.take() {
+            task.cancel();
+        }
+        // A held motion takes its speed when it goes on.
+        if (motion.held)() {
+            return;
+        }
+        let speed = motion.pace();
+        set_pace(speed, Reach::All);
+        if speed == Speed::Normal {
+            return;
+        }
+        // Safari starts some fades of the code over when the one around them ends, and those
+        // start out at normal speed.
+        following.set(Some(spawn(async move {
+            loop {
+                TimeoutFuture::new(FRAME).await;
+                set_pace(speed, Reach::Strays);
+            }
+        })));
+    }));
+}
+
+/// Which motions change their speed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Reach {
+    /// All of them, one that is about to start included.
+    All,
+    /// The ones that run at another speed.
+    Strays,
+}
+
+/// Has every motion in the demo's text and stage go on from where it is at `speed`. The fades at
+/// the edges of the code follow its scrolling, not the clock, so they stay as they are.
+#[cfg(target_arch = "wasm32")]
+fn set_pace(speed: Speed, reach: Reach) {
+    use web_sys::wasm_bindgen::JsCast;
+    use web_sys::{Animation, DocumentTimeline, Element, KeyframeEffect};
+
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    let is_in_demo = |animation: &Animation| {
+        let effect = animation.effect();
+        let effect = effect.and_then(|effect| effect.dyn_into::<KeyframeEffect>().ok());
+        let target = effect.and_then(|effect| effect.target());
+        let target = target.and_then(|target| target.dyn_into::<Element>().ok());
+        target.is_some_and(|target| {
+            let demo = target.closest(".demo-summary, .demo-stage");
+            demo.is_ok_and(|demo| demo.is_some())
+        })
+    };
+    let rate = f64::from(speed.rate());
+    for animation in document.get_animations() {
+        let Ok(animation) = animation.dyn_into::<Animation>() else {
+            continue;
+        };
+        let is_stray = !animation.pending() && animation.playback_rate().total_cmp(&rate).is_ne();
+        if reach == Reach::Strays && !is_stray {
+            continue;
+        }
+        let timeline = animation.timeline();
+        let is_timed = timeline.is_some_and(|timeline| timeline.has_type::<DocumentTimeline>());
+        if is_timed && is_in_demo(&animation) {
+            animation.update_playback_rate(rate);
+        }
+    }
+}
+
+/// Without a browser nothing moves.
+#[cfg(not(target_arch = "wasm32"))]
+fn set_pace(_speed: Speed, _reach: Reach) {}
+
+/// The time since the page opened.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn clock() -> Duration {
+    let performance = web_sys::window().and_then(|window| window.performance());
+    let seconds = performance.map_or(0.0, |performance| performance.now() / 1000.0);
+    Duration::try_from_secs_f64(seconds).unwrap_or_default()
+}
+
+/// Without a browser no page opened.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn clock() -> Duration {
+    Duration::ZERO
 }
 
 /// Whether the element this is called for came onto the page after the first press, on the way
@@ -240,7 +392,7 @@ pub(crate) fn use_count(change: Change) -> usize {
             let mut ahead = first.unwrap_or_default();
             let mut tick = 0;
             while tick < TICKS {
-                TimeoutFuture::new(TICK).await;
+                TimeoutFuture::new(motion.pace().wait(TICK)).await;
                 if *motion.held.peek() {
                     continue;
                 }
@@ -277,6 +429,25 @@ pub(crate) fn byte_count(count: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_demo_starts_at_normal_speed_which_changes_no_time() {
+        assert_eq!(Speed::default(), Speed::Normal);
+        for time in [0, 1, 240, 1301, 4240] {
+            assert_eq!(Speed::Normal.wait(time), time);
+            let elapsed = Duration::from_millis(u64::from(time));
+            assert_eq!(Speed::Normal.played(elapsed), time);
+        }
+    }
+
+    #[test]
+    fn double_speed_halves_every_wait_and_plays_twice_as_much() {
+        assert_eq!(Speed::Double.wait(1300), 650);
+        assert_eq!(Speed::Double.wait(TICK), TICK / 2);
+        assert_eq!(Speed::Double.played(Duration::from_micros(400_500)), 801);
+        assert_eq!(Speed::Double.toggled(), Speed::Normal);
+        assert_eq!(Speed::Normal.toggled(), Speed::Double);
+    }
 
     #[test]
     fn a_count_starts_and_ends_on_its_numbers_and_never_turns_back() {

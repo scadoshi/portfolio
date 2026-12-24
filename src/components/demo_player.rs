@@ -2,6 +2,7 @@
 //! line of source that is running beside what it does.
 
 use std::marker::PhantomData;
+use std::time::Duration;
 
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
@@ -9,7 +10,7 @@ use orangui::Chip;
 use orangui::icons::{CHEVRON_LEFT, DockIcon, PLAY};
 
 use crate::components::code_block;
-use crate::components::demo_motion::{self, Motion};
+use crate::components::demo_motion::{self, Motion, Speed};
 use crate::components::layers::{Fading, use_layers};
 use crate::demo::Excerpt;
 
@@ -112,6 +113,16 @@ impl<S: Script> Place<S> {
     /// How long the step's motion takes at most, in milliseconds.
     pub(crate) fn moving(self) -> u32 {
         self.cue().map_or(EASE, |cue| cue.moving)
+    }
+
+    /// What is left of the step once `played` milliseconds of it are over: the time until it
+    /// comes to rest, then the time to the next step.
+    fn left(self, played: u32) -> (u32, u32) {
+        let moving = self.moving();
+        (
+            moving.saturating_sub(played),
+            self.dwell().saturating_sub(moving.max(played)),
+        )
     }
 }
 
@@ -258,6 +269,183 @@ fn StepButton(
     }
 }
 
+/// The button that doubles the speed the demo plays at, lit while it does.
+#[component]
+fn SpeedButton(speed: Speed, disabled: bool, onclick: EventHandler<MouseEvent>) -> Element {
+    let is_double = speed == Speed::Double;
+    rsx! {
+        button {
+            class: "btn-action btn-icon demo-speed",
+            class: if is_double { "selected" },
+            r#type: "button",
+            disabled,
+            aria_pressed: "{is_double}",
+            aria_label: "Double speed",
+            title: "Double speed",
+            onclick,
+            "2x"
+        }
+    }
+}
+
+/// Where a demo is, how it plays, and what a press does.
+struct Controls<S: 'static> {
+    place: Signal<Place<S>>,
+    /// Counts visits to a scene, each of which starts with its bytes on their way in.
+    visit: Signal<u32>,
+    /// Counts presses, so a playing loop that a later press replaced knows to stop.
+    turn: Signal<u32>,
+    /// Whether the step that is playing has yet to come to rest.
+    moving: Signal<bool>,
+    /// How much of the step was over when it last went on, in milliseconds, and when that was.
+    since: Signal<(u32, Duration)>,
+    motion: Motion,
+}
+
+impl<S> Clone for Controls<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for Controls<S> {}
+
+impl<S: Script> Controls<S> {
+    fn new() -> Self {
+        Self {
+            place: Signal::new(Place::START),
+            visit: Signal::new(0),
+            turn: Signal::new(0),
+            moving: Signal::new(false),
+            since: Signal::new((0, Duration::ZERO)),
+            motion: Motion {
+                live: Signal::new(false),
+                held: Signal::new(false),
+                rewound: Signal::new(false),
+                playing: Signal::new(false),
+                speed: Signal::new(Speed::default()),
+            },
+        }
+    }
+
+    /// Shows `to`, on the way forward.
+    fn go(mut self, to: Place<S>) {
+        if to.step == 0 {
+            self.next_visit();
+        }
+        self.motion.rewound.set(false);
+        self.place.set(to);
+    }
+
+    fn next_visit(mut self) {
+        let visit = (self.visit)();
+        self.visit.set(visit.wrapping_add(1));
+    }
+
+    fn next_turn(mut self) {
+        let turn = (self.turn)();
+        self.turn.set(turn.wrapping_add(1));
+    }
+
+    /// Stops playing. Anything that moves goes on to its end.
+    fn stop(mut self) {
+        self.next_turn();
+        self.motion.live.set(true);
+        self.motion.playing.set(false);
+        self.motion.held.set(false);
+    }
+
+    fn forward(self) {
+        if let Some(next) = (self.place)().next() {
+            self.stop();
+            self.go(next);
+        }
+    }
+
+    fn back(mut self) {
+        let now = (self.place)();
+        if let Some(last) = now.back() {
+            self.stop();
+            if last.scene != now.scene {
+                self.next_visit();
+            }
+            self.motion.rewound.set(true);
+            self.place.set(last);
+        }
+    }
+
+    /// Opens the scene at `index`.
+    fn open(self, index: usize) {
+        self.stop();
+        self.go(Place::opening(index));
+    }
+
+    /// Plays, or pauses and holds every motion where it is.
+    fn play(mut self) {
+        if (self.motion.playing)() {
+            self.stop();
+            self.motion.held.set(true);
+            return;
+        }
+        let is_first = (self.turn)() == 0;
+        let is_resuming = (self.motion.held)() && (self.moving)();
+        self.stop();
+        self.motion.playing.set(true);
+        // The press shows something at once: the rest of a motion a pause stopped, the still's
+        // bytes on their way in, or the next step.
+        if is_first && !demo_motion::is_reduced() {
+            self.go(Place::START);
+        } else if !is_resuming {
+            self.go((self.place)().next().unwrap_or(Place::START));
+        }
+        self.run(0);
+    }
+
+    /// Changes the speed. A step that is playing goes on from where it is.
+    fn change_speed(mut self) {
+        let speed = (self.motion.speed)();
+        self.motion.speed.set(speed.toggled());
+        if (self.motion.playing)() {
+            let (before, at) = (self.since)();
+            let elapsed = demo_motion::clock().saturating_sub(at);
+            // The timer that runs is for the old speed, so what is left gets a new one.
+            self.next_turn();
+            self.run(before.saturating_add(speed.played(elapsed)));
+        }
+    }
+
+    /// Plays on from `played` milliseconds into the step, until the end or the next press.
+    fn run(mut self, played: u32) {
+        let mine = (self.turn)();
+        let speed = (self.motion.speed)();
+        let mut left = (self.place)().left(played);
+        self.since.set((played, demo_motion::clock()));
+        self.moving.set(left.0 > 0);
+        spawn(async move {
+            loop {
+                let (motion, rest) = left;
+                TimeoutFuture::new(speed.wait(motion)).await;
+                if (self.turn)() != mine {
+                    return;
+                }
+                self.moving.set(false);
+                TimeoutFuture::new(speed.wait(rest)).await;
+                if (self.turn)() != mine {
+                    return;
+                }
+                let Some(next) = (self.place)().next() else {
+                    self.motion.playing.set(false);
+                    return;
+                };
+                self.go(next);
+                self.since.set((0, demo_motion::clock()));
+                self.moving.set(true);
+                left = next.left(0);
+            }
+        });
+    }
+}
+
 /// A demo of `S`. `state` draws what a step has come to, given its place and a number for this
 /// visit to its scene. `children` are the note and links under it.
 #[component]
@@ -266,93 +454,15 @@ pub(crate) fn Player<S: Script>(
     state: Callback<(Place<S>, u32), Element>,
     children: Element,
 ) -> Element {
-    let mut place = use_signal(|| Place::<S>::START);
-    let mut playing = use_signal(|| false);
-    // Counts presses, so a playing loop that a later press replaced knows to stop.
-    let mut turn = use_signal(|| 0_u32);
-
-    // Counts visits to a scene, each of which starts with its bytes on their way in.
-    let mut visit = use_signal(|| 0_u32);
-    let mut held = use_signal(|| false);
-    // Whether the step that is playing has yet to come to rest.
-    let mut moving = use_signal(|| false);
-    let mut live = use_signal(|| false);
-    let mut rewound = use_signal(|| false);
-    use_context_provider(|| Motion {
-        live,
-        held,
-        rewound,
-    });
-
-    let mut go = move |to: Place<S>| {
-        if to.step == 0 {
-            visit.set(visit().wrapping_add(1));
-        }
-        rewound.set(false);
-        place.set(to);
-    };
-    let mut stop = move || {
-        turn.set(turn().wrapping_add(1));
-        live.set(true);
-        playing.set(false);
-        held.set(false);
-    };
-    let mut forward = move || {
-        if let Some(next) = place().next() {
-            stop();
-            go(next);
-        }
-    };
-    let mut back = move || {
-        let now = place();
-        if let Some(last) = now.back() {
-            stop();
-            if last.scene != now.scene {
-                visit.set(visit().wrapping_add(1));
-            }
-            rewound.set(true);
-            place.set(last);
-        }
-    };
-    let play = move |_| {
-        if playing() {
-            stop();
-            held.set(true);
-            return;
-        }
-        let is_first = turn() == 0;
-        let is_resuming = held() && moving();
-        stop();
-        let mine = turn();
-        playing.set(true);
-        // The press shows something at once: the rest of a motion a pause stopped, the still's
-        // bytes on their way in, or the next step.
-        if is_first && !demo_motion::is_reduced() {
-            go(Place::<S>::START);
-        } else if !is_resuming {
-            go(place().next().unwrap_or(Place::<S>::START));
-        }
-        spawn(async move {
-            loop {
-                let now = place();
-                moving.set(true);
-                TimeoutFuture::new(now.moving()).await;
-                if turn() != mine {
-                    return;
-                }
-                moving.set(false);
-                TimeoutFuture::new(now.dwell().saturating_sub(now.moving())).await;
-                if turn() != mine {
-                    return;
-                }
-                let Some(next) = now.next() else {
-                    playing.set(false);
-                    return;
-                };
-                go(next);
-            }
-        });
-    };
+    let controls = use_hook(Controls::<S>::new);
+    let Controls {
+        place,
+        visit,
+        motion,
+        ..
+    } = controls;
+    use_context_provider(|| motion);
+    demo_motion::use_pace(motion, (place(), visit()));
 
     // The page arrives before the code that answers a press.
     let mut ready = use_signal(|| false);
@@ -367,8 +477,8 @@ pub(crate) fn Player<S: Script>(
     rsx! {
         section {
             // Nothing fades in until a press, so the page opens on the still.
-            class: if live() { "demo demo-live" } else { "demo" },
-            class: if held() { "demo-held" },
+            class: if (motion.live)() { "demo demo-live" } else { "demo" },
+            class: if (motion.held)() { "demo-held" },
             "aria-labelledby": "demo-title",
             // A press focuses the demo where the browser doesn't focus the button, as in Safari.
             tabindex: "-1",
@@ -378,10 +488,10 @@ pub(crate) fn Player<S: Script>(
                 }
                 if event.key() == Key::ArrowLeft {
                     event.prevent_default();
-                    back();
+                    controls.back();
                 } else if event.key() == Key::ArrowRight {
                     event.prevent_default();
-                    forward();
+                    controls.forward();
                 }
             },
             h2 { id: "demo-title", "{title}" }
@@ -392,15 +502,24 @@ pub(crate) fn Player<S: Script>(
                         path: CHEVRON_LEFT,
                         disabled: !ready(),
                         is_at_end: now.back().is_none(),
-                        onclick: move |_| back(),
+                        onclick: move |_| controls.back(),
                     }
-                    PlayButton { playing: playing(), disabled: !ready(), onclick: play }
+                    PlayButton {
+                        playing: (motion.playing)(),
+                        disabled: !ready(),
+                        onclick: move |_| controls.play(),
+                    }
                     StepButton {
                         name: "Step forward",
                         path: CHEVRON_RIGHT,
                         disabled: !ready(),
                         is_at_end: now.next().is_none(),
-                        onclick: move |_| forward(),
+                        onclick: move |_| controls.forward(),
+                    }
+                    SpeedButton {
+                        speed: (motion.speed)(),
+                        disabled: !ready(),
+                        onclick: move |_| controls.change_speed(),
                     }
                 }
                 div { class: "demo-scenes",
@@ -411,10 +530,7 @@ pub(crate) fn Player<S: Script>(
                             toggle: true,
                             // The kit draws a disabled chip as not selected.
                             disabled: !ready() && i != now.scene,
-                            onclick: move |_| {
-                                stop();
-                                go(Place::opening(i));
-                            },
+                            onclick: move |_| controls.open(i),
                             "{name}"
                         }
                     }
@@ -439,6 +555,8 @@ pub(crate) fn Player<S: Script>(
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use dioxus::core::{ScopeId, VirtualDom};
+
     use super::*;
 
     static CODE: Excerpt = Excerpt {
@@ -507,5 +625,91 @@ pub(crate) mod tests {
     #[test]
     fn forward_then_back_lands_on_the_same_step() {
         assert_back_undoes_forward::<Short>();
+    }
+
+    #[test]
+    fn a_step_s_time_is_the_same_wherever_the_speed_changes() {
+        // A step of `Short` moves for all of its dwell; this one goes on to be read.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        enum Read {}
+
+        impl Script for Read {
+            fn scene(index: usize) -> Option<Heading> {
+                Short::scene(index)
+            }
+
+            fn cue(scene: usize, step: usize) -> Option<Cue> {
+                let cue = Short::cue(scene, step)?;
+                Some(Cue {
+                    moving: 600,
+                    reading: 1000,
+                    ..cue
+                })
+            }
+        }
+
+        let place = Place::<Read>::START;
+        assert_eq!(place.left(0), (600, 640));
+        assert_eq!(place.left(200), (400, 640));
+        assert_eq!(place.left(600), (0, 640));
+        assert_eq!(place.left(900), (0, 340));
+        assert_eq!(place.left(5000), (0, 0));
+        for played in 0..=place.dwell() {
+            let (motion, rest) = place.left(played);
+            assert_eq!(played + motion + rest, place.dwell(), "from {played}");
+        }
+    }
+
+    /// Runs `test` on a demo of `Short` that was just opened.
+    fn with_controls(test: fn(Controls<Short>)) {
+        let dom = VirtualDom::new(|| rsx! {});
+        dom.in_scope(ScopeId::ROOT, || test(Controls::new()));
+    }
+
+    #[test]
+    fn a_demo_opens_at_normal_speed() {
+        with_controls(|controls| assert_eq!((controls.motion.speed)(), Speed::Normal));
+    }
+
+    #[test]
+    fn double_speed_stays_on_across_scenes_until_it_is_pressed_again() {
+        with_controls(|controls| {
+            let speed = controls.motion.speed;
+            controls.change_speed();
+            for step in 1..=5 {
+                controls.forward();
+                assert_eq!(speed(), Speed::Double, "after {step} steps");
+            }
+            controls.back();
+            controls.open(1);
+            controls.open(0);
+            assert_eq!(speed(), Speed::Double, "back in the first scene");
+            controls.change_speed();
+            assert_eq!(speed(), Speed::Normal);
+        });
+    }
+
+    #[test]
+    fn changing_the_speed_neither_starts_the_demo_nor_moves_it() {
+        with_controls(|controls| {
+            controls.forward();
+            let before = ((controls.place)(), (controls.visit)(), (controls.turn)());
+            controls.change_speed();
+            let after = ((controls.place)(), (controls.visit)(), (controls.turn)());
+            assert_eq!(after, before);
+            assert!(!(controls.motion.playing)());
+        });
+    }
+
+    #[test]
+    fn only_playing_moves_at_double_speed() {
+        with_controls(|mut controls| {
+            controls.change_speed();
+            assert_eq!(controls.motion.pace(), Speed::Normal, "before a press");
+            controls.motion.playing.set(true);
+            assert_eq!(controls.motion.pace(), Speed::Double, "playing");
+            controls.forward();
+            assert_eq!(controls.motion.pace(), Speed::Normal, "a step by hand");
+        });
     }
 }
