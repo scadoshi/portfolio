@@ -2029,6 +2029,17 @@ html:not(.js) .demo-controls {
     transition: color var(--demo-in), opacity var(--demo-out);
 }
 
+/* The narrowest phones: the longest entry, 11 letters, stays inside its file's block. */
+@container (max-width: 18.5rem) {
+    .demo-entry {
+        font-size: calc((100cqi - 1.75rem) / 24.4);
+    }
+
+    .demo-entry .demo-char {
+        width: 0.53em;
+    }
+}
+
 .demo-entry::before {
     content: "";
     position: absolute;
