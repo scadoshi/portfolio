@@ -93,6 +93,12 @@ jobs:
             echo "::warning::heron gave no complete answer; building with the committed snapshot"
           fi
 
+      - name: Fetch every crate
+        # The demo tests ask `cargo metadata --offline` where a quoted source is.
+        # That needs the crates of every platform in Cargo.lock, and `cargo test`
+        # alone downloads only this one's, so it failed on a cold cache.
+        run: cargo fetch --locked
+
       - name: Test
         # sitemap_lists_every_prerendered_route lives here: the sitemap is
         # hand-maintained and has drifted before.
