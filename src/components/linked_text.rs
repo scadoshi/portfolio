@@ -2,24 +2,59 @@ use dioxus::prelude::*;
 use orangui::icons::ExternalArrow;
 
 /// Renders text with `[label](https://url)` markdown links and bare https:// URLs
-/// turned into clickable links.
+/// turned into clickable links. A label's last word, the arrow and the punctuation after it
+/// share a line.
 #[component]
 pub fn LinkedText(text: String) -> Element {
-    let parts = split_urls(&text);
-    rsx! {
-        for part in parts {
-            match part {
-                TextPart::Plain(s) => rsx! { "{s}" },
-                TextPart::Url { href, label } => rsx! {
-                    a {
-                        href: "{href}",
-                        "{label}"
-                        ExternalArrow {}
+    let mut parts = split_urls(&text).into_iter().peekable();
+    let mut pieces = Vec::new();
+    while let Some(part) = parts.next() {
+        pieces.push(match part {
+            // A link has taken all of it.
+            TextPart::Plain(text) if text.is_empty() => continue,
+            TextPart::Plain(text) => rsx! { "{text}" },
+            // A URL has no last word, and has to break anywhere it can.
+            TextPart::Url { href, label } if label == href => rsx! {
+                a { href, "{label}" ExternalArrow {} }
+            },
+            TextPart::Url { href, label } => {
+                let mut end = String::new();
+                if let Some(TextPart::Plain(next)) = parts.peek_mut() {
+                    let rest = next
+                        .trim_start_matches(|c: char| !c.is_whitespace())
+                        .to_string();
+                    end = next.strip_suffix(&rest).unwrap_or_default().to_string();
+                    *next = rest;
+                }
+                let (start, word) = last_word(&label);
+                rsx! {
+                    span { class: "link-end",
+                        a { href,
+                            if !start.is_empty() {
+                                span { "{start}" }
+                            }
+                            "{word}"
+                            ExternalArrow {}
+                        }
+                        if !end.is_empty() {
+                            "{end}"
+                        }
                     }
-                },
+                }
             }
+        });
+    }
+    rsx! {
+        for piece in pieces {
+            {piece}
         }
     }
+}
+
+/// `label` up to its last word, space included, and that word.
+fn last_word(label: &str) -> (&str, &str) {
+    let word = label.rsplit(' ').next().unwrap_or(label);
+    (label.strip_suffix(word).unwrap_or_default(), word)
 }
 
 #[derive(Debug, PartialEq)]
@@ -109,6 +144,12 @@ mod tests {
             href: href.to_string(),
             label: label.to_string(),
         }
+    }
+
+    #[test]
+    fn a_label_splits_before_its_last_word() {
+        assert_eq!(last_word("wrote about it"), ("wrote about ", "it"));
+        assert_eq!(last_word("rig"), ("", "rig"));
     }
 
     #[test]

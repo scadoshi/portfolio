@@ -11,7 +11,7 @@ use orangui::icons::{CHEVRON_LEFT, DockIcon, PLAY};
 
 use crate::components::code_block;
 use crate::components::demo_motion::{self, Motion, Speed};
-use crate::components::layers::{Fading, use_layers};
+use crate::components::layers::{Fading, Laid, use_layers};
 use crate::demo::Excerpt;
 
 /// How many lines of code a phone shows at once. `--demo-window` in main.css says the same.
@@ -473,6 +473,9 @@ pub(crate) fn Player<S: Script>(
         return rsx! {};
     };
     let names = (0..).map_while(S::scene).map(|scene| scene.name);
+    let summaries = (0..)
+        .map_while(S::scene)
+        .map(|scene| scene.summary.to_string());
 
     rsx! {
         section {
@@ -536,8 +539,8 @@ pub(crate) fn Player<S: Script>(
                     }
                 }
             }
-            p { class: "demo-summary",
-                Fading { text: heading.summary }
+            p { class: "demo-summary demo-laid",
+                Laid { texts: summaries.collect::<Vec<_>>(), now: heading.summary }
             }
             div { class: "demo-stage",
                 div { class: "demo-code", style: "--demo-lines: {tallest::<S>()}",

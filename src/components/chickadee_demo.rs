@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use dioxus::prelude::*;
 use orangui::icons::{ARROW_DOWN, ARROW_UP, CHEVRON_LEFT, ExternalArrow};
 
@@ -6,7 +8,7 @@ use crate::components::demo_motion::{
     Change, Characters, Entrance, Nudge, aim, byte_count, use_count, use_moves,
 };
 use crate::components::demo_player::{Cue, Heading, Place, Player, Script};
-use crate::components::layers::{Fading, use_layers};
+use crate::components::layers::{Laid, use_layers};
 
 /// How many places each row has.
 const PLACES: usize = 4;
@@ -293,10 +295,27 @@ impl PartialEq for View {
     }
 }
 
-/// The labels over the row of entries: the one being dealt with, and the ones behind it.
-fn labels(act: Act) -> (&'static str, &'static str) {
+/// A label, and the way its arrow points if it has one.
+type Label = (&'static str, Option<&'static str>);
+
+/// The labels the entry being dealt with takes in turn.
+const CURRENT: [Label; 3] = [
+    ("Write", Some(CHEVRON_LEFT)),
+    ("Smallest", Some(CHEVRON_LEFT)),
+    ("Read", None),
+];
+
+/// The labels the ones behind it take in turn.
+const WAITING: [Label; 3] = [
+    ("Waiting", None),
+    ("Heap, by key", Some(ARROW_UP)),
+    ("Answer", Some(ARROW_UP)),
+];
+
+/// The index in [`CURRENT`] and [`WAITING`] of a step's labels.
+fn labels(act: Act) -> usize {
     match act {
-        Act::Wait | Act::Write | Act::Flush => ("Write", "Waiting"),
+        Act::Wait | Act::Write | Act::Flush => 0,
         Act::Fill
         | Act::Pop
         | Act::Refill
@@ -304,8 +323,8 @@ fn labels(act: Act) -> (&'static str, &'static str) {
         | Act::Stale
         | Act::Deleted
         | Act::Save
-        | Act::Remove => ("Smallest", "Heap, by key"),
-        Act::Ask | Act::RuledOut | Act::Found => ("Read", "Answer"),
+        | Act::Remove => 1,
+        Act::Ask | Act::RuledOut | Act::Found => 2,
     }
 }
 
@@ -334,6 +353,26 @@ fn Arrow(path: &'static str, moved: usize) -> Element {
     }
 }
 
+/// A label over the row of entries, laid over the others that come in its place.
+#[component]
+fn Labels(all: [Label; 3], now: usize, moved: usize) -> Element {
+    rsx! {
+        dt { class: "demo-laid",
+            for (i, (text, path)) in all.into_iter().enumerate() {
+                span {
+                    key: "{i}",
+                    class: (i != now).then_some("demo-unsaid"),
+                    aria_hidden: (i != now).then_some("true"),
+                    if let Some(path) = path {
+                        Arrow { path, moved }
+                    }
+                    "{text}"
+                }
+            }
+        }
+    }
+}
+
 /// The rows of one scene.
 #[component]
 fn Entries(view: View) -> Element {
@@ -343,8 +382,9 @@ fn Entries(view: View) -> Element {
         step,
         last,
     } = view;
-    let (current, waiting) = labels(step.act);
-    let is_read = matches!(step.act, Act::Ask | Act::RuledOut | Act::Found);
+    let now = labels(step.act);
+    let steps = SCENES.iter().flat_map(|scene| &scene.steps);
+    let says: BTreeSet<_> = steps.map(|step| step.says.clone()).collect();
     // The step each arrow last had something to point out at.
     let mut arrows = use_hook(|| CopyValue::new([0_usize; 4]));
     let moving = [
@@ -375,23 +415,13 @@ fn Entries(view: View) -> Element {
         last.is_some_and(|last| last.files.iter().all(|file| file.number != number))
     };
     rsx! {
-        p { class: "demo-says",
-            Fading { text: step.says.clone() }
+        p { class: "demo-says demo-laid",
+            Laid { texts: says.into_iter().collect::<Vec<_>>(), now: step.says.clone() }
         }
         dl {
             div { class: "demo-pair",
-                dt {
-                    if !is_read {
-                        Arrow { path: CHEVRON_LEFT, moved: popped }
-                    }
-                    "{current}"
-                }
-                dt {
-                    if step.act != Act::Wait && waiting != "Waiting" {
-                        Arrow { path: ARROW_UP, moved: raised }
-                    }
-                    "{waiting}"
-                }
+                Labels { all: CURRENT, now, moved: popped }
+                Labels { all: WAITING, now, moved: raised }
                 Seats { name: "queue", seats: queue(step, last) }
             }
             dt {

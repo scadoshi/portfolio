@@ -80,7 +80,7 @@ pub(crate) fn use_layers<T: Clone + PartialEq + 'static>(
     layers.read().clone()
 }
 
-/// Text that fades from one value to the next in place. What stands between backticks is code.
+/// Text that fades from one value to the next in place, with code between backticks as in [`Coded`].
 #[component]
 pub(crate) fn Fading(text: String) -> Element {
     rsx! {
@@ -90,14 +90,38 @@ pub(crate) fn Fading(text: String) -> Element {
                     key: "{layer.id}",
                     class: layer.class(),
                     aria_hidden: layer.hidden(),
-                    for (i, part) in layer.value.split('`').enumerate() {
-                        if i % 2 == 1 {
-                            code { key: "{i}", "{part}" }
-                        } else {
-                            Fragment { key: "{i}", "{part}" }
-                        }
-                    }
+                    Coded { text: "{layer.value}" }
                 }
+            }
+        }
+    }
+}
+
+/// The one of `texts` that is `now`, laid over the rest inside a `.demo-laid`. They all take their
+/// room, so its height is the tallest one's whichever is on show.
+#[component]
+pub(crate) fn Laid(texts: Vec<String>, now: String) -> Element {
+    rsx! {
+        for (i, text) in texts.iter().enumerate() {
+            span {
+                key: "{i}",
+                class: (*text != now).then_some("demo-unsaid"),
+                aria_hidden: (*text != now).then_some("true"),
+                Coded { text: "{text}" }
+            }
+        }
+    }
+}
+
+/// Text in which what stands between backticks is code.
+#[component]
+pub(crate) fn Coded(text: String) -> Element {
+    rsx! {
+        for (i, part) in text.split('`').enumerate() {
+            if i % 2 == 1 {
+                code { key: "{i}", "{part}" }
+            } else {
+                Fragment { key: "{i}", "{part}" }
             }
         }
     }
