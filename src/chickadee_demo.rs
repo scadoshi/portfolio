@@ -572,11 +572,11 @@ mod tests {
             acts,
             [
                 vec![
-                    Wait, Write, Write, Write, Flush, Write, Write, Flush, Write, Write, Flush
+                    Wait, Write, Write, Flush, Write, Write, Flush, Write, Write, Flush
                 ],
                 vec![
-                    Fill, Pop, Refill, Keep, Pop, Refill, Keep, Pop, Refill, Stale, Pop, Refill,
-                    Deleted, Pop, Stale, Pop, Keep, Pop, Keep, Save, Remove
+                    Fill, Pop, Refill, Keep, Pop, Refill, Deleted, Pop, Stale, Pop, Refill, Keep,
+                    Pop, Keep, Pop, Keep, Save, Remove
                 ],
                 vec![Ask, RuledOut, RuledOut, Found, Ask, Found],
             ]
