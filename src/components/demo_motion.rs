@@ -55,10 +55,14 @@ impl Speed {
         time.checked_div(self.rate()).unwrap_or(time)
     }
 
+    /// How much of the demo goes by in `elapsed` at this speed.
+    fn over(self, elapsed: Duration) -> Duration {
+        elapsed.saturating_mul(self.rate())
+    }
+
     /// How many milliseconds of the demo go by in `elapsed` at this speed.
     pub(crate) fn played(self, elapsed: Duration) -> u32 {
-        let elapsed = elapsed.saturating_mul(self.rate());
-        u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX)
+        u32::try_from(self.over(elapsed).as_millis()).unwrap_or(u32::MAX)
     }
 }
 
@@ -408,6 +412,97 @@ pub(crate) fn use_count(change: Change) -> usize {
     shown()
 }
 
+/// The part of a demo's timeline that one step plays, in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Stretch {
+    pub from: u32,
+    pub to: u32,
+}
+
+impl Stretch {
+    /// How long it is, in milliseconds.
+    pub(crate) const fn length(self) -> u32 {
+        self.to.saturating_sub(self.from)
+    }
+
+    /// Its start and end in seconds.
+    fn seconds(self) -> (f64, f64) {
+        (f64::from(self.from) / 1000.0, f64::from(self.to) / 1000.0)
+    }
+
+    /// Where the timeline is once this has played for `played` seconds, having been at `start`
+    /// before; `None` once it is at the end. A start elsewhere closes in on it over the first
+    /// moments, so nothing jumps.
+    fn play(self, start: f64, played: f64) -> Option<f64> {
+        /// How long a start elsewhere takes to close in, in seconds.
+        const CLOSE_IN: f64 = 0.6;
+        let (from, to) = self.seconds();
+        let off = (start - from) * (1.0 - smooth(played / CLOSE_IN));
+        (from + played < to).then_some(from + played + off)
+    }
+
+    /// The same for a step by hand, which eases from `start` straight to the end in about a second.
+    fn ease(self, start: f64, played: f64) -> Option<f64> {
+        let (_, to) = self.seconds();
+        let time = ((to - start).abs() / 4.0).clamp(0.5, 1.1);
+        (played < time).then(|| (to - start).mul_add(smooth(played / time), start))
+    }
+}
+
+/// `part` of the way from 0 to 1, starting and stopping gently.
+fn smooth(part: f64) -> f64 {
+    let part = part.clamp(0.0, 1.0);
+    part * part * 2.0f64.mul_add(-part, 3.0)
+}
+
+/// Where a demo that draws itself from a timeline is on it, in seconds. `step` is what the demo
+/// has on the page: whenever it changes, `stretch` plays, or eases by when the step was made by
+/// hand. A still and a visitor who wants no motion get the stretch's end.
+pub(crate) fn use_timeline<T: PartialEq + Copy + 'static>(stretch: Stretch, step: T) -> f64 {
+    let motion = use_context::<Motion>();
+    let (_, end) = stretch.seconds();
+    let mut shown = use_signal(|| end);
+    let mut running = use_signal(|| None::<Task>);
+    use_effect(use_reactive!(|(stretch, step)| {
+        // Only a new value matters, not what it is.
+        let _ = step;
+        if let Some(task) = running.take() {
+            task.cancel();
+        }
+        let (_, end) = stretch.seconds();
+        if !*motion.live.peek() || is_reduced() {
+            shown.set(end);
+            return;
+        }
+        let is_playing = *motion.playing.peek();
+        let start = *shown.peek();
+        running.set(Some(spawn(async move {
+            let mut played = Duration::ZERO;
+            let mut last = clock();
+            loop {
+                TimeoutFuture::new(FRAME).await;
+                let now = clock();
+                let passed = now.saturating_sub(last);
+                last = now;
+                if *motion.held.peek() {
+                    continue;
+                }
+                played = played.saturating_add(motion.pace().over(passed));
+                let at = if is_playing {
+                    stretch.play(start, played.as_secs_f64())
+                } else {
+                    stretch.ease(start, played.as_secs_f64())
+                };
+                shown.set(at.unwrap_or(end));
+                if at.is_none() {
+                    return;
+                }
+            }
+        })));
+    }));
+    shown()
+}
+
 /// An arrow beside a label, which nudges the way it points once when it comes onto the page.
 #[component]
 pub(crate) fn Nudge(path: &'static str) -> Element {
@@ -447,6 +542,22 @@ mod tests {
         assert_eq!(Speed::Double.played(Duration::from_micros(400_500)), 801);
         assert_eq!(Speed::Double.toggled(), Speed::Normal);
         assert_eq!(Speed::Normal.toggled(), Speed::Double);
+    }
+
+    #[test]
+    fn a_stretch_starts_where_the_timeline_was_and_ends_at_its_end() {
+        let stretch = Stretch {
+            from: 3000,
+            to: 5000,
+        };
+        for start in [0.0, 3.0, 4.2, 47.5] {
+            for step in [Stretch::play, Stretch::ease] {
+                assert_eq!(step(stretch, start, 0.0), Some(start));
+                assert_eq!(step(stretch, start, 2.0), None);
+            }
+        }
+        assert_eq!(stretch.play(3.0, 1.5), Some(4.5));
+        assert_eq!(stretch.play(47.5, 1.5), Some(4.5));
     }
 
     #[test]

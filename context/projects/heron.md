@@ -22,7 +22,11 @@ Heron keeps its own notes, and they are the source of truth: `~/Developer/heron/
 
 ## What the entry on the site leaves out, on purpose
 
-The entry is short. Its counts come from Heron like every other card's, so none are typed into it. It has no demo, since the API is live and linked.
+The entry is short. Its counts come from Heron like every other card's, so none are typed into it.
+
+## The demo
+
+`src/heron_demo.rs` holds the scenes and the lines of Heron they quote, `src/components/heron_chart.rs` the curves, and `src/components/heron_demo.rs` draws them. Its figures come from Heron's notes for 2026-10-07. The 24 MB tarball is Zwipe's; the 96 MB peak was measured on the portfolio's, which is 36 MB. The files the excerpts quote are kept whole in `tests/heron/`, and a test checks each against its git blob id in Heron's repository.
 
 ## Status
 

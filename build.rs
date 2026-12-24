@@ -1,6 +1,6 @@
 //! Highlights the code snippets in `src/data.rs` and the Home page's excerpt
-//! in `src/home_rows.rs` and the demos' in `src/chickadee_demo.rs` and `src/steller_demo.rs`,
-//! and writes them to
+//! in `src/home_rows.rs` and the demos' in `src/chickadee_demo.rs`, `src/heron_demo.rs`
+//! and `src/steller_demo.rs`, and writes them to
 //! `$OUT_DIR/highlighted.rs`, which `CodeBlock` includes.
 
 use std::fmt::Write;
@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo::rerun-if-changed=src/data.rs");
     println!("cargo::rerun-if-changed=src/home_rows.rs");
     println!("cargo::rerun-if-changed=src/chickadee_demo.rs");
+    println!("cargo::rerun-if-changed=src/heron_demo.rs");
     println!("cargo::rerun-if-changed=src/steller_demo.rs");
     println!("cargo::rerun-if-changed=build/highlight.rs");
 
@@ -20,6 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "src/data.rs",
         "src/home_rows.rs",
         "src/chickadee_demo.rs",
+        "src/heron_demo.rs",
         "src/steller_demo.rs",
     ] {
         let source = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;

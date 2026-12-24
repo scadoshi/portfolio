@@ -2230,6 +2230,298 @@ html:not(.js) .demo-controls {
     }
 }
 
+/* === Heron: the demo that runs out of memory === */
+
+/* The chart has the whole stage to itself, then the code comes in beside it, or under it on a
+   narrow page. `--open` says how far the chart has made room, `--disk` how far under it the disk
+   is, and the drawing's top edge stands a line below the stage's for the labels over it. */
+.demo-stage:has(.heron) {
+    --stage: 40rem;
+    --plot-top: 1.625rem;
+    --under: 4.625rem;
+    --disk: 2.5625rem;
+    display: block;
+    position: relative;
+    height: var(--stage);
+}
+
+.heron {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.heron-plot {
+    --full: calc(var(--stage) - var(--plot-top) - var(--under));
+    position: absolute;
+    top: var(--plot-top);
+    left: 0;
+    right: 0;
+    height: calc(var(--full) + (11.125rem - var(--full)) * var(--open));
+    container-type: inline-size;
+}
+
+.heron-day {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* What slides out of view is cut off at the sides, with room under the chart for the checks. */
+.heron-scene {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(-3rem 0 -6rem);
+}
+
+.heron-drawing {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.heron-drawing path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.heron-own { --tone: var(--palette-1); }
+.heron-tarball { --tone: var(--palette-4); }
+.heron-copy { --tone: var(--palette-6); }
+.heron-files { --tone: var(--palette-2); }
+
+.heron-drawing .heron-area {
+    fill: color-mix(in srgb, var(--tone) var(--wash, 38%), var(--bg-primary));
+}
+
+.heron-drawing .heron-line {
+    stroke: var(--tone);
+}
+
+.heron-days {
+    --wash: 26%;
+}
+
+/* The page cache is the kernel's, not Heron's, so it is a faint layer of its own. */
+.heron-cache {
+    --tone: color-mix(in srgb, var(--text-primary) 45%, var(--bg-primary));
+    --wash: 18%;
+}
+
+.heron-drawing .heron-kill {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.heron-drawing .heron-floor {
+    stroke: var(--border-primary);
+    stroke-width: 1;
+}
+
+.heron-drawing .heron-limit {
+    stroke: var(--text-primary);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+}
+
+.heron-label {
+    position: absolute;
+    transform: translateY(-50%);
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.heron-left {
+    transform: translate(-100%, -50%);
+}
+
+.heron-middle {
+    transform: translate(-50%, -50%);
+}
+
+.heron-inset {
+    padding-inline: var(--space-2);
+}
+
+.heron-strong {
+    font-weight: 700;
+}
+
+.heron-muted {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.heron-late {
+    color: var(--ink-color-warning, var(--color-warning));
+}
+
+/* It keeps clear of the chart's right end. */
+.heron-timed-out {
+    margin-left: min(0px, 100cqi - 2.125rem - 100%);
+}
+
+.heron-long {
+    display: none;
+}
+
+@container (min-width: 35rem) {
+    .heron-long {
+        display: inline;
+    }
+
+    .heron-short {
+        display: none;
+    }
+}
+
+.heron-head,
+.heron-ring,
+.heron-check,
+.heron-chunk {
+    --chip-radius: calc(var(--size) * 14 / 36 * var(--corner-scale));
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    border-radius: var(--chip-radius);
+    transform: translate(-50%, -50%);
+}
+
+.heron-head {
+    --size: 0.5rem;
+    background: var(--palette-1);
+}
+
+.heron-ring {
+    --size: 4.25rem;
+    border: 2px solid currentColor;
+}
+
+.heron-check {
+    --small: 0.375rem;
+    --size: calc(var(--small) + (1.125rem - var(--small)) * var(--near));
+    top: calc(100% + 2.5rem);
+    background: currentColor;
+}
+
+.heron-chunk {
+    --size: 0.5625rem;
+    background: var(--tone);
+}
+
+.heron-disk {
+    --size: 1.625rem;
+    position: absolute;
+    top: calc(100% + 1.75rem);
+    left: 0;
+    right: 0;
+}
+
+.heron-disk,
+.heron-write {
+    --chip-radius: calc(var(--size) * 14 / 36 * var(--corner-scale));
+    height: var(--size);
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+}
+
+.heron-write {
+    position: absolute;
+    top: 0;
+    background: color-mix(in srgb, var(--tone) 38%, var(--bg-primary));
+}
+
+@container (min-width: 35rem) {
+    .heron-check {
+        --small: 0.75rem;
+    }
+}
+
+/* Each function brings a panel of its own, as tall as its code. */
+.demo-stage:has(.heron) .demo-code {
+    position: absolute;
+    top: 17rem;
+    left: 0;
+    width: 100%;
+    transition: opacity var(--demo-in) 500ms, transform var(--demo-in) 500ms, visibility 0s 500ms;
+}
+
+.demo-stage:has(.heron-wide) .demo-code {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--demo-out), visibility 0s 180ms;
+}
+
+.demo-stage:has(.heron) .code-block {
+    background: none;
+    align-items: start;
+}
+
+.demo-stage:has(.heron) .demo-function {
+    border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+    overflow: hidden;
+}
+
+.demo-stage:has(.heron) .code-content code {
+    min-height: 0;
+}
+
+@media (max-width: 40rem) {
+    .demo-stage:has(.heron) {
+        --stage: 32rem;
+    }
+
+    .demo-stage:has(.heron) .code-content {
+        height: auto;
+        max-height: calc(var(--demo-window) * 1.5em + 10px);
+    }
+}
+
+@media (max-width: 55.99rem) {
+    .demo:has(.heron) .demo-summary {
+        min-height: 3em;
+    }
+}
+
+@media (max-width: 40rem) {
+    .demo:has(.heron) .demo-summary {
+        min-height: 6em;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage:has(.heron) {
+        --stage: 32.5rem;
+        --disk: 2.75rem;
+    }
+
+    .heron-plot {
+        left: calc((52% + var(--space-6)) * var(--open));
+        height: calc(var(--full) + 0.875rem * var(--open));
+    }
+
+    .heron-disk {
+        --size: 2rem;
+    }
+
+    .demo-stage:has(.heron) .demo-code {
+        top: 0;
+        width: 52%;
+    }
+
+    .demo-stage:has(.heron-wide) .demo-code {
+        transform: translateX(-1.5rem);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .demo *,
     .demo *::before,

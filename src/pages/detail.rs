@@ -9,6 +9,7 @@ use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
 use crate::components::hand::Hand;
+use crate::components::heron_demo::HeronDemo;
 use crate::components::linked_text::LinkedText;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
@@ -31,6 +32,7 @@ fn demo(project: &Project) -> Element {
     match project.slug {
         "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
+        "heron" => rsx! { HeronDemo {} },
         "steller" => rsx! { StellerDemo {} },
         _ => rsx! {},
     }

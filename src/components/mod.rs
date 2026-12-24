@@ -12,6 +12,8 @@ pub(crate) mod demo_player;
 pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod hand;
+pub(crate) mod heron_chart;
+pub(crate) mod heron_demo;
 pub(crate) mod layers;
 pub(crate) mod linked_text;
 pub(crate) mod navbar;
