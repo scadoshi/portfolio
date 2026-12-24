@@ -106,7 +106,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     date: None,
     entries: &[
         "A picked theme slides the marker to its row, then the new colors fade in, in place of a sweep across the screen",
-        "A second quick tap on Cancel or Close in a dialog no longer presses the button underneath",
+        "A second quick tap on Cancel, Close or Save no longer presses what was behind the dialog or drawer",
         "Each field in the Create and Edit counter drawer has its own ?, in place of one in the drawer's header",
         "A play button beside Goal animation in that drawer plays the pick, and play in Settings is now the size of the ? beside it",
         "Progress bars, and the fill inside the goal rings, take square, squircle or round ends from the Ring shape setting",
