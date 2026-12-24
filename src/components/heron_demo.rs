@@ -13,9 +13,9 @@ const ARTICLE: &str = "https://uptimerobot.com/blog/community-spotlight-scotty-f
 /// How wide the chart is taken to be until the browser says, in CSS pixels.
 const WIDTH: f64 = 600.0;
 /// About how wide a character of a label is, in CSS pixels.
-const CHARACTER: f64 = 7.4;
-/// The space between a label and the edge it stands at, in CSS pixels.
-const INSET: f64 = 10.0;
+const CHARACTER: f64 = 7.2;
+/// The space between a label and the edge it stands at (`--space-2`), in CSS pixels.
+const INSET: f64 = 8.0;
 
 /// A number as CSS and SVG take it, short enough that a frame's markup stays small.
 fn short(value: f64) -> String {
@@ -50,7 +50,7 @@ fn area(top: &[Point], bottom: &[Point]) -> String {
 
 /// How far a label that needs `needed` pixels has faded in when it has `room`.
 fn fits(room: f64, needed: f64) -> f64 {
-    ((room - needed) / 16.0).clamp(0.0, 1.0)
+    ((room - needed) / 4.0).clamp(0.0, 1.0)
 }
 
 /// The room `text` takes with its inset, in pixels.
@@ -157,7 +157,7 @@ fn Head(x: f64, y: f64) -> Element {
 
 /// Six days of kills over the checks that missed them, all but one.
 #[component]
-fn SixDays(time: f64, scale: Scale) -> Element {
+fn SixDays(time: f64, scale: Scale, width: f64) -> Element {
     let window = Window::at(time);
     let now = heron_chart::day(time);
     let near = window.closeness();
@@ -168,6 +168,15 @@ fn SixDays(time: f64, scale: Scale) -> Element {
         .iter()
         .find(|life| (life.from..life.to).contains(&now))
         .map_or(0.0, |life| life.memory(now));
+    // The first close-up leaves the least room beside its kill.
+    let beside = heron_chart::close_ups()
+        .next()
+        .map_or(0.0, |kill| (1.0 - Window::at(0.0).x(kill)) * width);
+    let back = if beside < needs("Back in 5 seconds") {
+        "Back in 5 s"
+    } else {
+        "Back in 5 seconds"
+    };
     rsx! {
         Drawing {
             for life in lives.iter().copied() {
@@ -216,7 +225,7 @@ fn SixDays(time: f64, scale: Scale) -> Element {
                     Label {
                         x,
                         top: "calc({y} + 2.25rem)",
-                        words: "Back in 5 seconds",
+                        words: back,
                         tone: "heron-inset",
                         shown: near * ((gone - 0.8) * 5.0).clamp(0.0, 1.0),
                     }
@@ -441,15 +450,14 @@ fn TheFix(time: f64, scale: Scale, width: f64) -> Element {
     }
 }
 
-/// How what is written to disk is colored and labeled.
-fn write_look(write: heron_chart::Write) -> (&'static str, &'static str, &'static str) {
+/// How what is written to disk is colored, and its labels from the longest to the shortest.
+fn write_look(write: heron_chart::Write) -> (&'static str, [&'static str; 3]) {
     match write {
         heron_chart::Write::Tarball => (
             "heron-tarball",
-            "The portfolio's tarball, 36 MB",
-            "Tarball, 36 MB",
+            ["Portfolio's tarball, 36 MB", "Tarball, 36 MB", "Tarball"],
         ),
-        heron_chart::Write::Files => ("heron-files", "Its files", "Its files"),
+        heron_chart::Write::Files => ("heron-files", ["Its files", "Its files", "Files"]),
     }
 }
 
@@ -460,9 +468,14 @@ fn Disk(#[props(default)] head: f64, width: f64) -> Element {
         div { class: "heron-disk",
             for write in heron_chart::Write::ALL {
                 {
-                    let (from, to) = write.range();
-                    let to = to.min(head);
-                    let (tone, words, short) = write_look(write);
+                    let (from, end) = write.range();
+                    let to = end.min(head);
+                    let (tone, [long, middle, least]) = write_look(write);
+                    let full = (end - from) * width;
+                    let words = [long, middle]
+                        .into_iter()
+                        .find(|words| fits(full, needs(words)) >= 1.0)
+                        .unwrap_or(least);
                     rsx! {
                         if to > from {
                             div {
@@ -472,7 +485,6 @@ fn Disk(#[props(default)] head: f64, width: f64) -> Element {
                                     x: 0.0,
                                     top: "50%",
                                     words,
-                                    short,
                                     tone: "heron-inset",
                                     room: (to - from) * width,
                                 }
@@ -520,7 +532,7 @@ fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
                 },
                 if first > 0.01 {
                     div { class: "heron-scene", style: layer(first),
-                        SixDays { time, scale }
+                        SixDays { time, scale, width: width() }
                     }
                 }
                 if second.max(third) > 0.01 {

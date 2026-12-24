@@ -566,7 +566,7 @@ const HERON: Project = Project {
         "Nothing is measured on a request. A timer re-counts a repository only when GitHub says it was pushed to.",
         "If Steller is down it serves from memory, and a dead cache is left alone for 30 seconds so one hung connection can't stall every request.",
         "It found a bug in Steller on its first day, 2026-09-29.",
-        "A crash that's over in five seconds fits between two uptime checks, so a second machine of mine now looks for crashes in its system log. [UptimeRobot interviewed me about it](https://uptimerobot.com/blog/community-spotlight-scotty-fermo/).",
+        "A crash that's over in five seconds fits between two uptime checks, so a second machine of mine now looks for crashes in its system log. [UptimeRobot wrote about it](https://uptimerobot.com/blog/community-spotlight-scotty-fermo/).",
     ],
     snippets: &[
         Snippet {

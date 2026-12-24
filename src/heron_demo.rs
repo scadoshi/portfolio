@@ -99,8 +99,8 @@ pub(crate) static SCENES: [Scene; 3] = [
         },
         steps: &[
             step(&BEFORE, None, 0, 3000),
-            step(&BEFORE, None, 3000, 4600),
-            step(&BEFORE, None, 4600, 11000),
+            step(&BEFORE, None, 3000, 4400),
+            step(&BEFORE, None, 4400, 11000),
             step(&BEFORE, None, 11000, 14200),
             step(&BEFORE, None, 14200, 17400),
         ],

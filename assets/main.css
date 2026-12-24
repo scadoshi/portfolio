@@ -2240,6 +2240,7 @@ html:not(.js) .demo-controls {
     --plot-top: 1.625rem;
     --under: 4.625rem;
     --disk: 2.5625rem;
+    --heron-wash: 38%;
     display: block;
     position: relative;
     height: var(--stage);
@@ -2249,6 +2250,7 @@ html:not(.js) .demo-controls {
     position: absolute;
     inset: 0;
     display: block;
+    color: var(--heron-ink, var(--text-primary));
 }
 
 .heron-plot {
@@ -2297,7 +2299,7 @@ html:not(.js) .demo-controls {
 .heron-files { --tone: var(--palette-2); }
 
 .heron-drawing .heron-area {
-    fill: color-mix(in srgb, var(--tone) var(--wash, 38%), var(--bg-primary));
+    fill: color-mix(in srgb, var(--tone) var(--wash, var(--heron-wash)), var(--bg-primary));
 }
 
 .heron-drawing .heron-line {
@@ -2305,7 +2307,7 @@ html:not(.js) .demo-controls {
 }
 
 .heron-days {
-    --wash: 26%;
+    --wash: min(26%, var(--heron-wash));
 }
 
 /* The page cache is the kernel's, not Heron's, so it is a faint layer of its own. */
@@ -2339,6 +2341,10 @@ html:not(.js) .demo-controls {
     white-space: nowrap;
 }
 
+.heron-label > span {
+    transition: opacity var(--demo-in);
+}
+
 .heron-left {
     transform: translate(-100%, -50%);
 }
@@ -2361,6 +2367,44 @@ html:not(.js) .demo-controls {
 
 .heron-late {
     color: var(--ink-color-warning, var(--color-warning));
+}
+
+/* Themes whose text would read under 4.5:1 on a full wash get a weaker one. */
+:is(
+    .theme-ayu-dark, .theme-ayu-light,
+    .theme-catppuccin-dark, .theme-catppuccin-light,
+    .theme-deuteranopia-dark, .theme-protanopia-dark, .theme-tritanopia-dark,
+    .theme-everforest-dark, .theme-osaka-jade-dark, .theme-tokyo-night-dark
+) .demo-stage:has(.heron) {
+    --heron-wash: 26%;
+}
+
+:is(
+    .theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light,
+    .theme-kanagawa-light, .theme-kanagawa-dragon-light, .theme-one-dark-dark
+) .demo-stage:has(.heron) {
+    --heron-wash: 20%;
+}
+
+/* Light themes whose own text, red or yellow reads under 4.5:1 here darken it toward black, by
+   the share of the hue each can keep. */
+.theme-ayu-light .heron { --error-keep: 87%; --warning-keep: 61%; }
+.theme-catppuccin-light .heron { --warning-keep: 67%; }
+.theme-everforest-light .heron { --text-keep: 88%; --error-keep: 73%; --warning-keep: 61%; }
+.theme-rose-pine-light .heron { --error-keep: 89%; --warning-keep: 64%; }
+.theme-solarized-light .heron { --text-keep: 78%; --error-keep: 96%; --warning-keep: 77%; }
+.theme-tokyo-night-light .heron { --text-keep: 82%; --error-keep: 77%; --warning-keep: 87%; }
+
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .heron {
+    --heron-ink: color-mix(in srgb, var(--text-primary) var(--text-keep), black);
+}
+
+.heron-label.demo-error {
+    color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep, 100%), black);
+}
+
+.heron-label.heron-late {
+    color: color-mix(in srgb, var(--ink-color-warning, var(--color-warning)) var(--warning-keep, 100%), black);
 }
 
 /* It keeps clear of the chart's right end. */
@@ -2435,7 +2479,7 @@ html:not(.js) .demo-controls {
 .heron-write {
     position: absolute;
     top: 0;
-    background: color-mix(in srgb, var(--tone) 38%, var(--bg-primary));
+    background: color-mix(in srgb, var(--tone) var(--heron-wash), var(--bg-primary));
 }
 
 @container (min-width: 35rem) {
@@ -2444,13 +2488,19 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* Each function brings a panel of its own, as tall as its code. */
+/* The arrow stays on the line of the link it ends. */
+.demo:has(.heron) .demo-note a {
+    white-space: nowrap;
+}
+
+/* Each function brings a panel of its own, as tall as its code. The first one waits until the
+   chart has moved out of its place. */
 .demo-stage:has(.heron) .demo-code {
     position: absolute;
     top: 17rem;
     left: 0;
     width: 100%;
-    transition: opacity var(--demo-in) 500ms, transform var(--demo-in) 500ms, visibility 0s 500ms;
+    transition: opacity var(--demo-in) 1100ms, transform var(--demo-in) 1100ms, visibility 0s 1100ms;
 }
 
 .demo-stage:has(.heron-wide) .demo-code {
