@@ -1272,6 +1272,12 @@ html:not(.js) .demo-controls {
     line-height: 1.5;
 }
 
+/* A key or a command in a sentence. It leaves the line's height to the text around it. */
+.demo :is(.demo-summary, .demo-says) code {
+    font-family: "JetBrains Mono", monospace;
+    line-height: 0;
+}
+
 .demo-stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1429,10 +1435,10 @@ html:not(.js) .demo-controls {
 }
 
 /* The text sits in whole columns, so the band knows where every byte is, and
-   35 end the first command's first row after a part. The half column keeps
+   34 end the first command's first row after its key. The half column keeps
    rounding from wrapping a full row early. */
 .demo .demo-bytes {
-    --demo-columns: 35;
+    --demo-columns: 34;
     container-type: inline-size;
     margin: 0;
     padding: var(--space-4);
@@ -1897,7 +1903,7 @@ html:not(.js) .demo-controls {
     }
 
     .demo .demo-bytes {
-        --demo-columns: 35;
+        --demo-columns: 34;
     }
 
     .demo-replies {

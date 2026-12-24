@@ -417,7 +417,7 @@ fn Entries(view: View) -> Element {
     }
 }
 
-/// Chickadee taking seven writes, merging the files they end up in and looking up a key, a line
+/// Chickadee taking six writes, merging the files they end up in and looking up a key, a line
 /// of its source at a time.
 #[component]
 pub(crate) fn ChickadeeDemo() -> Element {

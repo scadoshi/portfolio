@@ -11,8 +11,10 @@ use std::ops::Range;
 
 use crate::demo::Excerpt;
 
-/// The value in the split scenes: with its header it makes exactly three 1 KiB reads.
-const PAGE_BYTES: usize = 3040;
+/// How often each split scene's value repeats its word: as often as fits in three 1 KiB reads
+/// with the rest of the command.
+const BUG_REPEATS: usize = 1013;
+const FIX_REPEATS: usize = 434;
 
 static READ_FRAME: Excerpt = Excerpt {
     file: "inbound/session.rs",
@@ -221,9 +223,9 @@ const INCOMPLETE: &str = "return Err(FrameError::Incomplete);";
 pub(crate) static SCENES: [Scene; 3] = [
     Scene {
         name: "One read",
-        summary: "SET user:1 hello arrives in one read and is saved.",
+        summary: "`SET soundwave superior` arrives in one read and is saved.",
         version: Version::After,
-        entry: || ("user:1", "hello".to_string()),
+        entry: || ("soundwave", "superior".to_string()),
         steps: &[
             step(&READ_FRAME, READ, 0, Stage::Arrived),
             step(&PARSE_FRAME, "match Frame::parse_one", 0, Stage::Arrived),
@@ -245,7 +247,7 @@ pub(crate) static SCENES: [Scene; 3] = [
         name: "The bug",
         summary: "A 3 KB value takes three reads. The old parser rejects the first one, and the write is lost.",
         version: Version::Before,
-        entry: || ("page", "x".repeat(PAGE_BYTES)),
+        entry: || ("hot", "rod".repeat(BUG_REPEATS)),
         steps: &[
             step(&READ_FRAME_BEFORE, READ, 0, Stage::Arrived),
             step(&PARSE_ONE, "b'*' =>", 0, Stage::Header),
@@ -275,9 +277,9 @@ pub(crate) static SCENES: [Scene; 3] = [
     },
     Scene {
         name: "The fix",
-        summary: "The same three reads. The parser waits for the rest, and the write is saved.",
+        summary: "Three reads again. The parser waits for the rest, and the write is saved.",
         version: Version::After,
-        entry: || ("page", "x".repeat(PAGE_BYTES)),
+        entry: || ("hot", "rodimus".repeat(FIX_REPEATS)),
         steps: &[
             step(&READ_FRAME, READ, 0, Stage::Arrived),
             step(&PARSE_BULK, BULK_DONE, 0, Stage::Got(1)),
@@ -530,7 +532,7 @@ mod tests {
     fn the_real_parser_reads_each_scene_as_its_story_says() {
         assert_eq!(
             returned(&SCENES[0]),
-            [(36, "Frame".to_string(), 0, Some("+OK".to_string()))]
+            [(42, "Frame".to_string(), 0, Some("+OK".to_string()))]
         );
         assert_eq!(
             returned(&SCENES[1]),
@@ -543,7 +545,7 @@ mod tests {
                 ),
                 (1024, "Incomplete".to_string(), 1024, None),
                 (
-                    1024,
+                    1022,
                     "InvalidLength".to_string(),
                     0,
                     Some("-ERR failed to parse length: invalid digit found in string".to_string())
@@ -555,7 +557,7 @@ mod tests {
             [
                 (1024, "Incomplete".to_string(), 1024, None),
                 (1024, "Incomplete".to_string(), 2048, None),
-                (1024, "Frame".to_string(), 0, Some("+OK".to_string())),
+                (1021, "Frame".to_string(), 0, Some("+OK".to_string())),
             ]
         );
     }

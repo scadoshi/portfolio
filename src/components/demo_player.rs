@@ -25,7 +25,7 @@ const PAUSE: &str = "M8 5v14M16 5v14";
 pub(crate) struct Heading {
     /// The name on its button.
     pub name: &'static str,
-    /// What to watch for.
+    /// What to watch for, with keys and commands between backticks.
     pub summary: &'static str,
 }
 

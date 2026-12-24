@@ -80,7 +80,7 @@ pub(crate) fn use_layers<T: Clone + PartialEq + 'static>(
     layers.read().clone()
 }
 
-/// Text that fades from one value to the next in place.
+/// Text that fades from one value to the next in place. What stands between backticks is code.
 #[component]
 pub(crate) fn Fading(text: String) -> Element {
     rsx! {
@@ -90,7 +90,13 @@ pub(crate) fn Fading(text: String) -> Element {
                     key: "{layer.id}",
                     class: layer.class(),
                     aria_hidden: layer.hidden(),
-                    "{layer.value}"
+                    for (i, part) in layer.value.split('`').enumerate() {
+                        if i % 2 == 1 {
+                            code { key: "{i}", "{part}" }
+                        } else {
+                            Fragment { key: "{i}", "{part}" }
+                        }
+                    }
                 }
             }
         }

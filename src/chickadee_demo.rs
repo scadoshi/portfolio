@@ -1,4 +1,4 @@
-//! The Chickadee page's demo: seven writes, the merge that cleans up after them, and one read
+//! The Chickadee page's demo: six writes, the merge that cleans up after them, and one read
 //! before and after it.
 //!
 //! Chickadee's own table, files and merge run here, over files held in memory. Every step is
@@ -124,17 +124,13 @@ static GET: Excerpt = Excerpt {
 /// The writes, in the order they come, one list for each time the table is flushed. No value is
 /// a delete.
 const WRITES: [&[(&str, Option<&str>)]; 3] = [
-    &[
-        ("cat", Some("rome")),
-        ("ann", Some("oslo")),
-        ("bob", Some("lima")),
-    ],
-    &[("dan", Some("cairo")), ("bob", Some("kyoto"))],
-    &[("eve", Some("quito")), ("cat", None)],
+    &[("car", Some("where")), ("and", Some("then"))],
+    &[("dude", Some("sweet")), ("rubiks", Some("cube"))],
+    &[("hail", Some("zoltan")), ("car", None)],
 ];
 
 /// The key the last scene looks up: in the oldest file, so a read has to get past the others.
-const WANTED: &str = "ann";
+const WANTED: &str = "and";
 
 /// What a step does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -194,7 +190,7 @@ impl Act {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Tile {
     pub key: String,
-    /// What it shows: "ann oslo", "cat gone", or a key alone when a read wants it.
+    /// What it shows: "and then", "car gone", or a key alone when a read wants it.
     pub text: String,
     /// The number of the file it is in, or was read from.
     pub file: Option<usize>,
@@ -239,7 +235,7 @@ pub(crate) struct Step {
     pub code: &'static Excerpt,
     /// The index of the line that is running.
     pub line: Option<usize>,
-    /// What happens, in a few words.
+    /// What happens, in a few words, with keys and entries between backticks.
     pub says: String,
     /// The entry being dealt with: the next write, the one off the heap, or the key a read wants.
     pub current: Option<Tile>,
@@ -370,8 +366,8 @@ fn write(stage: &mut Stage) -> Option<Vec<Step>> {
         let mut table = MemTable::new();
         for &(key, value) in *writes {
             let says = match value {
-                Some(value) => format!("{key} {value} joins the sorted table."),
-                None => format!("Deleting {key} writes an entry too."),
+                Some(value) => format!("`{key} {value}` joins the sorted table."),
+                None => format!("Deleting `{key}` writes an entry too."),
             };
             table.process(entry((key, value))).ok()?;
             stage.table = held(&table)?;
@@ -423,9 +419,9 @@ fn compact(stage: &mut Stage) -> Option<Vec<Step>> {
             .first()
             .is_some_and(|next| next.key == out.key);
         let says = if is_tied {
-            format!("{} comes from the newer file first.", out.key)
+            format!("`{}` comes from the newer file first.", out.key)
         } else {
-            format!("{} is the smallest key.", out.key)
+            format!("`{}` is the smallest key.", out.key)
         };
         steps.push(stage.step(Act::Pop, None, says));
 
@@ -442,17 +438,17 @@ fn compact(stage: &mut Stage) -> Option<Vec<Step>> {
         if table.len() > stage.table.len() {
             stage.table = table;
             stage.current = None;
-            steps.push(stage.step(Act::Keep, None, format!("{} is kept.", out.text)));
+            steps.push(stage.step(Act::Keep, None, format!("`{}` is kept.", out.text)));
         } else if stage
             .table
             .iter()
             .chain(&dropped)
             .any(|tile| tile.key == out.key)
         {
-            let says = format!("{} is older, so it drops out.", out.text);
+            let says = format!("`{}` is older, so it drops out.", out.text);
             steps.push(stage.step(Act::Stale, None, says));
         } else {
-            let says = format!("{} is deleted, so it drops out.", out.key);
+            let says = format!("`{}` is deleted, so it drops out.", out.key);
             dropped.push(out);
             steps.push(stage.step(Act::Deleted, None, says));
         }
@@ -484,7 +480,7 @@ fn read(stage: &mut Stage, says: &str) -> Option<Vec<Step>> {
         stage.opened = stage.opened.saturating_add(1);
         if !sstable.may_contain(WANTED) {
             stage.read_all(*number);
-            let says = format!("File {number}'s filter rules {WANTED} out.");
+            let says = format!("File {number}'s filter rules `{WANTED}` out.");
             steps.push(stage.step(Act::RuledOut, Some(*number), says));
             continue;
         }
@@ -495,7 +491,7 @@ fn read(stage: &mut Stage, says: &str) -> Option<Vec<Step>> {
                     1 => "one file".to_string(),
                     count => format!("{count} files"),
                 };
-                let says = format!("File {number} has {WANTED}. It took {took}.");
+                let says = format!("File {number} has `{WANTED}`. It took {took}.");
                 steps.push(stage.step(Act::Found, Some(*number), says));
                 return Some(steps);
             }
@@ -542,7 +538,7 @@ fn run() -> Option<Vec<Scene>> {
         },
         Scene {
             name: "A read",
-            summary: "Looking up ann opens three files before the merge, and one after it.",
+            summary: "Looking up `and` opens three files before the merge, and one after it.",
             steps: reads,
         },
     ])
@@ -639,7 +635,7 @@ mod tests {
             .iter()
             .map(|file| file.bytes.len())
             .collect();
-        assert_eq!(sizes, [119, 83, 70, 160]);
+        assert_eq!(sizes, [82, 86, 72, 165]);
         let answers: Vec<&Step> = SCENES[2]
             .steps
             .iter()
@@ -664,24 +660,23 @@ mod tests {
         assert_eq!(
             of(Act::Pop),
             [
-                "ann oslo",
-                "bob kyoto",
-                "bob lima",
-                "cat gone",
-                "cat rome",
-                "dan cairo",
-                "eve quito"
+                "and then",
+                "car gone",
+                "car where",
+                "dude sweet",
+                "hail zoltan",
+                "rubiks cube"
             ]
         );
-        assert_eq!(of(Act::Stale), ["bob lima", "cat rome"]);
-        assert_eq!(of(Act::Deleted), ["cat gone"]);
+        assert_eq!(of(Act::Stale), ["car where"]);
+        assert_eq!(of(Act::Deleted), ["car gone"]);
         for step in steps {
             assert!(step.waiting.is_sorted_by(|a, b| a.key <= b.key), "{step:?}");
         }
         let merged = steps.last().unwrap().files.last().unwrap();
         assert_eq!(
             texts(&merged.tiles),
-            ["ann oslo", "bob kyoto", "dan cairo", "eve quito"]
+            ["and then", "dude sweet", "hail zoltan", "rubiks cube"]
         );
     }
 
