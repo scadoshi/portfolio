@@ -160,10 +160,12 @@ html {
        the layout holds still between pages. */
     scrollbar-gutter: stable;
     /* The window's bar is thin, its thumb the theme's border color as the
-       inner scrollers' are. html sits above the theme class, so the
-       wrapper's color is copied onto it as --root-scrollbar-thumb. */
+       inner scrollers' are, and the strip it sits in is the page's color.
+       html sits above the theme class; the kit's theme ease keeps the
+       theme's page and border colors on it. */
     scrollbar-width: thin;
-    scrollbar-color: var(--root-scrollbar-thumb, var(--border-secondary)) transparent;
+    scrollbar-color: var(--border-secondary) transparent;
+    background-color: var(--bg-primary);
 }
 
 /* Every scroller inside the page: a thin bar, the thumb in the theme's
@@ -216,7 +218,7 @@ a:where(:not(.link-btn)):visited {
 
 /* === Navbar === */
 
-/* The nav shell (sticky wrapper, hamburger, collapsing panel, link pills)
+/* The nav shell (sticky wrapper, hamburger, side drawer, link pills)
    comes from orangui. Its components.css is inlined after this sheet in the
    built head: its soft defaults (:where rules) give way to any rule here, but
    its plain class rules win at equal specificity. This site keeps its logo
@@ -268,11 +270,6 @@ a.panel-action:visited {
 
 .menu-rows > ul > li.nav-drawer-only > a[aria-current="page"] {
     color: var(--ink-accent-primary, var(--accent-primary));
-}
-
-/* A window shorter than the menu: the rows scroll, the title and the palette stay. */
-.sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
-    max-height: calc(100dvh - 2 * var(--space-3));
 }
 
 .menu-rows .nav-drawer-section {
@@ -804,13 +801,6 @@ a.panel-action:visited {
 .flow p { margin: 0 0 var(--space-3); }
 
 /* === Home: one feed of full-bleed bands === */
-
-/* The header gets a full-bleed line under it. Local until the kit's NavBar
-   draws its own; this rule goes then. */
-.nav-wrapper {
-    border-bottom: 1px solid var(--border-secondary);
-    margin-bottom: 0;
-}
 
 /* Wide, so the media take the extra: 80rem, 96rem on a big screen. */
 .index-page.flow.home {

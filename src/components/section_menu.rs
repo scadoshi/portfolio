@@ -40,13 +40,9 @@ fn current_in(section: Section, route: &Route) -> Option<&'static Project> {
 
 /// `section`'s trigger and menu. `shown` is the nav's one open menu: a menu
 /// that opens takes it, which shuts the others, and the nav clears it to shut
-/// them all. `on_pick` runs when a project is chosen.
+/// them all.
 #[component]
-pub(crate) fn SectionMenu(
-    section: Section,
-    shown: Signal<Option<Section>>,
-    on_pick: EventHandler,
-) -> Element {
+pub(crate) fn SectionMenu(section: Section, shown: Signal<Option<Section>>) -> Element {
     let mut shown = shown;
     // The kit's dropdown sets this one itself, from its trigger and backdrop.
     let mut open = use_signal(|| false);
@@ -86,10 +82,7 @@ pub(crate) fn SectionMenu(
                     a {
                         class: "nav-dropdown-item",
                         href: repo.url,
-                        onclick: move |_| {
-                            open.set(false);
-                            on_pick.call(());
-                        },
+                        onclick: move |_| open.set(false),
                         "{repo.label}"
                         ExternalArrow {}
                     }
@@ -99,10 +92,7 @@ pub(crate) fn SectionMenu(
                         key: "{project.slug}",
                         to: Route::ProjectDetail { slug: project.slug.to_string() },
                         class: if current == Some(project.slug) { "nav-dropdown-item active" } else { "nav-dropdown-item" },
-                        onclick: move |_| {
-                            open.set(false);
-                            on_pick.call(());
-                        },
+                        onclick: move |_| open.set(false),
                         "{project.name}"
                     }
                 }

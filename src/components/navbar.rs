@@ -1,8 +1,6 @@
 use dioxus::document;
 use dioxus::prelude::*;
-use orangui::{
-    BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, NavFold, Replay, ThemeConfig, ThemePicker,
-};
+use orangui::{BRAND_RESET_JS, Decode, NavBar, NavCtaIcon, Replay, ThemeConfig, ThemePicker};
 
 use crate::Route;
 use crate::components::cta::CTAS;
@@ -12,15 +10,6 @@ use crate::data::Section;
 /// The brand, an S in block glyphs.
 const LOGO_S: &str = include_str!("../../assets/s.txt");
 
-/// The site's theme wipe, shared by everything that picks a theme: the nav's
-/// picker. `picked` takes a pick and sweeps it across the page; `shown` is
-/// what a picker shows as current meanwhile.
-#[derive(Clone, Copy)]
-pub(crate) struct ThemeWipe {
-    pub picked: Signal<ThemeConfig>,
-    pub shown: Signal<ThemeConfig>,
-}
-
 /// Sends `true` on each Escape pressed with no drawer open, for the nav to close its open
 /// section menu. With one open the kit takes the key and closes the top drawer alone.
 const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.bottom-sheet.show')) dioxus.send(true); });";
@@ -28,20 +17,10 @@ const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key
 /// The site's top bar: brand, a menu for each section, the icon pills and the theme picker.
 #[component]
 pub fn Navbar() -> Element {
-    let ThemeWipe {
-        picked: theme,
-        shown,
-        ..
-    } = use_context();
+    let theme = use_context::<Signal<ThemeConfig>>();
     let mut open = use_signal(|| false);
     // The one section menu that is open, if any.
     let mut shown_section = use_signal(|| None::<Section>);
-    // The phone menu takes the section menu inside it shut as it closes.
-    use_effect(move || {
-        if !open() && shown_section.peek().is_some() {
-            shown_section.set(None);
-        }
-    });
     use_effect(move || {
         spawn(async move {
             let mut keys = document::eval(ESCAPE_JS);
@@ -82,11 +61,7 @@ pub fn Navbar() -> Element {
             links: rsx! {
                 for section in Section::ALL {
                     li { key: "{section.name()}", class: "nav-bar-only",
-                        SectionMenu {
-                            section,
-                            shown: shown_section,
-                            on_pick: move |()| open.set(false),
-                        }
+                        SectionMenu { section, shown: shown_section }
                     }
                 }
                 // The phone's drawer has room to list every project under its section.
@@ -97,22 +72,19 @@ pub fn Navbar() -> Element {
                         on_pick: move |()| open.set(false),
                     }
                 }
-                // Outbound CTAs as icon pills in palette slot 5. Hidden in
-                // the collapsed panel on mobile, where the persistent copies
-                // below cover them.
+                // Outbound CTAs as icon pills in palette slot 5. Hidden in the
+                // phone's drawer, where the persistent copies below cover them.
                 for cta in CTAS {
                     li { key: "{cta.label}", class: "nav-cta-item",
                         NavCtaIcon {
                             href: cta.href,
                             label: cta.label,
                             path: cta.path,
-                            onclick: move |_| open.set(false),
                         }
                     }
                 }
             },
-            // Mobile: the CTAs stay visible beside the hamburger instead of
-            // hiding inside the collapsed panel (same trick as zite).
+            // On a phone the CTAs stay in the bar beside the hamburger.
             persistent: rsx! {
                 for cta in CTAS {
                     NavCtaIcon {
@@ -124,9 +96,8 @@ pub fn Navbar() -> Element {
                 }
             },
             trailing: rsx! {
-                ThemePicker { theme, shown }
+                ThemePicker { theme }
             },
-            fold: NavFold::Drawer,
         }
     }
 }

@@ -74,6 +74,8 @@
                             if (c.indexOf("theme-") === 0 && c !== "theme-wrapper") wrapper.classList.remove(c);
                         });
                         wrapper.classList.add(theme);
+                        // html paints the scrollbar's strip and sits above the theme class.
+                        document.documentElement.style.setProperty("--bg-primary", getComputedStyle(wrapper).getPropertyValue("--bg-primary"));
                     }
                 } catch (e) {}
             })();

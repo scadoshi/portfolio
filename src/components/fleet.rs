@@ -142,7 +142,7 @@ pub fn Fleet() -> Element {
             // frame draws the ring.
             div { class: "chart-frame",
             div { class: "chart-scroll scroll-fade-x",
-            // Keyed on the replay count: a theme wipe makes a new key, a new
+            // Keyed on the replay count: a theme pick makes a new key, a new
             // SVG, and every animation below starts over.
             for run in [run] {
             svg {

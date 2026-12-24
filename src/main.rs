@@ -16,7 +16,7 @@ mod steller_demo;
 
 use orangui::{
     COMPONENTS_CSS, NAV_GLIDE_JS, REVEAL_JS, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig,
-    use_persisted_theme, use_theme_wipe_follow,
+    use_persisted_theme, use_theme_ease,
 };
 pub use route::Route;
 
@@ -159,26 +159,12 @@ fn App() -> Element {
     }
 }
 
-/// Copies the theme wrapper's border color onto html as
-/// `--root-scrollbar-thumb`, the window scrollbar's thumb.
-const ROOT_SCROLLBAR_JS: &str = "requestAnimationFrame(() => { const wrapper = document.querySelector('.theme-wrapper'); if (!wrapper) return; document.documentElement.style.setProperty('--root-scrollbar-thumb', getComputedStyle(wrapper).getPropertyValue('--border-secondary').trim()); })";
-
 #[component]
 fn NavbarLayout() -> Element {
     let theme = use_context::<Signal<ThemeConfig>>();
-    let (picked, follow) = use_theme_wipe_follow(theme, ".theme-wrapper");
-    use_context_provider(|| components::navbar::ThemeWipe {
-        picked,
-        shown: follow.shown,
-    });
+    use_theme_ease(".theme-wrapper");
     // Core's css_class() is just "theme-{name}-{mode}".
     let css_class = theme.read().css_class();
-    // The window's scrollbar is painted at html, above the wrapper, so the
-    // theme's border color is copied up to it on every theme change.
-    use_effect(move || {
-        let _theme = theme.read();
-        document::eval(ROOT_SCROLLBAR_JS);
-    });
     // The keys every page answers on a computer: gg and Shift+G to the ends, j and k a step,
     // t the theme sheet and Shift+H the list of them.
     let shortcuts = use_signal(|| false);

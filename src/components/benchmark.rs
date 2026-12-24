@@ -169,7 +169,7 @@ pub fn Benchmark() -> Element {
             // The chip is placed by percentages of the chart, so it lives in a
             // wrapper that holds only the chart.
             div { class: "chart-plot", onmouseleave: move |_| tip.set(None),
-            // Keyed on the replay count: a theme wipe makes a new key, a new
+            // Keyed on the replay count: a theme pick makes a new key, a new
             // SVG, and every animation below starts over.
             for run in [run] {
             svg {
