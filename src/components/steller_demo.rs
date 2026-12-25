@@ -20,6 +20,8 @@ const LONGEST: usize = 64;
 /// ends so that the tail, where the next read docks, starts a row where there are 52 columns.
 const HEAD: usize = 37;
 const TAIL: usize = 10;
+/// How many bytes of a long payload its chip shows: the word the last scene's value repeats.
+const OPENING: usize = "rodimus".len();
 /// How many rows the buffer's text takes at most, each `--demo-columns` in main.css wide.
 const ROWS: usize = 2;
 /// The most characters of a part that fly to its chip.
@@ -56,10 +58,11 @@ fn shown(buffer: &[u8], range: Range<usize>) -> String {
     format!("{}{gap}{}", part(0, HEAD), part(tail, length))
 }
 
-/// A part's payload as its chip shows it: the text, or its size when it is long.
+/// A part's payload as its chip shows it: the text, or how it opens when it is long.
 fn payload(bytes: &[u8]) -> String {
     if bytes.len() > LONGEST {
-        byte_count(bytes.len())
+        let opening = bytes.get(..OPENING).unwrap_or(bytes);
+        format!("{}...", String::from_utf8_lossy(opening))
     } else {
         String::from_utf8_lossy(bytes).into_owned()
     }
@@ -847,6 +850,14 @@ mod tests {
             assert!(now.moving() < now.dwell(), "{now:?}");
             place = now.next();
         }
+    }
+
+    #[test]
+    fn a_long_value_is_named_in_its_chip() {
+        let [.., fix] = &SCENES;
+        let value = fix.run().last().and_then(|read| read.parts.last().cloned());
+        let shown = value.map(|(_, bytes)| payload(&bytes));
+        assert_eq!(shown.as_deref(), Some("rodimus..."));
     }
 
     #[test]
