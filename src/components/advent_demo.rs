@@ -5,8 +5,10 @@ use dioxus::prelude::*;
 
 use crate::advent_demo::{self, Advent, Lead, Step};
 use crate::components::advent_picture::{self, Mark};
-use crate::components::demo_motion;
+use crate::components::demo_motion::{self, Moment};
 use crate::components::demo_player::{self, Panel, Place, Player};
+use crate::components::layers::use_layers;
+use crate::demo::Excerpt;
 
 /// The box's width until it is measured, in pixels.
 const WIDTH: f64 = 1352.0;
@@ -140,11 +142,29 @@ fn Drawn(mark: Mark) -> Element {
     }
 }
 
+/// The band where it goes on over the gap between the panels. Like theirs, it slides within a
+/// function and fades from one to the next.
+#[component]
+fn Bridge(code: &'static Excerpt, line: usize, #[props(!optional)] tall: Option<usize>) -> Element {
+    let bands = use_layers((code, line, tall), |old, new| old.0 == new.0);
+    rsx! {
+        for layer in bands {
+            div {
+                key: "{layer.id}",
+                class: "advent-bridge {layer.class()}",
+                class: if layer.value.2 == Some(layer.value.1) { "demo-tall" },
+                aria_hidden: "true",
+                style: "--line: {demo_player::row(layer.value.1, layer.value.2)}",
+            }
+        }
+    }
+}
+
 /// The picture and both languages' code at a step, `lead`'s first.
 #[component]
 fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
     // Two steps can share a line, so the stretch tells them apart.
-    let time = demo_motion::use_timeline(step.stretch, visit);
+    let now = demo_motion::use_moment(step.stretch, visit, Moment::from);
     let mut measured = use_signal(|| None::<f64>);
     let width = measured().unwrap_or(WIDTH);
     let is_narrow = width < NARROW;
@@ -154,9 +174,8 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
         Lead::Rust => (["Rust", "C#"], rust, csharp),
         Lead::CSharp => (["C#", "Rust"], csharp, rust),
     };
-    let marks = advent_picture::marks(time, width, gap, is_narrow, names);
-    let turned = advent_picture::turned(time);
-    let layout = Layout::at(turned, is_narrow);
+    let marks = advent_picture::marks(now, width, gap, is_narrow, names);
+    let layout = Layout::at(now.turn, is_narrow);
     let line = step.line();
     // Side by side, a line that breaks in one language is as tall in the other, so the rows still
     // meet.
@@ -171,8 +190,8 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
         div {
             class: "advent",
             class: if measured().is_none() { "advent-unmeasured" },
-            class: if turned > 0.0 { "advent-turned" },
-            style: "--top: {layout.top:.1}px; --height: {layout.height:.1}px; --second: {layout.second:.1}px",
+            class: if now.turn > 0.0 { "advent-turned" },
+            style: "--top: {layout.top:.1}px; --height: {layout.height:.1}px; --second: {layout.second:.1}px; --turned: {now.turn:.3}",
             onresize: move |event| {
                 if let Ok(size) = event.get_content_box_size() {
                     measured.set(Some(size.width));
@@ -190,13 +209,7 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
                 Panel { code: first, line, lines, tall: tall[0] }
             }
             if let Some(line) = line {
-                // The band goes on over the gap between the two.
-                div {
-                    class: "advent-bridge",
-                    class: if tall[0] == Some(line) { "demo-tall" },
-                    aria_hidden: "true",
-                    style: "--line: {demo_player::row(line, tall[0])}",
-                }
+                Bridge { code: first, line, tall: tall[0] }
             }
             div { class: "advent-code advent-second",
                 Panel { code: second, line, lines, tall: tall[1] }

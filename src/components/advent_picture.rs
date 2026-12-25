@@ -3,6 +3,8 @@
 
 use std::f64::consts::PI;
 
+use crate::components::demo_motion::Moment;
+
 /// The sample input. Part one adds it up, part two adds the two largest.
 const NUMBERS: [u32; 6] = [7, 12, 3, 9, 4, 8];
 /// Where the two largest are.
@@ -148,14 +150,21 @@ fn pop(time: f64, from: f64) -> f64 {
     (PAST + 1.0).mul_add(left.powi(3), PAST.mul_add(left.powi(2), 1.0))
 }
 
-/// How far the page has turned from the picture to the two languages.
-pub(crate) fn turned(time: f64) -> f64 {
-    span(time, 33.0, 34.4)
+/// A time, with the page turned from the picture to the two languages as far as it is by then.
+impl From<f64> for Moment {
+    fn from(time: f64) -> Self {
+        Self {
+            time,
+            turn: span(time, 33.0, 34.4),
+        }
+    }
 }
 
 /// The picture at a width: its sizes, narrow and wide, and the marks drawn so far.
 struct Picture {
     time: f64,
+    /// How far the page has turned from the picture to the two languages.
+    turn: f64,
     width: f64,
     gap: f64,
     is_narrow: bool,
@@ -234,6 +243,17 @@ impl Picture {
 
     fn span(&self, from: f64, to: f64) -> f64 {
         span(self.time, from, to)
+    }
+
+    /// How much of the picture shows where the panels go once the page turns. It is gone before
+    /// they are over it, also when a step by hand turns the page ahead of the time.
+    fn uncovered(&self) -> f64 {
+        1.0 - over(self.turn, 0.0, 0.3)
+    }
+
+    /// How much of the parts and of what checks them shows.
+    fn on_show(&self) -> f64 {
+        (1.0 - self.span(32.5, 33.1)) * self.uncovered()
     }
 
     fn text(
@@ -331,7 +351,7 @@ impl Picture {
         let label = if self.is_narrow {
             0.0
         } else {
-            1.0 - self.span(15.0, 16.3)
+            (1.0 - self.span(15.0, 16.3)) * self.uncovered()
         };
         let left = self.number_x(0, middle) - self.number_size().0 / 2.0 - 10.0;
         let ink = (Size::Body, Tone::Muted);
@@ -347,13 +367,14 @@ impl Picture {
                 ),
                 mix(self.sizes().input, self.sizes().solver.0, into),
             );
-            self.number(at, value, 0.0, 1.0 - over(into, 0.55, 0.95));
+            let shown = (1.0 - over(into, 0.55, 0.95)) * self.uncovered();
+            self.number(at, value, 0.0, shown);
         }
     }
 
     /// A lane's own copy of the input: added up for part one, its two largest for part two.
     fn copy(&mut self, side: f64, lane: f64) {
-        let kept = 1.0 - self.span(15.0, 15.8);
+        let kept = (1.0 - self.span(15.0, 15.8)) * self.uncovered();
         if self.time <= 1.0 || kept < 0.01 {
             return;
         }
@@ -415,7 +436,7 @@ impl Picture {
         let is_two = part == Part::Two;
         let two = |value: f64| if is_two { value } else { 0.0 };
         let middle = self.width / 2.0;
-        let picture = 1.0 - self.span(32.5, 33.1);
+        let picture = self.on_show();
         let check = self.span(15.0, 16.3);
         let wrong = two(self.span(26.2, 27.0));
         let bad = two(self.span(27.6, 28.2));
@@ -518,7 +539,7 @@ impl Picture {
         let is_two = part == Part::Two;
         let two = |value: f64| if is_two { value } else { 0.0 };
         let wrong = two(self.span(26.2, 27.0));
-        let turned = turned(self.time);
+        let turned = self.turn;
         let again = two(over(self.time, 34.1, 34.3));
         let lit = over(self.time, taken, taken + 0.2) * (1.0 - wrong) + again;
         let lights = if is_two && self.time > 33.0 {
@@ -542,7 +563,7 @@ impl Picture {
     fn middle(&mut self) {
         let sizes = self.sizes();
         let middle = self.width / 2.0;
-        let picture = 1.0 - self.span(32.5, 33.1);
+        let picture = self.on_show();
         let here = self.span(15.6, 16.6) * picture;
         let busy = over(self.time, 17.4, 17.8) * (1.0 - over(self.time, 19.2, 19.6));
         let (y, width, height) = sizes.solver;
@@ -618,17 +639,19 @@ const TWO: Times = Times {
     sent: 23.9,
 };
 
-/// Everything in the picture at `time` seconds, back to front, in a box `width` pixels wide with
+/// Everything in the picture at `now`, back to front, in a box `width` pixels wide with
 /// `gap` between its lanes. `names` are the languages, left lane first.
 pub(crate) fn marks(
-    time: f64,
+    now: impl Into<Moment>,
     width: f64,
     gap: f64,
     is_narrow: bool,
     names: [&str; 2],
 ) -> Vec<Mark> {
+    let Moment { time, turn } = now.into();
     let mut picture = Picture {
         time,
+        turn,
         width,
         gap,
         is_narrow,
@@ -641,7 +664,7 @@ pub(crate) fn marks(
         } else {
             (width, Anchor::End)
         };
-        let y = mix(picture.sizes().name, TOP, turned(time));
+        let y = mix(picture.sizes().name, TOP, turn);
         let ink = (Size::Name, Tone::Plain);
         picture.text((edge, y), name, ink, anchor, 1.0);
         let lane = f64::midpoint(width, side * f64::midpoint(width, gap));

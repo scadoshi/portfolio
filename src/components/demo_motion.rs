@@ -412,6 +412,19 @@ pub(crate) fn use_count(change: Change) -> usize {
     shown()
 }
 
+/// How long a step that starts elsewhere on the timeline takes to close in on it, in seconds.
+const CLOSE_IN: f64 = 0.6;
+
+/// Where a demo that draws itself from a timeline is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Moment {
+    /// On the timeline, in seconds.
+    pub time: f64,
+    /// How far the page has turned from one layout to another, from 0 to 1. A step by hand runs
+    /// through the timeline too fast for this to follow it.
+    pub turn: f64,
+}
+
 /// The part of a demo's timeline that one step plays, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Stretch {
@@ -434,8 +447,6 @@ impl Stretch {
     /// before; `None` once it is at the end. A start elsewhere closes in on it over the first
     /// moments, so nothing jumps.
     fn play(self, start: f64, played: f64) -> Option<f64> {
-        /// How long a start elsewhere takes to close in, in seconds.
-        const CLOSE_IN: f64 = 0.6;
         let (from, to) = self.seconds();
         let off = (start - from) * (1.0 - smooth(played / CLOSE_IN));
         (from + played < to).then_some(from + played + off)
@@ -446,6 +457,23 @@ impl Stretch {
         let (_, to) = self.seconds();
         let time = ((to - start).abs() / 4.0).clamp(0.5, 1.1);
         (played < time).then(|| (to - start).mul_add(smooth(played / time), start))
+    }
+
+    /// How far the page is turned once this has played for `played` seconds, having been at `start`
+    /// before. A start elsewhere closes in as the time does, but never runs through the turns in
+    /// between.
+    fn play_turn(self, start: Moment, played: f64, at: fn(f64) -> Moment) -> f64 {
+        let (from, _) = self.seconds();
+        let off = (start.turn - at(from).turn) * (1.0 - smooth(played / CLOSE_IN));
+        at(from + played).turn + off
+    }
+
+    /// The same for a step by hand, which turns the page at once however far it goes.
+    fn ease_turn(self, start: Moment, played: f64, at: fn(f64) -> Moment) -> f64 {
+        /// How long the page takes to turn, in seconds. No step by hand is shorter.
+        const TURN: f64 = 0.5;
+        let (_, to) = self.seconds();
+        (at(to).turn - start.turn).mul_add(smooth(played / TURN), start.turn)
     }
 }
 
@@ -459,9 +487,18 @@ fn smooth(part: f64) -> f64 {
 /// has on the page: whenever it changes, `stretch` plays, or eases by when the step was made by
 /// hand. A still and a visitor who wants no motion get the stretch's end.
 pub(crate) fn use_timeline<T: PartialEq + Copy + 'static>(stretch: Stretch, step: T) -> f64 {
+    use_moment(stretch, step, |time| Moment { time, turn: 0.0 }).time
+}
+
+/// The same for a demo whose page turns on the way. `at` says how far it has at a time.
+pub(crate) fn use_moment<T: PartialEq + Copy + 'static>(
+    stretch: Stretch,
+    step: T,
+    at: fn(f64) -> Moment,
+) -> Moment {
     let motion = use_context::<Motion>();
     let (_, end) = stretch.seconds();
-    let mut shown = use_signal(|| end);
+    let mut shown = use_signal(|| at(end));
     let mut running = use_signal(|| None::<Task>);
     use_effect(use_reactive!(|(stretch, step)| {
         // Only a new value matters, not what it is.
@@ -471,7 +508,7 @@ pub(crate) fn use_timeline<T: PartialEq + Copy + 'static>(stretch: Stretch, step
         }
         let (_, end) = stretch.seconds();
         if !*motion.live.peek() || is_reduced() {
-            shown.set(end);
+            shown.set(at(end));
             return;
         }
         let is_playing = *motion.playing.peek();
@@ -488,15 +525,23 @@ pub(crate) fn use_timeline<T: PartialEq + Copy + 'static>(stretch: Stretch, step
                     continue;
                 }
                 played = played.saturating_add(motion.pace().over(passed));
-                let at = if is_playing {
-                    stretch.play(start, played.as_secs_f64())
+                let seconds = played.as_secs_f64();
+                let (time, turn) = if is_playing {
+                    (
+                        stretch.play(start.time, seconds),
+                        stretch.play_turn(start, seconds, at),
+                    )
                 } else {
-                    stretch.ease(start, played.as_secs_f64())
+                    (
+                        stretch.ease(start.time, seconds),
+                        stretch.ease_turn(start, seconds, at),
+                    )
                 };
-                shown.set(at.unwrap_or(end));
-                if at.is_none() {
+                let Some(time) = time else {
+                    shown.set(at(end));
                     return;
-                }
+                };
+                shown.set(Moment { time, turn });
             }
         })));
     }));

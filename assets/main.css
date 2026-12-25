@@ -2710,7 +2710,14 @@ html:not(.js) .demo-controls {
     height: 21px;
     background: var(--demo-lit);
     transform: translateY(calc(var(--line) * 21px));
-    transition: transform var(--demo-in);
+}
+
+.advent .advent-bridge {
+    transition: opacity var(--demo-in), transform var(--demo-in);
+}
+
+.advent .advent-bridge.layer-out {
+    transition: opacity var(--demo-out);
 }
 
 .advent-bridge.demo-tall {
@@ -2732,6 +2739,7 @@ html:not(.js) .demo-controls {
 
     .advent-second {
         top: var(--second);
+        opacity: var(--turned);
         visibility: hidden;
     }
 
