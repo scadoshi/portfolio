@@ -9,6 +9,7 @@ use crate::components::cairn_counter::CairnCounter;
 use crate::components::chickadee_demo::ChickadeeDemo;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
+use crate::components::field_builder_demo::FieldBuilderDemo;
 use crate::components::fleet::Fleet;
 use crate::components::gotcha_demo::GotchaDemo;
 use crate::components::hand::Hand;
@@ -38,6 +39,7 @@ fn demo(project: &Project) -> Element {
         "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
         "gotcha" => rsx! { GotchaDemo {} },
+        "halo-custom-field-builder" => rsx! { FieldBuilderDemo {} },
         "heron" => rsx! { HeronDemo {} },
         "marvin" => rsx! { MarvinDemo {} },
         "rustmas" => rsx! { AdventDemo { lead: Lead::Rust } },

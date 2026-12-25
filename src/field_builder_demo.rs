@@ -387,7 +387,7 @@ impl Stage {
 }
 
 /// The label of a row's field.
-fn label(row: usize) -> String {
+pub(crate) fn label(row: usize) -> String {
     let field = FIELDS.get(row);
     field.map_or_else(String::new, |field| field.label.to_string())
 }

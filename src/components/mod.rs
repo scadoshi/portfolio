@@ -13,6 +13,7 @@ pub(crate) mod code_block;
 pub(crate) mod cta;
 pub(crate) mod demo_motion;
 pub(crate) mod demo_player;
+pub(crate) mod field_builder_demo;
 pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod gotcha_demo;

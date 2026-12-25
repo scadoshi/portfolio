@@ -3044,26 +3044,26 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* The desk's, the chat's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
+/* The desk's, the chat's, the form's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
    move theirs toward black, by the share each can keep. */
-.demo:has(:is(.gotcha, .marvin, .upsee)) {
+.demo:has(:is(.fields, .gotcha, .marvin, .upsee)) {
     --desk-text: var(--text-primary);
     --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
     --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
 }
 
-.theme-ayu-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
-.theme-catppuccin-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
-.theme-everforest-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
-.theme-rose-pine-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
-.theme-solarized-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
-.theme-tokyo-night-light .demo:has(:is(.gotcha, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
+.theme-ayu-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
 
-:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.gotcha, .marvin, .upsee)) {
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) {
     --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
 }
 
-.demo-stage:has(> :is(.gotcha, .marvin, .upsee)) .demo-file {
+.demo-stage:has(> :is(.fields, .gotcha, .marvin, .upsee)) .demo-file {
     color: var(--desk-muted);
 }
 
@@ -3401,6 +3401,496 @@ html:not(.js) .demo-controls {
 @media (max-width: 22rem) {
     .gotcha-pad {
         width: 3.5rem;
+    }
+}
+
+/* === Halo Custom Field Builder: a CSV, the terminal and the form it fills === */
+
+/* The code and the parts of the state share one grid, so the terminal can stand under the code. */
+.demo-stage:has(> .fields) {
+    grid-template-areas: "source" "output" "form" "code";
+    gap: 0.75rem var(--panel-gap);
+}
+
+.demo-stage:has(> .fields) .demo-code {
+    grid-area: code;
+    margin-top: 0.75rem;
+}
+
+.fields {
+    --fields-fill: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+    --fields-edge: color-mix(in srgb, var(--text-primary) 50%, var(--bg-primary));
+    --fields-error: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep, 78%), var(--desk-text));
+    --fields-row: 1.125rem;
+    display: contents;
+    color: var(--desk-text);
+}
+
+.fields-source {
+    grid-area: source;
+    min-width: 0;
+}
+
+.fields-output {
+    grid-area: output;
+    min-width: 0;
+}
+
+.fields-form {
+    grid-area: form;
+    min-width: 0;
+}
+
+.demo .fields p {
+    margin: 0;
+    color: inherit;
+}
+
+.demo .fields .demo-says {
+    margin-bottom: 0.25rem;
+    line-height: 1.5;
+}
+
+.demo .fields .fields-label {
+    margin-bottom: 0.35rem;
+    color: var(--desk-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.demo:has(.fields) .demo-summary {
+    color: var(--desk-text);
+}
+
+.demo .fields .fields-into {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.fields :is(.fields-into, .fields-line, .fields-marks) svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fields-panel {
+    --chip-radius: calc(14px * var(--corner-scale));
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: var(--fields-fill);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: var(--fields-row);
+}
+
+.fields-off {
+    opacity: 0;
+}
+
+/* The header and five rows, or all twelve where there is room. */
+.fields-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(6 * var(--fields-row));
+    overflow: hidden;
+}
+
+.fields-csv,
+.fields-questions {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.fields-csv {
+    display: grid;
+    grid-template: var(--fields-row) minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+    transition: opacity var(--demo-in);
+}
+
+.fields-window {
+    position: relative;
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem;
+    overflow: hidden;
+}
+
+.fields-list {
+    position: relative;
+    transform: translateY(calc(var(--above) * -1 * var(--fields-row)));
+    transition: transform 320ms var(--demo-ease);
+}
+
+.fields-band {
+    position: absolute;
+    top: 0;
+    left: -0.75rem;
+    right: -0.75rem;
+    height: var(--fields-row);
+    background: var(--demo-lit);
+    transform: translateY(calc(var(--row) * var(--fields-row)));
+    transition: transform 300ms var(--demo-ease), opacity var(--demo-in);
+}
+
+.fields-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) 2ch;
+    gap: 1ch;
+    height: var(--fields-row);
+    white-space: pre;
+}
+
+.fields-number {
+    color: var(--desk-muted);
+    text-align: right;
+    transition: color 260ms;
+}
+
+.fields-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 260ms;
+}
+
+.fields-sent .fields-text {
+    color: var(--desk-muted);
+}
+
+.fields-current > :is(.fields-number, .fields-text) {
+    color: var(--desk-text);
+}
+
+.fields-refused > :is(.fields-text, .fields-marks) {
+    color: var(--fields-error);
+}
+
+.fields-end {
+    transition: opacity 260ms;
+}
+
+.fields-cut .fields-text {
+    text-overflow: clip;
+}
+
+.fields-cut .fields-end {
+    opacity: 0;
+}
+
+.fields-marks {
+    display: grid;
+    place-items: center;
+}
+
+.fields-passed .fields-marks {
+    color: var(--desk-ok);
+}
+
+.fields-marks svg {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 220ms, transform 220ms var(--demo-ease);
+}
+
+.fields-passed svg:first-child,
+.fields-refused svg:last-child {
+    opacity: 1;
+    transform: none;
+}
+
+/* The whole file passes from the top down. */
+.fields-sweep .fields-marks svg {
+    transition-delay: calc(var(--place) * 70ms);
+}
+
+/* Where a label leaves from: a row at rest, or the question's line. */
+.fields-from {
+    position: absolute;
+    top: calc((var(--row) - var(--above)) * var(--fields-row));
+    left: calc(0.75rem + (var(--before) + 3) * 1ch);
+    white-space: pre;
+    visibility: hidden;
+}
+
+.fields-questions p {
+    position: relative;
+    height: var(--fields-row);
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+}
+
+.demo .fields .fields-questions p {
+    margin-inline: -0.75rem;
+}
+
+/* After "• label: ". */
+.fields-questions .fields-from {
+    top: 0;
+    left: calc(0.75rem + 9ch);
+}
+
+.fields-action {
+    transition: background-color var(--demo-in);
+}
+
+.fields-picked {
+    background: var(--demo-lit);
+}
+
+.fields-questions b {
+    transition: opacity 200ms;
+}
+
+.fields-terminal {
+    min-height: calc(3 * var(--fields-row));
+    overflow-wrap: anywhere;
+}
+
+.fields-line {
+    display: block;
+}
+
+.fields-line svg {
+    margin-right: 0.35ch;
+    vertical-align: -0.16em;
+}
+
+.fields-good {
+    color: var(--desk-ok);
+}
+
+.fields-bad {
+    color: var(--fields-error);
+}
+
+.fields-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.625rem;
+}
+
+.fields-slot {
+    --chip-radius: calc(10px * var(--corner-scale));
+    position: relative;
+    height: 2.75rem;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: var(--fields-fill);
+    transition: background-color 300ms;
+}
+
+.fields-created {
+    background: var(--bg-primary);
+}
+
+.fields-field,
+.fields-skip {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 260ms, transform 300ms var(--demo-ease);
+}
+
+.fields-field {
+    font-size: 0.6875rem;
+    transform: translateY(-5px);
+}
+
+.fields-created .fields-field,
+.fields-skipped .fields-skip {
+    opacity: 1;
+    transform: none;
+}
+
+.fields-skip {
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+}
+
+.demo .fields .fields-field p {
+    height: 1rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    white-space: nowrap;
+}
+
+.fields-box,
+.fields-bare {
+    display: flex;
+    align-items: center;
+    height: 1.6875rem;
+    margin-top: 1px;
+    white-space: nowrap;
+}
+
+.fields-box {
+    --chip-radius: calc(8px * var(--corner-scale));
+    box-sizing: border-box;
+    justify-content: space-between;
+    gap: 0.375rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--fields-edge);
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+}
+
+.fields-far {
+    justify-content: flex-end;
+}
+
+.fields-hint {
+    color: var(--desk-muted);
+}
+
+.fields-tools {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0 0.5625rem;
+}
+
+.fields-picks {
+    justify-content: flex-start;
+    padding: 0 0.3125rem;
+}
+
+.fields-pick {
+    --chip-radius: calc(7px * var(--corner-scale));
+    padding: 0 0.375rem;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-primary));
+    line-height: 1.125rem;
+}
+
+.fields-bare {
+    gap: 0.5rem;
+}
+
+.fields-tick {
+    --chip-radius: calc(5px * var(--corner-scale));
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    border: 1.5px solid color-mix(in srgb, var(--text-primary) 60%, var(--bg-primary));
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+}
+
+.fields-radio {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.fields-glyph {
+    flex: none;
+    width: 0.8125rem;
+    height: 0.8125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fields-radio .fields-glyph {
+    width: 0.75rem;
+    height: 0.75rem;
+    stroke: color-mix(in srgb, var(--text-primary) 60%, var(--bg-primary));
+    stroke-width: 2;
+}
+
+/* A created field's label, over its place in the form. It starts out over its source, `--demo-x`
+   and `--demo-y` away, and shrinks to the size it has there. */
+.fields-flight {
+    --chip-radius: calc(7px * var(--corner-scale));
+    position: absolute;
+    z-index: 5;
+    top: -0.0625rem;
+    left: calc(-0.5rem * 11 / 12);
+    padding: 0 0.5rem;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: color-mix(in srgb, var(--text-primary) 16%, var(--bg-primary));
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: var(--fields-row);
+    white-space: nowrap;
+    opacity: var(--shown);
+    pointer-events: none;
+    transform: translate(calc(var(--demo-x, 0px) * (1 - var(--part))), calc(var(--demo-y, 0px) * (1 - var(--part)))) scale(calc(1 - var(--part) / 12));
+    transform-origin: 0 50%;
+}
+
+@media (max-width: 55.99rem) {
+    .fields-wide {
+        display: none;
+    }
+}
+
+/* Three radio buttons keep one row on the smallest phones. */
+@media (max-width: 22.4375rem) {
+    .fields-bare {
+        gap: 0.25rem;
+        font-size: 0.625rem;
+    }
+
+    .fields-radio {
+        gap: 0.1875rem;
+    }
+
+    .fields-radio .fields-glyph {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage:has(> .fields) {
+        grid-template: "code source" auto "code form" 1fr "output form" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+
+    .demo-stage:has(> .fields) .demo-code {
+        display: flex;
+        flex-direction: column;
+        margin-top: 0;
+    }
+
+    .demo-stage:has(> .fields) .code-block {
+        flex: 1;
+    }
+
+    .demo .fields .demo-says {
+        margin-bottom: 0.5rem;
+    }
+
+    .fields-top {
+        height: calc(13 * var(--fields-row));
+    }
+
+    .fields-list {
+        transform: none;
+    }
+
+    .fields-from {
+        top: calc(var(--row) * var(--fields-row));
+    }
+
+    .fields-slots {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.625rem 0.75rem;
     }
 }
 
