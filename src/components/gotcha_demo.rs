@@ -66,10 +66,10 @@ fn touch(mut turn: Signal<Option<Turn>>, visit: u32, touched: Touch) {
     now.last = Some(outcome);
     now.down = Some(touched);
     now.touches = now.touches.wrapping_add(1);
-    let touches = now.touches;
+    let count = now.touches;
     turn.set(Some(now));
     spawn(async move {
-        let is_last = |turn: &Turn| turn.visit == visit && turn.touches == touches;
+        let is_last = |turn: &Turn| turn.visit == visit && turn.touches == count;
         TimeoutFuture::new(DOWN).await;
         if let Some(turn) = turn.write().as_mut().filter(|turn| is_last(turn)) {
             turn.down = None;

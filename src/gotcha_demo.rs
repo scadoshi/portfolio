@@ -693,8 +693,8 @@ mod tests {
 
     #[test]
     fn what_is_said_of_a_played_key_is_what_the_rules_do() {
-        for scene in 0..YOURS {
-            for (i, step) in SCENES[scene].steps.iter().enumerate() {
+        for (scene, script) in SCENES.iter().take(YOURS).enumerate() {
+            for (i, step) in script.steps.iter().enumerate() {
                 let played = Gotcha::played(scene, i);
                 if step.words == TOO_SOON {
                     assert!(!played.shot, "scene {scene} step {i}");
