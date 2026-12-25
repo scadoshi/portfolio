@@ -2432,7 +2432,7 @@ html:not(.js) .demo-controls {
 /* === Chickadee: the log a crash leaves behind === */
 
 /* As tall as the scenes with files in them, so the code under it never moves. */
-:is(.demo-crash, .demo-read) {
+:is(.demo-crash, .demo-lookup) {
     --under: var(--space-2);
     --between: var(--space-4);
     --label-lines: 3;
@@ -2444,7 +2444,7 @@ html:not(.js) .demo-controls {
 
 /* Here a label over the files takes a second line. */
 @container (max-width: 18.5rem) {
-    :is(.demo-crash, .demo-read) {
+    :is(.demo-crash, .demo-lookup) {
         --label-lines: 4;
     }
 }
@@ -2532,7 +2532,7 @@ html:not(.js) .demo-controls {
         --demo-line: 1rem;
     }
 
-    :is(.demo-crash, .demo-read) {
+    :is(.demo-crash, .demo-lookup) {
         --under: var(--space-1);
         --between: var(--space-3);
     }
@@ -2541,28 +2541,23 @@ html:not(.js) .demo-controls {
 /* === Chickadee: the filters a read asks === */
 
 /* The key has two places for its label, and the answer the two after. */
-.demo-read .demo-pair dt {
+.demo-lookup .demo-pair dt {
     grid-column: span 2;
 }
 
-.demo-read .demo-well:nth-child(2n) {
+.demo-lookup .demo-well:nth-child(2n) {
     visibility: hidden;
 }
 
-/* The bits the key picks stand out from every bit beside them by 3:1, so the rest that are on stay
-   faint. Green goes further toward white or black here, for the words on a lit card. */
-.demo-read {
-    --bit-on: 18%;
+/* Green goes further toward white or black here, for the words on a lit card. */
+.demo-lookup {
     --read-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) calc(0.93 * var(--ok-keep, 100%)), var(--entry-end));
     --read-error: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep), var(--entry-end));
 }
 
-:where(.theme-wrapper[class$="-light"]) .demo-read {
-    --bit-on: 23%;
-}
-
-:is(.theme-ayu-dark, .theme-everforest-dark, .theme-miasma-dark, .theme-one-dark-dark) .demo-read { --bit-on: 21%; }
-:is(.theme-ayu-light, .theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo-read { --bit-on: 29%; }
+/* A bit that is on stands out from one that is off by 2:1 or more. This theme's muted gray is too
+   pale for that on its own. */
+.theme-everforest-light .demo-lookup { --bit-keep: 90%; }
 
 /* A card for each file, the newest at the top. The merged file takes the first one's place. */
 .demo-filters {
@@ -2572,6 +2567,7 @@ html:not(.js) .demo-controls {
 
 .demo-asked {
     grid-column: 1;
+    align-self: start;
     transition: opacity var(--demo-out);
 }
 
@@ -2621,7 +2617,7 @@ html:not(.js) .demo-controls {
 }
 
 .demo-bit-on {
-    background: color-mix(in srgb, var(--text-primary) var(--bit-on), transparent);
+    background: color-mix(in srgb, var(--text-muted) var(--bit-keep, 100%), var(--entry-end));
 }
 
 /* A bit the key picks is green when it is on, and outlined in red when it is off. */

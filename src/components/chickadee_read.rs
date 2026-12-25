@@ -83,6 +83,7 @@ fn Filter(
     file: Stored,
     key_wanted: String,
     row: usize,
+    rows: usize,
     is_on: bool,
     is_judged: bool,
     is_new: bool,
@@ -105,7 +106,7 @@ fn Filter(
             class: if file.is_gone { "demo-leaving" },
             class: if moves && is_judged { "demo-judged" },
             class: if is_judged && has_off { "demo-refuses" },
-            style: "grid-row: {row}",
+            style: "grid-row: {row} / span {rows}",
             aria_hidden: file.is_gone.then_some("true"),
             div { class: "demo-filter", class: if is_on { "demo-block-on" },
                 span { class: "demo-lifts", "data-place": "filter-{file.number}" }
@@ -158,9 +159,13 @@ pub(super) fn Read(step: &'static Step, last: Option<&'static Step>) -> Element 
             .filter(|other| other.is_gone == file.is_gone && other.number > file.number);
         newer.count().saturating_add(1)
     };
+    // The merged file's card is taller than the ones it replaces. It lies over all of their rows,
+    // so none of them grows while they fade.
+    let gone = step.files.iter().filter(|file| file.is_gone).count();
+    let rows = |file: &Stored| if file.is_gone { 1 } else { gone.max(1) };
     let key = step.current.as_ref().map_or("", |tile| &tile.key);
     rsx! {
-        dl { class: "demo-read",
+        dl { class: "demo-lookup",
             div { class: "demo-pair",
                 dt { "Looking for" }
                 dt {
@@ -186,6 +191,7 @@ pub(super) fn Read(step: &'static Step, last: Option<&'static Step>) -> Element 
                         key: "{file.number}",
                         key_wanted: key,
                         row: row(file),
+                        rows: rows(file),
                         is_on: on(file.number),
                         is_judged: step.act != Act::Ask && on(file.number),
                         is_new: is_new(file.number),

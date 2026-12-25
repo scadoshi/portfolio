@@ -217,7 +217,7 @@ pub(crate) struct Tile {
     /// What it does to its key.
     pub command: Command,
     pub key: String,
-    /// What it shows: "and then", "car gone", or a key alone when a read wants it.
+    /// What it shows: "and then", or a key alone when it is deleted or a read wants it.
     pub text: String,
     /// The number of the file it is in, or was read from.
     pub file: Option<usize>,
@@ -230,7 +230,9 @@ impl Tile {
         Self {
             command,
             key: key.to_string(),
-            text: format!("{key} {}", entry.value().unwrap_or("gone")),
+            text: entry
+                .value()
+                .map_or_else(|| key.to_string(), |value| format!("{key} {value}")),
             file,
         }
     }
@@ -722,7 +724,7 @@ mod tests {
             of(Act::Pop),
             [
                 "and then",
-                "car gone",
+                "car",
                 "car where",
                 "dude sweet",
                 "hail zoltan",
@@ -730,7 +732,7 @@ mod tests {
             ]
         );
         assert_eq!(of(Act::Stale), ["car where"]);
-        assert_eq!(of(Act::Deleted), ["car gone"]);
+        assert_eq!(of(Act::Deleted), ["car"]);
         for step in steps {
             assert!(step.waiting.is_sorted_by(|a, b| a.key <= b.key), "{step:?}");
         }
