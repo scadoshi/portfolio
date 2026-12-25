@@ -645,7 +645,7 @@ impl Picture {
                 });
             }
         }
-        let door = self.span(17.4, 18.2) * picture;
+        let door = self.span(17.6, 18.2) * picture;
         self.panel((middle, TOP), sizes.door, Tone::Plain, door);
         let place = (middle, TOP);
         self.boxed(place, "Advent of Code", size, ground(Tone::Plain), door);
