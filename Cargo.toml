@@ -10,6 +10,9 @@ gloo-timers = { version = "0.4", features = ["futures"] }
 # Parses src/stats.json, the GitHub numbers heron serves.
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+# The errors of Halo Custom Field Builder's own row check, which its page's demo runs.
+anyhow = "1.0.100"
+thiserror = "2.0.17"
 # Shared UI with zwipe.net and cairn (themes, ThemePicker, PageMeta, NavBar
 # shell, the site kit). Cargo.lock pins the exact commit; `cargo update -p
 # orangui` pulls the latest deliberately.

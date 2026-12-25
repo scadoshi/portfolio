@@ -1,0 +1,124 @@
+[INFO] ================================================================================
+[INFO] log session started at 2026-12-25_21-33-39
+[INFO] ================================================================================
+
+[INFO] starting application...
+
+[INFO] loading configuration...
+[INFO] ✓ configuration loaded successfully
+
+[INFO] authenticating with api...
+[INFO] ✓ authentication successful
+[INFO] ✓ token acquired and valid
+
+[INFO] reading csv file...
+[INFO] ✓ successfully validated 12 fields
+
+
+initial status:
+================================================================================
+• authentication: success (token type: Bearer)
+• fields loaded: 12
+• status: ready to process
+================================================================================
+
+
+available operations:
+================================================================================
+1. import all fields
+2. debug mode (field by field)
+3. quit program
+
+enter your choice (1-3): 
+selected: debug mode
+[INFO] 
+================================================================================
+[INFO] starting debug mode
+[INFO] ================================================================================
+
+[INFO] 
+entering debug mode
+[INFO] this mode will process fields one at a time
+
+
+================================================================================
+field 1 of 12
+================================================================================
+
+field details:
+• label: order name
+• name: orderName
+• type id: 0
+• input type id: 0
+
+available actions:
+1. process field
+2. skip field
+3. quit debug mode
+
+enter your choice (1-3): [INFO] processing field: order name
+[INFO] ✓ field processed successfully
+
+
+================================================================================
+field 2 of 12
+================================================================================
+
+field details:
+• label: phone number
+• name: orderPhone
+• type id: 0
+• input type id: 1
+
+available actions:
+1. process field
+2. skip field
+3. quit debug mode
+
+enter your choice (1-3): [INFO] skipping field: phone number
+
+
+================================================================================
+field 3 of 12
+================================================================================
+
+field details:
+• label: pizza size
+• name: pizzaSize
+• type id: 2
+• input type id: 0
+• options: small, medium, large
+
+available actions:
+1. process field
+2. skip field
+3. quit debug mode
+
+enter your choice (1-3): [INFO] processing field: pizza size
+[INFO] ✓ field processed successfully
+
+
+================================================================================
+field 4 of 12
+================================================================================
+
+field details:
+• label: crust type
+• name: crustType
+• type id: 2
+• input type id: 0
+• options: thin, regular, deep dish, stuffed
+
+available actions:
+1. process field
+2. skip field
+3. quit debug mode
+
+enter your choice (1-3): [INFO] debug mode terminated by user
+
+Import Summary:
+================================================================================
+• Total fields processed: 2
+• Successful imports: 2
+• Failed imports: 0
+================================================================================

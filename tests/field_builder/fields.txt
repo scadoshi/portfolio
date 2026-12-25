@@ -1,0 +1,12 @@
+CustomField { name: Name("orderName"), label: Label("order name"), field_type: Text { input_type: Anything } }
+CustomField { name: Name("orderPhone"), label: Label("phone number"), field_type: Text { input_type: Integer } }
+CustomField { name: Name("pizzaSize"), label: Label("pizza size"), field_type: SingleSelect { input_type: Standard, selection_options: ["small", "medium", "large"] } }
+CustomField { name: Name("crustType"), label: Label("crust type"), field_type: SingleSelect { input_type: Standard, selection_options: ["thin", "regular", "deep dish", "stuffed"] } }
+CustomField { name: Name("toppings"), label: Label("toppings"), field_type: MultiSelect { selection_options: ["pepperoni", "mushrooms", "pineapple", "sausage", "green peppers", "red onions", "black olives", "bacon", "ham", "ground beef", "italian sausage", "spinach", "fresh tomatoes", "jalapeños", "anchovies", "chicken", "feta", "extra mozzarella", "roasted garlic", "artichoke hearts"] } }
+CustomField { name: Name("extraCheese"), label: Label("extra cheese"), field_type: Checkbox }
+CustomField { name: Name("specialInstructions"), label: Label("special instructions"), field_type: Memo }
+CustomField { name: Name("allergyNotes"), label: Label("allergy information"), field_type: Rich }
+CustomField { name: Name("deliveryDate"), label: Label("delivery date"), field_type: Date { input_type: Date } }
+CustomField { name: Name("deliveryTime"), label: Label("preferred time"), field_type: Time }
+CustomField { name: Name("paymentType"), label: Label("payment type"), field_type: SingleSelect { input_type: Radio, selection_options: ["cash", "card", "check"] } }
+CustomField { name: Name("orderTip"), label: Label("tip"), field_type: Text { input_type: Decimal } }

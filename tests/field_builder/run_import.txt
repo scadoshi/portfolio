@@ -1,0 +1,57 @@
+[INFO] ================================================================================
+[INFO] log session started at 2026-12-25_21-33-33
+[INFO] ================================================================================
+
+[INFO] starting application...
+
+[INFO] loading configuration...
+[INFO] ✓ configuration loaded successfully
+
+[INFO] authenticating with api...
+[INFO] ✓ authentication successful
+[INFO] ✓ token acquired and valid
+
+[INFO] reading csv file...
+[INFO] ✓ successfully validated 12 fields
+
+
+initial status:
+================================================================================
+• authentication: success (token type: Bearer)
+• fields loaded: 12
+• status: ready to process
+================================================================================
+
+
+available operations:
+================================================================================
+1. import all fields
+2. debug mode (field by field)
+3. quit program
+
+enter your choice (1-3): 
+selected: import all fields
+[INFO] 
+================================================================================
+[INFO] starting full import mode
+[INFO] ================================================================================
+
+[INFO] ✓ field processed successfully: order name
+[INFO] ✓ field processed successfully: phone number
+[INFO] ✓ field processed successfully: pizza size
+[INFO] ✓ field processed successfully: crust type
+[INFO] ✓ field processed successfully: toppings
+[INFO] ✓ field processed successfully: extra cheese
+[INFO] ✓ field processed successfully: special instructions
+[INFO] ✓ field processed successfully: allergy information
+[INFO] ✓ field processed successfully: delivery date
+[INFO] ✓ field processed successfully: preferred time
+[INFO] ✓ field processed successfully: payment type
+[INFO] ✓ field processed successfully: tip
+
+Import Summary:
+================================================================================
+• Total fields processed: 12
+• Successful imports: 12
+• Failed imports: 0
+================================================================================

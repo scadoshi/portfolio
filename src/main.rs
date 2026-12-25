@@ -10,6 +10,12 @@ mod chickadee_demo;
 mod components;
 mod data;
 mod demo;
+mod field_builder;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the page that plays it is the next step")
+)]
+mod field_builder_demo;
 mod gotcha_demo;
 mod heron_demo;
 mod home_rows;

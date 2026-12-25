@@ -2720,6 +2720,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 name = "portfolio"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "chickadee",
  "dioxus",
  "gloo-net 0.7.0",
@@ -2731,6 +2732,7 @@ dependencies = [
  "steller 0.1.0 (git+https://github.com/scadoshi/steller?rev=3923d8a)",
  "steller 0.1.0 (git+https://github.com/scadoshi/steller?rev=9d36fcd)",
  "syn 2.0.117",
+ "thiserror 2.0.18",
  "web-sys",
 ]
 

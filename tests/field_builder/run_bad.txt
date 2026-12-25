@@ -1,0 +1,16 @@
+[INFO] ================================================================================
+[INFO] log session started at 2026-12-25_21-33-39
+[INFO] ================================================================================
+
+[INFO] starting application...
+
+[INFO] loading configuration...
+[INFO] ✓ configuration loaded successfully
+
+[INFO] authenticating with api...
+[INFO] ✓ authentication successful
+[INFO] ✓ token acquired and valid
+
+[INFO] reading csv file...
+[ERROR] 
+✗ error: row 4: failed to create custom field: selection_options cannot be empty for field_type_id 2
