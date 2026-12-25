@@ -14,6 +14,7 @@ use crate::components::gotcha_demo::GotchaDemo;
 use crate::components::hand::Hand;
 use crate::components::heron_demo::HeronDemo;
 use crate::components::linked_text::LinkedText;
+use crate::components::marvin_demo::MarvinDemo;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
 use crate::components::upsee_demo::UpseeDemo;
@@ -38,6 +39,7 @@ fn demo(project: &Project) -> Element {
         "chickadee" => rsx! { ChickadeeDemo {} },
         "gotcha" => rsx! { GotchaDemo {} },
         "heron" => rsx! { HeronDemo {} },
+        "marvin" => rsx! { MarvinDemo {} },
         "rustmas" => rsx! { AdventDemo { lead: Lead::Rust } },
         "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },
         "steller" => rsx! { StellerDemo {} },

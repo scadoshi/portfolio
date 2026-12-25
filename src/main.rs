@@ -13,6 +13,7 @@ mod demo;
 mod gotcha_demo;
 mod heron_demo;
 mod home_rows;
+mod marvin_demo;
 mod pages;
 mod route;
 mod stats;

@@ -22,6 +22,7 @@ pub(crate) mod heron_chart;
 pub(crate) mod heron_demo;
 pub(crate) mod layers;
 pub(crate) mod linked_text;
+pub(crate) mod marvin_demo;
 pub(crate) mod navbar;
 pub(crate) mod page_meta;
 pub(crate) mod section_menu;
