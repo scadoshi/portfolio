@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 use orangui::icons::DockIcon;
 
-use crate::components::layers::{self, Layer};
+use crate::components::layers::Layer;
 
 /// When a read's bytes start to land in the buffer, in milliseconds after its packet sets off.
 const POUR: usize = 340;
@@ -416,6 +416,8 @@ pub(crate) fn use_count(change: Change) -> usize {
 
 /// How long a step that starts elsewhere on the timeline takes to close in on it, in seconds.
 const CLOSE_IN: f64 = 0.6;
+/// How long one picture takes to fade into the next, in seconds: the `--demo-in` of main.css.
+const FADE: f64 = 0.24;
 
 /// Where a demo that draws itself from a timeline is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -492,6 +494,24 @@ pub(crate) struct Picture {
     pub time: f64,
     /// Which picture it is. Every jump on the timeline brings another.
     id: u32,
+    /// How much of it shows, from 0 to 1.
+    strength: f64,
+}
+
+impl Picture {
+    /// The only one on the page.
+    const fn alone(time: f64, id: u32) -> Self {
+        Self {
+            time,
+            id,
+            strength: 1.0,
+        }
+    }
+
+    /// The style that fades it.
+    pub(crate) fn style(self) -> String {
+        format!("opacity: {:.3}", self.strength)
+    }
 }
 
 /// How a demo gets from what is on the page to a step.
@@ -549,6 +569,51 @@ impl Course {
     }
 }
 
+/// `part` of the way from 0 to 1 on the player's own curve, the `--demo-ease` of main.css:
+/// `cubic-bezier(0.2, 0.8, 0.3, 1)`.
+fn ease(part: f64) -> f64 {
+    /// How often to halve the search for the point `part` along the curve, enough for four digits.
+    const HALVINGS: u32 = 16;
+    let bezier = |first: f64, second: f64, at: f64| {
+        let left = 1.0 - at;
+        3.0 * left * at * left.mul_add(first, at * second) + at * at * at
+    };
+    let part = part.clamp(0.0, 1.0);
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..HALVINGS {
+        let middle = f64::midpoint(low, high);
+        if bezier(0.2, 0.3, middle) < part {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    bezier(0.8, 1.0, high)
+}
+
+/// The pictures on the page `part` of the way through a fade that began with `before` on it. The
+/// last one takes what strength the others lose, so together they always have all of it, however
+/// many jumps cut each other short. At the end the last one is alone.
+fn fade(before: &[Picture], now: Moment, part: f64) -> Vec<Picture> {
+    let Some((&last, others)) = before.split_last() else {
+        return Vec::new();
+    };
+    let left = if part < 1.0 { 1.0 - ease(part) } else { 0.0 };
+    let mut pictures = Vec::new();
+    if left > 0.0 {
+        pictures.extend(others.iter().map(|&picture| Picture {
+            strength: picture.strength * left,
+            ..picture
+        }));
+    }
+    pictures.push(Picture {
+        time: now.time,
+        strength: (1.0 - last.strength).mul_add(-left, 1.0),
+        ..last
+    });
+    pictures
+}
+
 /// The pictures of a demo that draws itself from a timeline, the one on show last. Whenever the
 /// step changes, its `stretch` plays, or eases by when the step was made by hand. A step to
 /// another `visit` to a scene opens on a picture of its own, which fades in over the one there. A
@@ -566,7 +631,8 @@ pub(crate) fn use_moment(
 ) -> (f64, Vec<Layer<Picture>>) {
     let motion = use_context::<Motion>();
     let (_, end) = stretch.seconds();
-    let mut shown = use_signal(|| (at(end), 0_u32));
+    let mut turn = use_signal(|| at(end).turn);
+    let mut shown = use_signal(|| vec![Picture::alone(end, 0)]);
     let mut last = use_signal(|| (stretch, visit));
     let mut running = use_signal(|| None::<Task>);
     use_effect(use_reactive!(|(stretch, visit)| {
@@ -575,18 +641,31 @@ pub(crate) fn use_moment(
         }
         let before = last.replace((stretch, visit));
         let (_, end) = stretch.seconds();
-        let (now, mut id) = *shown.peek();
+        let mut pictures = shown.peek().clone();
+        let Some(&Picture { time, id, .. }) = pictures.last() else {
+            return;
+        };
         if !*motion.live.peek() || is_reduced() {
-            shown.set((at(end), id));
+            turn.set(at(end).turn);
+            shown.set(vec![Picture::alone(end, id)]);
             return;
         }
+        let now = Moment {
+            time,
+            turn: *turn.peek(),
+        };
         let course = Course::new(before, (stretch, visit), *motion.playing.peek(), now);
         if course.is_jump {
-            id = id.wrapping_add(1);
-            shown.set((course.start, id));
+            pictures.push(Picture {
+                time: course.start.time,
+                id: id.wrapping_add(1),
+                strength: 0.0,
+            });
+            shown.set(pictures.clone());
         }
         running.set(Some(spawn(async move {
             let mut played = Duration::ZERO;
+            let mut faded = Duration::ZERO;
             let mut last = clock();
             loop {
                 TimeoutFuture::new(FRAME).await;
@@ -597,17 +676,28 @@ pub(crate) fn use_moment(
                     continue;
                 }
                 played = played.saturating_add(motion.pace().over(passed));
-                let Some(moment) = course.moment(played.as_secs_f64(), at) else {
-                    shown.set((at(end), id));
+                // A fade takes the same time at any speed, and a late frame holds it up instead of
+                // skipping most of it.
+                faded = faded.saturating_add(passed.min(Duration::from_millis(FRAME.into())));
+                let part = faded.as_secs_f64() / FADE;
+                let moment = course.moment(played.as_secs_f64(), at);
+                let now = moment.unwrap_or_else(|| at(end));
+                turn.set(now.turn);
+                shown.set(fade(&pictures, now, part));
+                if moment.is_none() && part >= 1.0 {
                     return;
-                };
-                shown.set((moment, id));
+                }
             }
         })));
     }));
-    let (Moment { time, turn }, id) = shown();
-    let pictures = layers::use_layers(Picture { time, id }, |old, new| old.id == new.id);
-    (turn, pictures)
+    let pictures = shown();
+    let on_show = pictures.last().map(|picture| picture.id);
+    let layers = pictures.into_iter().map(|picture| Layer {
+        id: picture.id,
+        value: picture,
+        leaving: Some(picture.id) != on_show,
+    });
+    (turn(), layers.collect())
 }
 
 /// An arrow beside a label.
@@ -753,6 +843,39 @@ mod tests {
         // In play, the first step of a scene goes on from the last one of the scene before it.
         let course = Course::new(scenes[1], scenes[2], true, turning(6.0));
         assert!(!course.is_jump);
+    }
+
+    #[test]
+    fn a_fade_does_less_than_half_of_itself_in_a_frame() {
+        let mut last = 0.0;
+        for frame in 0..=15 {
+            let now = ease(f64::from(frame) / 15.0);
+            assert!(
+                (0.0..0.35).contains(&(now - last)),
+                "frame {frame}: {last} to {now}"
+            );
+            last = now;
+        }
+        assert!((last - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn pictures_keep_all_their_strength_however_fast_the_jumps_come() {
+        let mut pictures = vec![Picture::alone(0.0, 0)];
+        for id in 1..=6 {
+            pictures.push(Picture {
+                strength: 0.0,
+                ..Picture::alone(f64::from(id), id)
+            });
+            let before = pictures.clone();
+            for part in [0.0, 0.1, 0.3] {
+                pictures = fade(&before, turning(f64::from(id)), part);
+                let sum: f64 = pictures.iter().map(|picture| picture.strength).sum();
+                assert!((sum - 1.0).abs() < 1e-9, "jump {id} at {part}: {sum}");
+            }
+        }
+        let done = fade(&pictures, turning(6.0), 1.0);
+        assert_eq!(done, [Picture::alone(6.0, 6)]);
     }
 
     #[test]

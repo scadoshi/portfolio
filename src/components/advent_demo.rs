@@ -206,7 +206,10 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
                 role: "img",
                 "aria-label": "One puzzle solved in Rust and C#, then checked",
                 for layer in pictures {
-                    svg { key: "{layer.id}", class: "advent-picture {layer.class()}",
+                    svg {
+                        key: "{layer.id}",
+                        class: "advent-picture {layer.class()}",
+                        style: layer.value.style(),
                         for (i, mark) in marks(layer.value.time).into_iter().enumerate() {
                             Drawn { key: "{i}", mark }
                         }

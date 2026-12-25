@@ -510,7 +510,12 @@ fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
             role: "img",
             aria_label: "Heron's memory against its limit",
             for layer in pictures {
-                Drawn { key: "{layer.id}", class: layer.class(), time: layer.value.time }
+                Drawn {
+                    key: "{layer.id}",
+                    class: layer.class(),
+                    style: layer.value.style(),
+                    time: layer.value.time,
+                }
             }
         }
     }
@@ -519,7 +524,7 @@ fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
 /// The chart at `time` of its timeline, one scene fading into the next as the code makes room
 /// for itself.
 #[component]
-fn Drawn(class: &'static str, time: f64) -> Element {
+fn Drawn(class: &'static str, style: String, time: f64) -> Element {
     let mut width = use_signal(|| WIDTH);
     let scale = Scale::at(time);
     let span = |from, to| heron_chart::span(time, from, to);
@@ -534,7 +539,7 @@ fn Drawn(class: &'static str, time: f64) -> Element {
     rsx! {
         div {
             class: "{class}",
-            style: "--open: {short(open)}",
+            style: "{style}; --open: {short(open)}",
             if first > 0.01 {
                 div { class: "heron-day", style: layer(first), "Day {today}" }
             }

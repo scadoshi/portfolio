@@ -37,7 +37,7 @@ pub(crate) struct Heading {
 pub(crate) struct Cue {
     /// The function on show.
     pub code: &'static Excerpt,
-    /// The index of the line that is running.
+    /// The index of the line that is running; `None` while the code is out of sight.
     pub line: Option<usize>,
     /// How long the step's motion takes at most, in milliseconds. The dwell always outlasts it.
     pub moving: u32,
@@ -523,6 +523,12 @@ pub(crate) fn Player<S: Script>(
     let (Some(heading), Some(cue)) = (S::scene(now.scene), now.cue()) else {
         return rsx! {};
     };
+    // Code with no line running is out of sight, so the panel leaves with the code it had.
+    let mut running = use_hook(|| CopyValue::new((cue.code, cue.line)));
+    if cue.line.is_some() {
+        running.set((cue.code, cue.line));
+    }
+    let (code, line) = running();
     let names = (0..).map_while(S::scene).map(|scene| scene.name);
     let summaries = (0..)
         .map_while(S::scene)
@@ -533,6 +539,7 @@ pub(crate) fn Player<S: Script>(
             // Nothing fades in until a press, so the page opens on the still.
             class: if (motion.live)() { "demo demo-live" } else { "demo" },
             class: if (motion.held)() { "demo-held" },
+            class: if motion.pace() == Speed::Double { "demo-double" },
             "aria-labelledby": "demo-title",
             // A press focuses the demo where the browser doesn't focus the button, as in Safari.
             tabindex: "-1",
@@ -595,7 +602,7 @@ pub(crate) fn Player<S: Script>(
             }
             div { class: "demo-stage",
                 if !S::PLACES_CODE {
-                    Panel { code: cue.code, line: cue.line, lines: tallest::<S>(), tall: None }
+                    Panel { code, line, lines: tallest::<S>(), tall: None }
                 }
                 {state.call((now, visit()))}
             }
