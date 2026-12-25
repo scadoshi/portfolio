@@ -3606,7 +3606,7 @@ html:not(.js) .demo-controls {
 }
 
 /* A command's name keeps to one row. */
-@media (max-width: 22.4375rem) {
+@media (max-width: 23.4375rem) {
     .marvin-box {
         padding-inline: 0.375rem;
     }
