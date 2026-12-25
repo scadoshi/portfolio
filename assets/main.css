@@ -2592,6 +2592,145 @@ html:not(.js) .demo-controls {
     }
 }
 
+/* === Rustmas and Sharpmas: one day, solved twice === */
+
+.demo-stage:has(> .advent) {
+    container-type: inline-size;
+}
+
+/* It keeps one height, and what moves in it is placed from the timeline. */
+.advent {
+    position: relative;
+    height: 504px;
+}
+
+.advent-picture {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* The server can't know the width, so a phone waits for its own picture. */
+@container (max-width: 735.98px) {
+    .advent-unmeasured .advent-picture {
+        visibility: hidden;
+    }
+}
+
+.advent-picture text {
+    fill: var(--text-primary);
+    font: 400 0.875rem/1 "JetBrains Mono", monospace;
+}
+
+.advent-picture .advent-small-text { font-size: 0.75rem; }
+.advent-picture .advent-number { font-size: 1rem; font-weight: 700; }
+.advent-picture .advent-name { font-size: 1.125rem; font-weight: 700; }
+.advent-picture text.advent-muted { fill: var(--ink-text-muted, var(--text-muted)); }
+.advent-picture text.advent-good { fill: var(--ink-color-success, var(--color-success)); font-weight: 700; }
+.advent-picture text.advent-bad { fill: var(--ink-color-error, var(--color-error)); font-weight: 700; }
+
+.advent-box.advent-plain { fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)); }
+.advent-box.advent-good { fill: color-mix(in srgb, var(--color-success) 32%, var(--bg-primary)); }
+.advent-box.advent-bad { fill: color-mix(in srgb, var(--color-error) 36%, var(--bg-primary)); }
+.advent-box.advent-accent { fill: color-mix(in srgb, var(--accent-primary) 34%, var(--bg-primary)); }
+.advent-bar { fill: var(--color-error); }
+.advent-dot { fill: var(--text-primary); }
+.advent-spark { fill: var(--color-warning); }
+
+.advent-star {
+    fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    stroke: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    stroke-width: 0.3;
+    stroke-linejoin: round;
+}
+
+.advent-star.advent-lit {
+    fill: var(--color-warning);
+    stroke: var(--color-warning);
+}
+
+.advent-code {
+    position: absolute;
+    top: var(--top);
+    left: 0;
+    width: calc(50% - 14px);
+}
+
+.advent-second {
+    left: calc(50% + 14px);
+}
+
+.advent-code .demo-file {
+    height: 18px;
+    line-height: 18px;
+}
+
+.advent-code .code-block {
+    height: var(--height);
+    overflow: hidden;
+    grid-template-rows: 100%;
+}
+
+.advent-code .demo-code .code-content {
+    box-sizing: border-box;
+    height: 100%;
+    overflow: auto hidden;
+    font-size: 0.875rem;
+    line-height: 21px;
+    scrollbar-width: none;
+}
+
+.advent-code .demo-code .code-content code {
+    min-height: 0;
+}
+
+/* The running line's band, on over the gap between the panels. */
+.advent-bridge {
+    position: absolute;
+    top: calc(var(--top) + 42px);
+    left: calc(50% - 14px);
+    width: 28px;
+    height: 21px;
+    background: var(--demo-lit);
+    transform: translateY(calc(var(--line) * 21px));
+    transition: transform var(--demo-in);
+}
+
+/* One over the other, each scrolled to its running line. */
+@container (max-width: 735.98px) {
+    .advent {
+        height: 534px;
+    }
+
+    .advent-picture .advent-number { font-size: 0.875rem; }
+
+    .advent-code {
+        left: 0;
+        width: 100%;
+    }
+
+    .advent-second {
+        top: var(--second);
+        visibility: hidden;
+    }
+
+    .advent-turned .advent-second {
+        visibility: visible;
+    }
+
+    .advent-bridge {
+        display: none;
+    }
+
+    .advent-code .demo-code .code-content code {
+        transform: translateY(calc(var(--demo-above) * -21px));
+        transition: transform var(--demo-in);
+    }
+}
+
 /* === Cairn: a counter to press === */
 
 /* The rings, their easing and the celebrations below are Cairn's own

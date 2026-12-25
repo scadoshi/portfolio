@@ -47,6 +47,9 @@ pub(crate) struct Cue {
 
 /// A demo's scenes and steps, each counted from 0.
 pub(crate) trait Script: Copy + PartialEq + 'static {
+    /// Whether the demo's own state places the code, with [`Panel`], and not the player.
+    const PLACES_CODE: bool = false;
+
     /// The scene at `index`; `None` past the last one.
     fn scene(index: usize) -> Option<Heading>;
 
@@ -446,6 +449,19 @@ impl<S: Script> Controls<S> {
     }
 }
 
+/// A file's name over its code on show, in a box `lines` tall.
+#[component]
+pub(crate) fn Panel(code: &'static Excerpt, line: Option<usize>, lines: usize) -> Element {
+    rsx! {
+        div { class: "demo-code", style: "--demo-lines: {lines}",
+            div { class: "demo-file",
+                Fading { text: code.file }
+            }
+            Code { code, line }
+        }
+    }
+}
+
 /// A demo of `S`. `state` draws what a step has come to, given its place and a number for this
 /// visit to its scene. `children` are the note and links under it.
 #[component]
@@ -543,11 +559,8 @@ pub(crate) fn Player<S: Script>(
                 Laid { texts: summaries.collect::<Vec<_>>(), now: heading.summary }
             }
             div { class: "demo-stage",
-                div { class: "demo-code", style: "--demo-lines: {tallest::<S>()}",
-                    div { class: "demo-file",
-                        Fading { text: cue.code.file }
-                    }
-                    Code { code: cue.code, line: cue.line }
+                if !S::PLACES_CODE {
+                    Panel { code: cue.code, line: cue.line, lines: tallest::<S>() }
                 }
                 {state.call((now, visit()))}
             }

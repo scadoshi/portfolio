@@ -1,3 +1,5 @@
+pub(crate) mod advent_demo;
+pub(crate) mod advent_picture;
 pub(crate) mod benchmark;
 pub(crate) mod cairn_celebration;
 pub(crate) mod cairn_counter;

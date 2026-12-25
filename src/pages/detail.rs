@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use orangui::icons::{self, ExternalArrow};
 use orangui::{LinkButton, NavCtaIcon};
 
+use crate::components::advent_demo::AdventDemo;
 use crate::components::benchmark::Benchmark;
 use crate::components::cairn_counter::CairnCounter;
 use crate::components::chickadee_demo::ChickadeeDemo;
@@ -33,6 +34,7 @@ fn demo(project: &Project) -> Element {
         "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
         "heron" => rsx! { HeronDemo {} },
+        "rustmas" | "sharpmas" => rsx! { AdventDemo {} },
         "steller" => rsx! { StellerDemo {} },
         _ => rsx! {},
     }

@@ -3,6 +3,7 @@
 
 use dioxus::prelude::*;
 
+mod advent_demo;
 mod changelog;
 mod chickadee_demo;
 mod components;
