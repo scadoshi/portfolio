@@ -1,0 +1,22 @@
+A batch
+post 9001 9003 9004 9006
+processed 6 imported 4 skipped 2
+cache 9002 9005 9001 9003 9004 9006
+
+A missing ticket
+post 9011 9012 9013 9014 9015 9016
+post 9011 9014 9016
+post 9013
+post 9012 9015
+processed 6 imported 5 skipped 0
+failed 9013 Ticket not found
+cache 9002 9005 9011 9014 9016 9012 9015
+
+A timeout
+post 9021 9022 9023
+post 9024 9025 9026
+processed 6 imported 3 skipped 0
+failed 9021 Gateway timeout
+failed 9022 Gateway timeout
+failed 9023 Gateway timeout
+cache 9002 9005 9024 9025 9026

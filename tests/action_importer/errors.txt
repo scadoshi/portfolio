@@ -1,0 +1,53 @@
+400
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Validation error
+cache 
+
+404
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Ticket not found
+cache 
+
+500
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Server error
+cache 
+
+502
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Unknown error
+cache 
+
+504
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Gateway timeout
+cache 
+
+401
+post 9001
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Authentication error
+cache 
+
+no reply
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Request timeout
+cache 
+
+hung up
+post 9001
+processed 1 imported 0 skipped 0
+failed 9001 Network error
+cache 
+
+no token
+processed 1 imported 0 skipped 0
+failed 9001 Authentication error
+cache 
