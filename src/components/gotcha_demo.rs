@@ -299,10 +299,8 @@ fn Stage(place: Place<Gotcha>, visit: u32) -> Element {
     };
     let is_locked = desk.is_locked();
     let is_live = (motion.live)() && !(motion.rewound)();
-    let (x, y) = SPOTS
-        .get(desk.moves() % SPOTS.len())
-        .copied()
-        .unwrap_or_default();
+    let spot = desk.moves().checked_rem(SPOTS.len()).unwrap_or_default();
+    let (x, y) = SPOTS.get(spot).copied().unwrap_or_default();
     let press = move |touched| {
         touch(turn, visit, touched);
         // The keys take no focus of their own, so the visitor's keyboard goes on working.
