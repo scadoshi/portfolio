@@ -7,6 +7,7 @@ use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP, ExternalArrow};
 use crate::chickadee_crash;
 use crate::chickadee_demo::{self, Act, Command, SCENES, Step, Stored, Tile};
 use crate::components::chickadee_crash::{self as crash, Crash};
+use crate::components::chickadee_read::Read;
 use crate::components::demo_motion::{
     Arrow, Change, Characters, Entrance, aim, byte_count, hand_over, use_count, use_moves,
 };
@@ -117,9 +118,10 @@ impl Script for Chickadee {
             Act::Pop | Act::Refill => (600, 900),
             Act::Write | Act::Keep => (600, 1000),
             Act::Stale | Act::Deleted => (1100, 1500),
-            Act::RuledOut => (800, 1500),
+            Act::RuledOut => (1200, 1800),
             Act::Flush => (1300, 1700),
-            Act::Save | Act::Remove | Act::Found => (1300, 2400),
+            Act::Save | Act::Remove => (1300, 2400),
+            Act::Found => (1900, 2400),
         };
         Some(Cue {
             code: now.code,
@@ -136,7 +138,7 @@ pub(super) enum Look {
     Plain,
     /// It was just taken off the heap.
     Picked,
-    /// It was read or ruled out, and its text is muted.
+    /// It was read, and its text is muted.
     Spent,
     /// It is struck out and falls away.
     Dropped,
@@ -186,8 +188,8 @@ pub(super) fn Entry(tile: Tile, look: Look, from: From) -> Element {
         Entrance::Still
     };
     let Tile { command, text, .. } = tile;
-    let word = command.map(Command::word);
-    let label = word.map_or_else(|| text.clone(), |word| format!("{word} {text}"));
+    let word = command.word();
+    let label = format!("{word} {text}");
     rsx! {
         div {
             class,
@@ -207,12 +209,10 @@ pub(super) fn Entry(tile: Tile, look: Look, from: From) -> Element {
                 role: "img",
                 aria_label: "{label}",
                 aria_hidden: is_out.then_some("true"),
-                if let Some(word) = word {
-                    span {
-                        class: "demo-command",
-                        class: if command == Some(Command::Delete) { "demo-error" },
-                        Letters { text: word, entrance }
-                    }
+                span {
+                    class: "demo-command",
+                    class: if command == Command::Delete { "demo-error" },
+                    Letters { text: word, entrance }
                 }
                 span {
                     Letters { text, entrance }
@@ -263,7 +263,7 @@ pub(super) fn Seats(name: &'static str, seats: Vec<Seat>) -> Element {
 /// A file: its number, its size, and a block as tall as the entries in it. The block of a new one
 /// grows while its entries fly down from the table.
 #[component]
-fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Element {
+fn FileBlock(file: Stored, is_on: bool, is_new: bool) -> Element {
     let grows = use_moves() && use_hook(|| is_new);
     let size = file.bytes.len();
     let number = file.number;
@@ -271,7 +271,6 @@ fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Ele
         div {
             class: "demo-seat demo-stored",
             class: if file.is_gone { "demo-toppled" },
-            class: if is_ruled_out { "demo-refuses" },
             style: "--demo-at: {number}",
             aria_hidden: file.is_gone.then_some("true"),
             div { class: "demo-stored-name", class: if grows { "demo-appear" },
@@ -335,12 +334,12 @@ fn origin(step: &Step, tile: &Tile, wait: u32) -> From {
 }
 
 /// The entry being dealt with and the ones behind it, in one row so one can slide to the other.
-fn queue(step: &Step, last: Option<&Step>) -> Vec<Seat> {
+fn queue(step: &Step) -> Vec<Seat> {
     let from = |tile: &Tile, at: usize| match step.act {
         Act::Wait => From::Right(stagger(at)),
         Act::Flush => From::Right(AFTER_FLUSH.saturating_add(stagger(at))),
         Act::Fill => origin(step, tile, 400_u32.saturating_add(stagger(at))),
-        Act::Refill | Act::Found => origin(step, tile, 0),
+        Act::Refill => origin(step, tile, 0),
         Act::Write
         | Act::Pop
         | Act::Keep
@@ -349,7 +348,8 @@ fn queue(step: &Step, last: Option<&Step>) -> Vec<Seat> {
         | Act::Save
         | Act::Remove
         | Act::Ask
-        | Act::RuledOut => From::Nowhere,
+        | Act::RuledOut
+        | Act::Found => From::Nowhere,
     };
     let current = step.current.iter().map(|tile| Seat {
         at: 0,
@@ -376,18 +376,7 @@ fn queue(step: &Step, last: Option<&Step>) -> Vec<Seat> {
         look: Look::Plain,
         from: from(tile, at),
     });
-    // The answer to the read before this one makes way.
-    let leaving = last
-        .filter(|last| step.act == Act::Ask && last.act == Act::Found)
-        .into_iter()
-        .flat_map(|last| last.waiting.iter().zip(1..))
-        .map(|(tile, at)| Seat {
-            at,
-            tile: tile.clone(),
-            look: Look::Leaving,
-            from: From::Nowhere,
-        });
-    current.chain(waiting).chain(leaving).collect()
+    current.chain(waiting).collect()
 }
 
 /// What a step shows, and where the step is.
@@ -408,33 +397,14 @@ impl PartialEq for View {
 type Label = (&'static str, Option<&'static str>);
 
 /// The labels the entry being dealt with takes in turn.
-const CURRENT: [Label; 3] = [
-    ("Write", Some(ARROW_LEFT)),
-    ("Smallest", Some(ARROW_LEFT)),
-    ("Read", None),
-];
+const CURRENT: [Label; 2] = [("Write", Some(ARROW_LEFT)), ("Smallest", Some(ARROW_LEFT))];
 
 /// The labels the ones behind it take in turn.
-const WAITING: [Label; 3] = [
-    ("Waiting", None),
-    ("Heap, by key", Some(ARROW_UP)),
-    ("Answer", Some(ARROW_UP)),
-];
+const WAITING: [Label; 2] = [("Waiting", None), ("Heap, by key", Some(ARROW_UP))];
 
 /// The index in [`CURRENT`] and [`WAITING`] of a step's labels.
 fn labels(act: Act) -> usize {
-    match act {
-        Act::Wait | Act::Write | Act::Flush => 0,
-        Act::Fill
-        | Act::Pop
-        | Act::Refill
-        | Act::Keep
-        | Act::Stale
-        | Act::Deleted
-        | Act::Save
-        | Act::Remove => 1,
-        Act::Ask | Act::RuledOut | Act::Found => 2,
-    }
+    usize::from(!matches!(act, Act::Wait | Act::Write | Act::Flush))
 }
 
 /// What the entries have come to at a step. Another visit to a scene fades in over this one, and
@@ -455,6 +425,9 @@ fn State(view: View) -> Element {
                         Laid { texts: says.clone(), now: layer.value.shown.says() }
                     }
                     match layer.value.shown {
+                        Shown::Files { step, last } if step.act.is_read() => rsx! {
+                            Read { step, last }
+                        },
                         Shown::Files { step, last } => rsx! {
                             Entries { visit: layer.value.visit, index: layer.value.index, step, last }
                         },
@@ -470,7 +443,7 @@ fn State(view: View) -> Element {
 
 /// A label over the row of entries, laid over the others that come in its place.
 #[component]
-fn Labels(all: [Label; 3], now: usize) -> Element {
+fn Labels(all: [Label; 2], now: usize) -> Element {
     rsx! {
         dt { class: "demo-laid",
             for (i, (text, path)) in all.into_iter().enumerate() {
@@ -512,7 +485,7 @@ fn Entries(visit: u32, index: usize, step: &'static Step, last: Option<&'static 
             div { class: "demo-pair",
                 Labels { all: CURRENT, now }
                 Labels { all: WAITING, now }
-                Seats { name: "queue", seats: queue(step, last) }
+                Seats { name: "queue", seats: queue(step) }
             }
             dt {
                 Arrow { path: ARROW_DOWN }
@@ -528,7 +501,6 @@ fn Entries(visit: u32, index: usize, step: &'static Step, last: Option<&'static 
                     FileBlock {
                         key: "{file.number}",
                         is_on: step.on == Some(file.number),
-                        is_ruled_out: step.act == Act::RuledOut && step.on == Some(file.number),
                         is_new: is_new(file.number),
                         file,
                     }

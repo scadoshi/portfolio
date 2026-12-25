@@ -166,6 +166,11 @@ pub(crate) enum Act {
 }
 
 impl Act {
+    /// Whether it is part of a read.
+    pub(crate) fn is_read(self) -> bool {
+        matches!(self, Self::Ask | Self::RuledOut | Self::Found)
+    }
+
     /// The function it runs in, and the start of the line it runs.
     fn source(self) -> (&'static Excerpt, &'static str) {
         match self {
@@ -191,6 +196,8 @@ impl Act {
 pub(crate) enum Command {
     Set,
     Delete,
+    /// A read's, over the key it wants.
+    Get,
 }
 
 impl Command {
@@ -199,6 +206,7 @@ impl Command {
         match self {
             Self::Set => "set",
             Self::Delete => "del",
+            Self::Get => "get",
         }
     }
 }
@@ -206,8 +214,8 @@ impl Command {
 /// An entry on its way through the demo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Tile {
-    /// What it does. None for a key a read wants, which is no entry.
-    pub command: Option<Command>,
+    /// What it does to its key.
+    pub command: Command,
     pub key: String,
     /// What it shows: "and then", "car gone", or a key alone when a read wants it.
     pub text: String,
@@ -220,7 +228,7 @@ impl Tile {
         let key = entry.key();
         let command = entry.value().map_or(Command::Delete, |_| Command::Set);
         Self {
-            command: Some(command),
+            command,
             key: key.to_string(),
             text: format!("{key} {}", entry.value().unwrap_or("gone")),
             file,
@@ -233,6 +241,28 @@ fn entry((key, value): (&str, Option<&str>)) -> Entry {
     value.map_or_else(|| Entry::delete(key), |value| Entry::set(key, value))
 }
 
+/// A bit of a file's bloom filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Bit {
+    /// Whether a key in the file turned it on.
+    pub is_on: bool,
+    /// Whether [`WANTED`] picks it.
+    pub is_picked: bool,
+}
+
+/// The bits of the filter in `sstable`, and the ones [`WANTED`] picks in it.
+fn filter(sstable: &SSTable<File<'_>>) -> Vec<Bit> {
+    let picked: Vec<usize> = sstable.filter_positions(WANTED).collect();
+    sstable
+        .filter_bits()
+        .enumerate()
+        .map(|(at, is_on)| Bit {
+            is_on,
+            is_picked: picked.contains(&at),
+        })
+        .collect()
+}
+
 /// A file of sorted entries.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Stored {
@@ -242,8 +272,12 @@ pub(crate) struct Stored {
     pub tiles: Vec<Tile>,
     /// Everything in it, headers and filter included.
     pub bytes: Vec<u8>,
-    /// How many of its entries were read or ruled out.
+    /// How many of its entries were read.
     pub read: usize,
+    /// Its bloom filter.
+    pub filter: Vec<Bit>,
+    /// Whether a read has put its key to the filter.
+    pub is_asked: bool,
     /// Whether it has been deleted.
     pub is_gone: bool,
 }
@@ -298,7 +332,9 @@ fn written(table: &MemTable, number: usize) -> Option<Stored> {
     table.write_to(&mut file).ok()?;
     let bytes = file.into_inner();
     let mut tiles = Vec::new();
+    let mut bits = Vec::new();
     if let Some(mut sstable) = open(&bytes) {
+        bits = filter(&sstable);
         while let Some(entry) = sstable.read_next_entry().ok()? {
             tiles.push(Tile::new(&entry, Some(number)));
         }
@@ -308,6 +344,8 @@ fn written(table: &MemTable, number: usize) -> Option<Stored> {
         tiles,
         bytes,
         read: 0,
+        filter: bits,
+        is_asked: false,
         is_gone: false,
     })
 }
@@ -364,10 +402,10 @@ impl Stage {
         self.waiting = waiting.collect();
     }
 
-    /// Marks every entry of file `number` as ruled out.
-    fn read_all(&mut self, number: usize) {
+    /// Puts the key a read wants to the filter of file `number`.
+    fn ask(&mut self, number: usize) {
         if let Some(file) = self.files.iter_mut().find(|file| file.number == number) {
-            file.read = file.tiles.len();
+            file.is_asked = true;
         }
     }
 
@@ -499,8 +537,8 @@ fn read(stage: &mut Stage, says: &str) -> Option<Vec<Step>> {
             continue;
         };
         stage.opened = stage.opened.saturating_add(1);
+        stage.ask(*number);
         if !sstable.may_contain(WANTED) {
-            stage.read_all(*number);
             let says = format!("File {number}'s filter rules `{WANTED}` out.");
             steps.push(stage.step(Act::RuledOut, Some(*number), says));
             continue;
@@ -531,7 +569,7 @@ fn run() -> Option<Vec<Scene>> {
 
     let mut stage = Stage {
         current: Some(Tile {
-            command: None,
+            command: Command::Get,
             key: WANTED.to_string(),
             text: WANTED.to_string(),
             file: None,
@@ -541,8 +579,9 @@ fn run() -> Option<Vec<Scene>> {
     };
     let mut reads = read(&mut stage, "The newest file is opened first.")?;
     stage.files = after;
+    // The files that are gone leave the page as the first read left them.
     for file in &mut stage.files {
-        file.read = 0;
+        file.is_asked = file.is_gone;
     }
     stage.waiting.clear();
     reads.extend(read(&mut stage, "The same read, after the merge.")?);
@@ -700,6 +739,39 @@ mod tests {
             texts(&merged.tiles),
             ["and then", "dude sweet", "hail zoltan", "rubiks cube"]
         );
+    }
+
+    /// The bits on show rule a file out exactly when Chickadee does.
+    #[test]
+    fn a_file_is_ruled_out_when_a_bit_the_key_picks_is_off() {
+        let asked: Vec<(usize, bool)> = SCENES[2]
+            .steps
+            .iter()
+            .filter(|step| step.act != Act::Ask)
+            .map(|step| {
+                let on = step.on.unwrap();
+                let file = step.files.iter().find(|file| file.number == on).unwrap();
+                assert!(file.is_asked, "{step:?}");
+                let has_off = file.filter.iter().any(|bit| bit.is_picked && !bit.is_on);
+                assert_eq!(has_off, step.act == Act::RuledOut, "{step:?}");
+                let sstable = open(&file.bytes).unwrap();
+                assert_eq!(has_off, !sstable.may_contain(WANTED));
+                (on, has_off)
+            })
+            .collect();
+        assert_eq!(asked, [(2, true), (1, true), (0, false), (3, false)]);
+    }
+
+    /// A filter has ten bits for each key in its file, and a file nobody asked shows no picks.
+    #[test]
+    fn every_filter_on_show_has_ten_bits_a_key() {
+        for step in steps() {
+            for file in &step.files {
+                assert_eq!(file.filter.len(), 10 * file.tiles.len(), "{file:?}");
+            }
+        }
+        let first = SCENES[2].steps.first().unwrap();
+        assert!(first.files.iter().all(|file| !file.is_asked));
     }
 
     /// The state has four places across, and what happens has one line.

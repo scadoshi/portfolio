@@ -8,6 +8,7 @@ pub(crate) mod changelog;
 pub(crate) mod chart;
 pub(crate) mod chickadee_crash;
 pub(crate) mod chickadee_demo;
+pub(crate) mod chickadee_read;
 pub(crate) mod code_block;
 pub(crate) mod cta;
 pub(crate) mod demo_motion;
