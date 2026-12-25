@@ -20,6 +20,7 @@ use crate::components::marvin_demo::MarvinDemo;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
 use crate::components::upsee_demo::UpseeDemo;
+use crate::components::zwipe_demo::ZwipeDemo;
 use crate::data::{self, Project};
 use crate::pages::moved::Moved;
 
@@ -48,6 +49,7 @@ fn demo(project: &Project) -> Element {
         "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },
         "steller" => rsx! { StellerDemo {} },
         "upsee" => rsx! { UpseeDemo {} },
+        "zwipe" => rsx! { ZwipeDemo {} },
         _ => rsx! {},
     }
 }
@@ -92,8 +94,14 @@ fn links(project: &Project) -> Element {
         div { class: "link-row",
             for action in actions(project) {
                 match action {
+                    // Zwipe's page has a demo of its own, so its button says what the site adds.
                     Action::Site(label, url) => rsx! {
-                        LinkButton { key: "{label}", href: url, "{label}" }
+                        LinkButton { key: "{label}", href: url,
+                            if project.slug == "zwipe" {
+                                "Full demo on "
+                            }
+                            "{label}"
+                        }
                     },
                     Action::Page(label, path) => rsx! {
                         Link { key: "{label}", to: path, class: "link-btn", "{label}" }

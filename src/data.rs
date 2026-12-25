@@ -212,23 +212,27 @@ const ZWIPE: Project = Project {
 // let a millimeter twitch commit a swipe the user meant to abort.
 const DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID: f64 = 32.0;
 
-let (Some(distance_from_start), Some(speed)) =
-    (self.distance_from_start_point(), self.speed())
-else {
-    return;
-};
-
+// ...
 if distance_from_start > config.distance_threshold
     || (distance_from_start > DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID
         && (speed > config.speed_threshold || self.is_down_flick()))
 {
-    // ... Left or Right on the X axis, Up or Down on the Y axis,
-    // from the sign of the delta, if config allows that direction
+    let direction = match self.traversing_axis {
+        Some(Axis::X) if x < 0.0 => Some(Dir::Left),
+        Some(Axis::X) if x > 0.0 => Some(Dir::Right),
+        Some(Axis::Y) if y < 0.0 => Some(Dir::Up),
+        Some(Axis::Y) if y > 0.0 => Some(Dir::Down),
+        Some(Axis::X | Axis::Y) | None => None,
+    };
+    if let Some(direction) = direction.filter(|dir| config.allowed_directions.contains(dir))
+    {
+        self.latest_swipe = Some(direction);
+    }
 }",
-            description: "A swipe counts if you drag far enough, or flick fast after a short drag. The 32px floor stops a twitch from committing a card.",
+            description: "The plain swipe, for a phone that asks for less motion. It counts if you drag far enough, or flick fast after a short drag. The 32px floor stops a twitch from committing a card.",
             source: Some(Link {
-                label: "state.rs, lines 196 to 217",
-                url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwiper/src/lib/inbound/components/interactions/swipe/state.rs#L196-L217",
+                label: "state.rs, lines 197 to 228",
+                url: "https://github.com/scadoshi/zwipe/blob/330c820fa728f6eeda1891c804ecad095d5c9e35/zwiper/src/lib/inbound/components/interactions/swipe/state.rs#L197-L228",
             }),
         },
         Snippet {

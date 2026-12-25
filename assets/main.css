@@ -3044,26 +3044,26 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* The desk's, the chat's, the form's, the importer's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
+/* The desk's, the chat's, the form's, the importer's, the pull-ups' and the pile's text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
    move theirs toward black, by the share each can keep. */
-.demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
+.demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) {
     --desk-text: var(--text-primary);
     --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
     --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
 }
 
-.theme-ayu-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
-.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
-.theme-everforest-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
-.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
-.theme-solarized-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
-.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
+.theme-ayu-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) { --muted-keep: 62%; --ok-keep: 87%; }
 
-:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) {
     --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
 }
 
-.demo-stage:has(> :is(.fields, .gotcha, .importer, .marvin, .upsee)) .demo-file {
+.demo-stage:has(> :is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe)) .demo-file {
     color: var(--desk-muted);
 }
 
@@ -4447,6 +4447,296 @@ html:not(.js) .demo-controls {
     .demo-stage:has(> .marvin) .demo-function {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* === Zwipe: the pile, the numbers its rule reads off a drag, and the rule === */
+
+.zwipe {
+    --zwipe-fill: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary));
+    --zwipe-quiet: color-mix(in srgb, var(--desk-text) 88%, var(--bg-primary));
+    --zwipe-met: var(--desk-ok);
+    --zwipe-card: 150px;
+    min-width: 0;
+}
+
+.demo .zwipe p {
+    margin: 0;
+}
+
+.demo:has(.zwipe) .demo-summary {
+    color: var(--desk-text);
+}
+
+.demo .zwipe-says {
+    height: 3em;
+    color: var(--desk-text);
+    line-height: 1.5;
+}
+
+.zwipe-area {
+    height: 250px;
+    display: grid;
+    place-items: center;
+}
+
+.zwipe-pile {
+    position: relative;
+    width: var(--zwipe-card);
+    aspect-ratio: 488 / 680;
+    margin-top: -14px;
+}
+
+/* A finger on a card drags it. Beside the cards it scrolls the page. */
+.zwipe-card {
+    position: absolute;
+    inset: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+}
+
+.zwipe-top {
+    cursor: grab;
+}
+
+.zwipe-card[data-up] {
+    cursor: grabbing;
+}
+
+.zwipe-thrown {
+    pointer-events: none;
+}
+
+/* In the top layer it stands in the window, where its style says the pile is. */
+.zwipe-card[popover],
+.zwipe-finger[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+}
+
+.zwipe-face {
+    --chip-radius: calc(var(--zwipe-card) * 0.056);
+    height: 100%;
+    border-radius: var(--chip-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-control);
+}
+
+.zwipe-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* As the app's pile does, it leans away from a mouse over it. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .zwipe-face {
+        transition: translate 0.25s ease-out, box-shadow 0.25s ease-out;
+    }
+
+    .zwipe-over .zwipe-top:not([data-up]) .zwipe-face {
+        translate: 0 -3px;
+        box-shadow: calc(var(--zwipe-x) * -6px) calc(6px - var(--zwipe-y) * 4px) 20px rgb(0 0 0 / 0.35);
+    }
+
+    .zwipe-over .zwipe-card:not(.zwipe-top, [data-up]) .zwipe-face {
+        translate: calc(var(--zwipe-x) * -4px) calc(var(--zwipe-y) * -4px);
+    }
+}
+
+.zwipe-finger {
+    position: fixed;
+    pointer-events: none;
+}
+
+.zwipe-finger > div {
+    --chip-radius: 15px;
+    width: 30px;
+    height: 30px;
+    margin: -15px;
+    border-radius: var(--chip-radius);
+    corner-shape: round;
+    background: color-mix(in srgb, var(--bg-primary) 60%, transparent);
+    box-shadow: 0 0 0 3px var(--text-primary);
+}
+
+/* As tall as the numbers in it, which are laid over it. */
+.zwipe-readout {
+    position: relative;
+    height: 10.1875rem;
+}
+
+.zwipe-meters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.75rem;
+    gap: var(--space-3) var(--space-4);
+}
+
+.zwipe-angle {
+    grid-area: 1 / 2 / 3 / 3;
+}
+
+.zwipe-meter p,
+.zwipe-angle p {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--zwipe-quiet);
+}
+
+.zwipe-meter b,
+.zwipe-angle b,
+.zwipe-counts b {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--desk-text);
+}
+
+.zwipe-bar {
+    height: 16px;
+    display: flex;
+    gap: 3px;
+    margin: 4px 0 2px;
+}
+
+.zwipe-bar > span {
+    --chip-radius: 5px;
+    flex-basis: 0;
+    border-radius: var(--chip-radius);
+    overflow: hidden;
+    background: var(--zwipe-fill);
+}
+
+.zwipe-bar > span > span {
+    display: block;
+    height: 100%;
+    transform-origin: 0 0;
+    background: color-mix(in srgb, var(--text-primary) 55%, var(--bg-primary));
+    transition: background-color var(--demo-in);
+}
+
+/* The bars follow the finger, and empty by themselves. */
+.zwipe-idle .zwipe-bar > span > span {
+    transition: background-color var(--demo-in), transform var(--demo-in);
+}
+
+.zwipe-met .zwipe-bar > span > span {
+    background: var(--zwipe-met);
+}
+
+.demo .zwipe-meter .zwipe-marks {
+    position: relative;
+    height: 1.5em;
+    font-family: var(--font-mono);
+}
+
+.zwipe-marks span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.zwipe-angle svg {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.zwipe-angle circle {
+    fill: none;
+}
+
+.zwipe-ring {
+    stroke: var(--zwipe-fill);
+    stroke-width: 27.2;
+}
+
+.zwipe-edge {
+    stroke: color-mix(in srgb, var(--text-primary) 45%, var(--bg-primary));
+    stroke-width: 1.5;
+}
+
+.zwipe-sector {
+    fill: var(--zwipe-met);
+    opacity: 0;
+    transition: opacity var(--demo-in);
+}
+
+.zwipe-line {
+    stroke: var(--text-primary);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transform-origin: 60px 60px;
+    opacity: 0;
+    transition: opacity 0.16s;
+}
+
+.zwipe-sector.zwipe-lit,
+.zwipe-line.zwipe-lit {
+    opacity: 1;
+}
+
+.demo .zwipe .zwipe-counts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: var(--space-3);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--zwipe-quiet);
+}
+
+.zwipe-counts span,
+.zwipe-counts b {
+    transition: color var(--demo-in);
+}
+
+.zwipe-counts .zwipe-lit,
+.zwipe-counts .zwipe-lit b {
+    color: var(--zwipe-met);
+}
+
+/* On a phone the pile comes before the code, whose last lines hold the directions. With none lit
+   the code shows those. */
+@media (max-width: 55.99rem) {
+    .demo-stage:has(> .zwipe) .demo-function:not(:has(.demo-band)) {
+        --demo-above: 23 !important;
+        --demo-below: 0 !important;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage:has(> .zwipe) {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+
+    .demo-stage:has(> .zwipe) .code-content {
+        font-size: 0.78125rem;
+    }
+
+    .zwipe {
+        --zwipe-card: 190px;
+    }
+
+    .zwipe-area {
+        height: 322px;
+    }
+
+    .zwipe-readout {
+        height: 10.9375rem;
+    }
+
+    .zwipe-meters {
+        grid-template-columns: minmax(0, 1fr) 7.5rem;
+        column-gap: var(--space-6);
     }
 }
 
