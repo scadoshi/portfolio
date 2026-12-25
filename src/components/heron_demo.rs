@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use dioxus::prelude::*;
 use orangui::icons::ExternalArrow;
 
-use crate::components::demo_motion;
+use crate::components::demo_motion::{self, Motion};
 use crate::components::demo_player::{Place, Player};
 use crate::components::heron_chart::{self, Band, KILLED_AT, LIMIT, PEAK, Point, Scale, Window};
 use crate::heron_demo::{Heron, Step};
@@ -497,11 +497,29 @@ fn Disk(#[props(default)] head: f64, width: f64) -> Element {
     }
 }
 
+/// The chart, one picture fading into the next when a press goes to another scene.
+#[component]
+fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
+    let motion = use_context::<Motion>();
+    let pictures = demo_motion::use_timeline(step.stretch, visit);
+    rsx! {
+        div {
+            class: "demo-state demo-pictures heron",
+            class: if scene == 0 { "heron-wide" },
+            class: if (motion.playing)() { "heron-playing" },
+            role: "img",
+            aria_label: "Heron's memory against its limit",
+            for layer in pictures {
+                Drawn { key: "{layer.id}", class: layer.class(), time: layer.value.time }
+            }
+        }
+    }
+}
+
 /// The chart at `time` of its timeline, one scene fading into the next as the code makes room
 /// for itself.
 #[component]
-fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
-    let time = demo_motion::use_timeline(step.stretch, visit);
+fn Drawn(class: &'static str, time: f64) -> Element {
     let mut width = use_signal(|| WIDTH);
     let scale = Scale::at(time);
     let span = |from, to| heron_chart::span(time, from, to);
@@ -515,11 +533,8 @@ fn Chart(step: &'static Step, visit: u32, scene: usize) -> Element {
     let layer = |shown: f64| format!("opacity: {}", short(shown));
     rsx! {
         div {
-            class: "demo-state heron",
-            class: if scene == 0 { "heron-wide" },
+            class: "{class}",
             style: "--open: {short(open)}",
-            role: "img",
-            aria_label: "Heron's memory against its limit",
             if first > 0.01 {
                 div { class: "heron-day", style: layer(first), "Day {today}" }
             }

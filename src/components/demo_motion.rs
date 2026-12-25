@@ -12,6 +12,8 @@ use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 use orangui::icons::DockIcon;
 
+use crate::components::layers::{self, Layer};
+
 /// When a read's bytes start to land in the buffer, in milliseconds after its packet sets off.
 const POUR: usize = 340;
 /// How long after the first byte the last one starts to land, in milliseconds.
@@ -483,36 +485,106 @@ fn smooth(part: f64) -> f64 {
     part * part * 2.0f64.mul_add(-part, 3.0)
 }
 
-/// Where a demo that draws itself from a timeline is on it, in seconds. `step` is what the demo
-/// has on the page: whenever it changes, `stretch` plays, or eases by when the step was made by
-/// hand. A still and a visitor who wants no motion get the stretch's end.
-pub(crate) fn use_timeline<T: PartialEq + Copy + 'static>(stretch: Stretch, step: T) -> f64 {
-    use_moment(stretch, step, |time| Moment { time, turn: 0.0 }).time
+/// What a demo that draws itself from a timeline has on the page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Picture {
+    /// Where on the timeline it is drawn, in seconds.
+    pub time: f64,
+    /// Which picture it is. Every jump on the timeline brings another.
+    id: u32,
 }
 
-/// The same for a demo whose page turns on the way. `at` says how far it has at a time.
-pub(crate) fn use_moment<T: PartialEq + Copy + 'static>(
+/// How a demo gets from what is on the page to a step.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Course {
     stretch: Stretch,
-    step: T,
+    is_playing: bool,
+    /// Whether it opens on a picture of its own, with nothing drawn from the time in between.
+    is_jump: bool,
+    /// Where it starts out.
+    start: Moment,
+}
+
+impl Course {
+    /// The way to `stretch` from `last`, the one before it, with `shown` on the page. By hand, only
+    /// a step in the same visit to a scene runs through the timeline. In play, only one that goes
+    /// on where the last one ended.
+    fn new(
+        (last, last_visit): (Stretch, u32),
+        (stretch, visit): (Stretch, u32),
+        is_playing: bool,
+        shown: Moment,
+    ) -> Self {
+        let (from, to) = stretch.seconds();
+        let (is_next, opening) = if is_playing {
+            (last.to == stretch.from, from)
+        } else {
+            (last_visit == visit, to)
+        };
+        let is_jump = !is_next && (shown.time - opening).abs() > f64::EPSILON;
+        let time = if is_jump { opening } else { shown.time };
+        Self {
+            stretch,
+            is_playing,
+            is_jump,
+            start: Moment { time, ..shown },
+        }
+    }
+
+    /// Where the demo is after `played` seconds; `None` once it is at the stretch's end.
+    fn moment(self, played: f64, at: fn(f64) -> Moment) -> Option<Moment> {
+        let Self { stretch, start, .. } = self;
+        let (time, turn) = if self.is_playing {
+            (
+                stretch.play(start.time, played),
+                stretch.play_turn(start, played, at),
+            )
+        } else {
+            (
+                stretch.ease(start.time, played),
+                stretch.ease_turn(start, played, at),
+            )
+        };
+        time.map(|time| Moment { time, turn })
+    }
+}
+
+/// The pictures of a demo that draws itself from a timeline, the one on show last. Whenever the
+/// step changes, its `stretch` plays, or eases by when the step was made by hand. A step to
+/// another `visit` to a scene opens on a picture of its own, which fades in over the one there. A
+/// still and a visitor who wants no motion get the stretch's end.
+pub(crate) fn use_timeline(stretch: Stretch, visit: u32) -> Vec<Layer<Picture>> {
+    use_moment(stretch, visit, |time| Moment { time, turn: 0.0 }).1
+}
+
+/// The same for a demo whose page turns on the way, with how far it has. `at` says how far that is
+/// at a time.
+pub(crate) fn use_moment(
+    stretch: Stretch,
+    visit: u32,
     at: fn(f64) -> Moment,
-) -> Moment {
+) -> (f64, Vec<Layer<Picture>>) {
     let motion = use_context::<Motion>();
     let (_, end) = stretch.seconds();
-    let mut shown = use_signal(|| at(end));
+    let mut shown = use_signal(|| (at(end), 0_u32));
+    let mut last = use_signal(|| (stretch, visit));
     let mut running = use_signal(|| None::<Task>);
-    use_effect(use_reactive!(|(stretch, step)| {
-        // Only a new value matters, not what it is.
-        let _ = step;
+    use_effect(use_reactive!(|(stretch, visit)| {
         if let Some(task) = running.take() {
             task.cancel();
         }
+        let before = last.replace((stretch, visit));
         let (_, end) = stretch.seconds();
+        let (now, mut id) = *shown.peek();
         if !*motion.live.peek() || is_reduced() {
-            shown.set(at(end));
+            shown.set((at(end), id));
             return;
         }
-        let is_playing = *motion.playing.peek();
-        let start = *shown.peek();
+        let course = Course::new(before, (stretch, visit), *motion.playing.peek(), now);
+        if course.is_jump {
+            id = id.wrapping_add(1);
+            shown.set((course.start, id));
+        }
         running.set(Some(spawn(async move {
             let mut played = Duration::ZERO;
             let mut last = clock();
@@ -525,27 +597,17 @@ pub(crate) fn use_moment<T: PartialEq + Copy + 'static>(
                     continue;
                 }
                 played = played.saturating_add(motion.pace().over(passed));
-                let seconds = played.as_secs_f64();
-                let (time, turn) = if is_playing {
-                    (
-                        stretch.play(start.time, seconds),
-                        stretch.play_turn(start, seconds, at),
-                    )
-                } else {
-                    (
-                        stretch.ease(start.time, seconds),
-                        stretch.ease_turn(start, seconds, at),
-                    )
-                };
-                let Some(time) = time else {
-                    shown.set(at(end));
+                let Some(moment) = course.moment(played.as_secs_f64(), at) else {
+                    shown.set((at(end), id));
                     return;
                 };
-                shown.set(Moment { time, turn });
+                shown.set((moment, id));
             }
         })));
     }));
-    shown()
+    let (Moment { time, turn }, id) = shown();
+    let pictures = layers::use_layers(Picture { time, id }, |old, new| old.id == new.id);
+    (turn, pictures)
 }
 
 /// An arrow beside a label, which nudges the way it points once when it comes onto the page.
@@ -603,6 +665,95 @@ mod tests {
         }
         assert_eq!(stretch.play(3.0, 1.5), Some(4.5));
         assert_eq!(stretch.play(47.5, 1.5), Some(4.5));
+    }
+
+    /// Three scenes of two steps each: the stretches, end to end, with the scene as the visit.
+    fn scenes() -> Vec<(Stretch, u32)> {
+        let ends = [0, 3000, 6000, 9000, 12000, 15000, 18000];
+        let stretches = ends.iter().zip(ends.iter().skip(1));
+        stretches
+            .zip([0, 0, 1, 1, 2, 2])
+            .map(|((&from, &to), visit)| (Stretch { from, to }, visit))
+            .collect()
+    }
+
+    /// A page that turns from 9 to 10 seconds.
+    fn turning(time: f64) -> Moment {
+        Moment {
+            time,
+            turn: smooth(time - 9.0),
+        }
+    }
+
+    /// Where the demo is on every frame of a step from `last`'s end.
+    fn frames(last: (Stretch, u32), next: (Stretch, u32), is_playing: bool) -> Vec<Moment> {
+        let shown = turning(last.0.seconds().1);
+        let course = Course::new(last, next, is_playing, shown);
+        (0..240)
+            .map_while(|frame| course.moment(f64::from(frame) / 60.0, turning))
+            .collect()
+    }
+
+    #[test]
+    fn a_jump_never_draws_a_time_between_the_two() {
+        for last in scenes() {
+            for next in scenes() {
+                let (from, to) = next.0.seconds();
+                if last.1 != next.1 {
+                    let times: Vec<_> = frames(last, next, false)
+                        .iter()
+                        .map(|now| now.time)
+                        .collect();
+                    assert!(
+                        times.iter().all(|time| (*time - to).abs() < f64::EPSILON),
+                        "{last:?} {next:?} {times:?}"
+                    );
+                }
+                if last.0.to != next.0.from {
+                    let times: Vec<_> = frames(last, next, true)
+                        .iter()
+                        .map(|now| now.time)
+                        .collect();
+                    let own = from..=to;
+                    assert!(
+                        times.iter().all(|time| own.contains(time)),
+                        "{last:?} {next:?} {times:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_jump_turns_the_page_from_where_it_was() {
+        let scenes = scenes();
+        for (last, next) in [(scenes[0], scenes[4]), (scenes[5], scenes[0])] {
+            let turns: Vec<_> = frames(last, next, false)
+                .iter()
+                .map(|now| now.turn)
+                .collect();
+            assert_eq!(turns.first(), Some(&turning(last.0.seconds().1).turn));
+            let end = turning(next.0.seconds().1).turn;
+            assert!(turns.last().is_some_and(|turn| (turn - end).abs() < 0.01));
+            assert!(
+                turns.is_sorted() || turns.iter().rev().is_sorted(),
+                "{turns:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_step_in_the_same_scene_runs_its_own_stretch() {
+        let scenes = scenes();
+        for (last, next) in [(scenes[2], scenes[3]), (scenes[3], scenes[2])] {
+            let shown = turning(last.0.seconds().1);
+            let course = Course::new(last, next, false, shown);
+            assert!(!course.is_jump);
+            assert_eq!(course.moment(0.0, turning), Some(shown));
+        }
+        // In play, the first step of a scene goes on from the last one of the scene before it.
+        let course = Course::new(scenes[1], scenes[2], true, turning(6.0));
+        assert!(!course.is_jump);
     }
 
     #[test]

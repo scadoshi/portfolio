@@ -164,23 +164,35 @@ struct Running {
 #[component]
 fn Code(code: &'static Excerpt, line: Option<usize>, tall: Option<usize>) -> Element {
     let same_function = |old: &Running, new: &Running| old.code == new.code;
+    let mut height = use_signal(|| None::<f64>);
+    let style = height().map(|height| format!("--demo-height: {height:.1}px"));
     rsx! {
-        div { class: "code-block layers",
+        div { class: "code-block layers", style,
             for layer in use_layers(Running { code, line, tall }, same_function) {
                 Function {
                     key: "{layer.id}",
                     class: layer.class(),
                     hidden: layer.hidden(),
                     running: layer.value,
+                    onheight: move |now| {
+                        if !layer.leaving && *height.peek() != Some(now) {
+                            height.set(Some(now));
+                        }
+                    },
                 }
             }
         }
     }
 }
 
-/// One function in the code's box.
+/// One function in the code's box. `onheight` is told how tall it is, in pixels.
 #[component]
-fn Function(class: &'static str, hidden: Option<&'static str>, running: Running) -> Element {
+fn Function(
+    class: &'static str,
+    hidden: Option<&'static str>,
+    running: Running,
+    onheight: EventHandler<f64>,
+) -> Element {
     let Running { code, line, tall } = running;
     let html = code_block::highlighted(code.code);
     let mut marked = html.map(|html| html.split('\n'));
@@ -197,6 +209,11 @@ fn Function(class: &'static str, hidden: Option<&'static str>, running: Running)
             class: "{class} demo-function",
             aria_hidden: hidden,
             style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
+            onresize: move |event| {
+                if let Ok(size) = event.get_border_box_size() {
+                    onheight(size.height);
+                }
+            },
             pre {
                 class: "code-content scroll-fade-x",
                 // It only takes focus where it scrolls, and there the arrow keys scroll it.

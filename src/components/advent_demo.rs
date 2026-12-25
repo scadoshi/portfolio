@@ -164,7 +164,7 @@ fn Bridge(code: &'static Excerpt, line: usize, #[props(!optional)] tall: Option<
 #[component]
 fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
     // Two steps can share a line, so the stretch tells them apart.
-    let now = demo_motion::use_moment(step.stretch, visit, Moment::from);
+    let (turn, pictures) = demo_motion::use_moment(step.stretch, visit, Moment::from);
     let mut measured = use_signal(|| None::<f64>);
     let width = measured().unwrap_or(WIDTH);
     let is_narrow = width < NARROW;
@@ -174,8 +174,12 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
         Lead::Rust => (["Rust", "C#"], rust, csharp),
         Lead::CSharp => (["C#", "Rust"], csharp, rust),
     };
-    let marks = advent_picture::marks(now, width, gap, is_narrow, names);
-    let layout = Layout::at(now.turn, is_narrow);
+    // Every picture turns with the page, so what they share holds its place as one fades.
+    let marks = |time| {
+        let now = Moment { time, turn };
+        advent_picture::marks(now, width, gap, is_narrow, names)
+    };
+    let layout = Layout::at(turn, is_narrow);
     let line = step.line();
     // Side by side, a line that breaks in one language is as tall in the other, so the rows still
     // meet.
@@ -190,19 +194,23 @@ fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
         div {
             class: "advent",
             class: if measured().is_none() { "advent-unmeasured" },
-            class: if now.turn > 0.0 { "advent-turned" },
-            style: "--top: {layout.top:.1}px; --height: {layout.height:.1}px; --second: {layout.second:.1}px; --turned: {now.turn:.3}",
+            class: if turn > 0.0 { "advent-turned" },
+            style: "--top: {layout.top:.1}px; --height: {layout.height:.1}px; --second: {layout.second:.1}px; --turned: {turn:.3}",
             onresize: move |event| {
                 if let Ok(size) = event.get_content_box_size() {
                     measured.set(Some(size.width));
                 }
             },
-            svg {
-                class: "advent-picture",
+            div {
+                class: "demo-pictures",
                 role: "img",
                 "aria-label": "One puzzle solved in Rust and C#, then checked",
-                for (i, mark) in marks.into_iter().enumerate() {
-                    Drawn { key: "{i}", mark }
+                for layer in pictures {
+                    svg { key: "{layer.id}", class: "advent-picture {layer.class()}",
+                        for (i, mark) in marks(layer.value.time).into_iter().enumerate() {
+                            Drawn { key: "{i}", mark }
+                        }
+                    }
                 }
             }
             div { class: "advent-code",

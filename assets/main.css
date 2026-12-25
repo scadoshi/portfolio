@@ -1224,6 +1224,23 @@ p.bench-caption {
     transition: opacity var(--demo-out);
 }
 
+/* The pictures of a demo that draws itself from a timeline, one over the other. While one fades
+   into the next, what they share adds up to full strength instead of dipping. */
+.demo-pictures {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+}
+
+.demo-pictures > .layer {
+    position: absolute;
+    inset: 0;
+}
+
+.demo-pictures:has(> .layer-out) > .layer {
+    mix-blend-mode: plus-lighter;
+}
+
 /* What joins the end of a list rises into place. */
 .demo .demo-arrive {
     transition: opacity var(--demo-in), transform var(--demo-in);
@@ -2251,6 +2268,7 @@ html:not(.js) .demo-controls {
     --under: 4.625rem;
     --disk: 2.5625rem;
     --heron-wash: 38%;
+    --wait: 180ms;
     display: block;
     position: relative;
     height: var(--stage);
@@ -2503,14 +2521,18 @@ html:not(.js) .demo-controls {
     white-space: nowrap;
 }
 
-/* Each function brings a panel of its own, as tall as its code. The first one waits until the
-   chart has moved out of its place. */
+/* The panel eases to the height of the function in it. It waits for the picture before it to fade,
+   or in play until the chart has moved out of its place. */
 .demo-stage:has(.heron) .demo-code {
     position: absolute;
     top: 17rem;
     left: 0;
     width: 100%;
-    transition: opacity var(--demo-in) 1100ms, transform var(--demo-in) 1100ms, visibility 0s 1100ms;
+    transition: opacity var(--demo-in) var(--wait), transform var(--demo-in) var(--wait), visibility 0s var(--wait);
+}
+
+.demo-stage:has(.heron-playing) {
+    --wait: 1100ms;
 }
 
 .demo-stage:has(.heron-wide) .demo-code {
@@ -2520,14 +2542,12 @@ html:not(.js) .demo-controls {
 }
 
 .demo-stage:has(.heron) .code-block {
-    background: none;
+    height: var(--demo-height, auto);
     align-items: start;
-}
-
-.demo-stage:has(.heron) .demo-function {
     border-radius: var(--panel-radius);
     background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
     overflow: hidden;
+    transition: height 500ms var(--demo-ease);
 }
 
 .demo-stage:has(.heron) .code-content code {
