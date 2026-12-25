@@ -3042,7 +3042,26 @@ html:not(.js) .demo-controls {
 .advent {
     position: relative;
     height: 504px;
+    --advent-end: white;
 }
+
+/* The picture's words read at 4.5:1 or more on what is under them. Where a theme's own ink
+   doesn't, it moves toward white or black, by the share it can keep: `page` for the words on the
+   page, `ok` and `error` for the verdicts, and the rest by the box the words sit on. */
+:where(.theme-wrapper[class$="-light"]) .advent {
+    --advent-end: black;
+}
+
+.theme-ayu-dark .advent { --good-keep: 99%; }
+.theme-ayu-light .advent { --bad-keep: 89%; --ok-keep: 71%; --error-keep: 88%; }
+.theme-catppuccin-light .advent { --accent-keep: 95%; --bad-keep: 86%; --ok-keep: 78%; }
+.theme-everforest-dark .advent { --good-keep: 85%; }
+.theme-everforest-light .advent { --plain-keep: 92%; --accent-keep: 84%; --good-keep: 85%; --bad-keep: 77%; --ok-keep: 70%; --error-keep: 75%; }
+:is(.theme-kanagawa-light, .theme-kanagawa-dragon-light) .advent { --accent-keep: 86%; --good-keep: 99%; --bad-keep: 87%; }
+.theme-one-dark-dark .advent { --accent-keep: 81%; --good-keep: 64%; --bad-keep: 83%; }
+.theme-rose-pine-light .advent { --ok-keep: 81%; --error-keep: 91%; }
+.theme-solarized-light .advent { --page-keep: 94%; --plain-keep: 87%; --accent-keep: 69%; --good-keep: 77%; --bad-keep: 65%; --ok-keep: 78%; --error-keep: 97%; }
+.theme-tokyo-night-light .advent { --plain-keep: 90%; --accent-keep: 75%; --good-keep: 75%; --bad-keep: 70%; --ok-keep: 93%; --error-keep: 78%; }
 
 .advent-picture {
     position: absolute;
@@ -3061,7 +3080,8 @@ html:not(.js) .demo-controls {
 }
 
 .advent-picture text {
-    fill: var(--text-primary);
+    --keep: var(--page-keep, 100%);
+    fill: color-mix(in srgb, var(--text-primary) var(--keep), var(--advent-end));
     font: 400 0.875rem/1 "JetBrains Mono", monospace;
 }
 
@@ -3069,8 +3089,14 @@ html:not(.js) .demo-controls {
 .advent-picture .advent-number { font-size: 1rem; font-weight: 700; }
 .advent-picture .advent-name { font-size: 1.125rem; font-weight: 700; }
 .advent-picture text.advent-muted { fill: var(--ink-text-muted, var(--text-muted)); }
-.advent-picture text.advent-good { fill: var(--ink-color-success, var(--color-success)); font-weight: 700; }
-.advent-picture text.advent-bad { fill: var(--ink-color-error, var(--color-error)); font-weight: 700; }
+.advent-picture text.advent-good { fill: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), var(--advent-end)); font-weight: 700; }
+.advent-picture text.advent-bad { fill: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep, 100%), var(--advent-end)); font-weight: 700; }
+
+/* A box's own words come right after it. */
+.advent-box.advent-plain + .advent-plain { --keep: var(--plain-keep, 100%); }
+.advent-box.advent-accent + .advent-plain { --keep: var(--accent-keep, 100%); }
+.advent-box.advent-good + .advent-plain { --keep: var(--good-keep, 100%); }
+.advent-box.advent-bad + .advent-plain { --keep: var(--bad-keep, 100%); }
 
 .advent-box.advent-plain { fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)); }
 .advent-box.advent-good { fill: color-mix(in srgb, var(--color-success) 32%, var(--bg-primary)); }
