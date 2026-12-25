@@ -216,7 +216,7 @@ pub(crate) struct Tile {
 }
 
 impl Tile {
-    fn new(entry: &Entry, file: Option<usize>) -> Self {
+    pub(crate) fn new(entry: &Entry, file: Option<usize>) -> Self {
         let key = entry.key();
         let command = entry.value().map_or(Command::Delete, |_| Command::Set);
         Self {
@@ -313,7 +313,7 @@ fn written(table: &MemTable, number: usize) -> Option<Stored> {
 }
 
 /// What `table` holds, read back out of the file it would be flushed to.
-fn held(table: &MemTable) -> Option<Vec<Tile>> {
+pub(crate) fn held(table: &MemTable) -> Option<Vec<Tile>> {
     let mut tiles = written(table, 0)?.tiles;
     for tile in &mut tiles {
         tile.file = None;

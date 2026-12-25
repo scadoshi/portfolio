@@ -19,7 +19,7 @@ orangui = { git = "https://github.com/scadoshi/orangui" }
 steller = { git = "https://github.com/scadoshi/steller", rev = "3923d8a" }
 steller-before = { package = "steller", git = "https://github.com/scadoshi/steller", rev = "9d36fcd" }
 # The real table, files and merge behind the Chickadee page's demo.
-chickadee = { git = "https://github.com/scadoshi/chickadee", rev = "432cb26" }
+chickadee = { git = "https://github.com/scadoshi/chickadee", rev = "2cf6928a011e81ec666e427d5981bfaf967056db" }
 
 # build.rs highlights the code snippets in src/data.rs with tree-sitter, and
 # tests/highlight.rs checks that output, so both take the same two crates.

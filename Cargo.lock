@@ -323,7 +323,7 @@ dependencies = [
 [[package]]
 name = "chickadee"
 version = "0.1.0"
-source = "git+https://github.com/scadoshi/chickadee?rev=432cb26#432cb26173032690478aa6b548365158cfe2a9de"
+source = "git+https://github.com/scadoshi/chickadee?rev=2cf6928a011e81ec666e427d5981bfaf967056db#2cf6928a011e81ec666e427d5981bfaf967056db"
 dependencies = [
  "anyhow",
  "crc32fast",
