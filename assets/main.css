@@ -3033,20 +3033,20 @@ html:not(.js) .demo-controls {
 
 /* The desk's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
    move theirs toward black, by the share each can keep. */
-.demo-stage:has(> :is(.gotcha, .upsee)) {
+.demo:has(:is(.gotcha, .upsee)) {
     --desk-text: var(--text-primary);
     --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
     --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
 }
 
-.theme-ayu-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
-.theme-catppuccin-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
-.theme-everforest-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
-.theme-rose-pine-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
-.theme-solarized-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
-.theme-tokyo-night-light .demo-stage:has(> :is(.gotcha, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
+.theme-ayu-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo:has(:is(.gotcha, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
 
-:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo-stage:has(> :is(.gotcha, .upsee)) {
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.gotcha, .upsee)) {
     --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
 }
 
@@ -3530,6 +3530,14 @@ html:not(.js) .demo-controls {
     color: color-mix(in srgb, var(--desk-muted) var(--mute), var(--desk-text));
 }
 
+.demo:has(.upsee) .demo-summary {
+    color: var(--desk-text);
+}
+
+.demo:has(.upsee) .demo-note {
+    color: var(--desk-muted);
+}
+
 .upsee-trace {
     height: 6rem;
 }
@@ -3596,6 +3604,11 @@ html:not(.js) .demo-controls {
 
     .upsee-left {
         right: 0.25rem;
+    }
+
+    .upsee-head {
+        margin-top: 0.0625rem;
+        line-height: 0.75rem;
     }
 }
 
