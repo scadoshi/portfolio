@@ -17,6 +17,7 @@ pub(crate) mod fleet;
 pub(crate) mod footer;
 pub(crate) mod gotcha_demo;
 pub(crate) mod hand;
+pub(crate) mod hand_viewer;
 pub(crate) mod heron_chart;
 pub(crate) mod heron_demo;
 pub(crate) mod layers;

@@ -5,6 +5,7 @@ use orangui::{Feed, FeedSection};
 use crate::components::benchmark::Benchmark;
 use crate::components::code_block;
 use crate::components::hand::Hand;
+use crate::components::hand_viewer::{HandViewer, Raised};
 use crate::components::page_meta::PageMeta;
 use crate::home_rows::{self, Excerpt, Mark, Proof};
 use crate::{Route, data};
@@ -29,10 +30,11 @@ const JSON_LD: &str = r#"{
 /// Scotty's current GitHub picture, loaded straight from GitHub.
 const AVATAR: &str = "https://github.com/scadoshi.png?size=256";
 
-/// One row's proof, set beside its project.
-fn proof(proof: &'static Proof) -> Element {
+/// One row's proof, set beside its project. The hand opens its cards through
+/// `raised`.
+fn proof(proof: &'static Proof, raised: Signal<Raised>) -> Element {
     match proof {
-        Proof::Hand => rsx! { Hand {} },
+        Proof::Hand => rsx! { Hand { raised } },
         Proof::Benchmark => rsx! { Benchmark {} },
         Proof::Fix {
             caption,
@@ -104,6 +106,7 @@ const SECTIONS: [(&str, &str); 3] = [
 
 #[component]
 pub fn Home() -> Element {
+    let raised = use_signal(Raised::default);
     rsx! {
         // Title lands at 60 chars with PageMeta's " | Scotty Fermo" suffix;
         // description stays under the ~125-char social-preview cutoff.
@@ -139,7 +142,7 @@ pub fn Home() -> Element {
                                 if let Some(project) = data::find_project(row.slug) {
                                     section { key: "{row.slug}", class: "splash-section",
                                         p { class: "splash-label", "{number} / {label}" }
-                                        div { class: "proof", {proof(&row.proof)} }
+                                        div { class: "proof", {proof(&row.proof, raised)} }
                                         h2 { "{project.name}" }
                                         p { class: "splash-summary", "{project.summary}" }
                                         Link {
@@ -156,5 +159,7 @@ pub fn Home() -> Element {
                 }
             }
         }
+        // Outside the page's boxes, which stack on their own and would hold it under the header.
+        HandViewer { raised }
     }
 }

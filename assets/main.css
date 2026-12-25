@@ -673,6 +673,12 @@ a.panel-action:visited {
     border-radius: var(--chip-radius);
     box-shadow: var(--shadow-md);
 }
+/* The keyboard's focus rings the card where it is, not the place it left. */
+.hand-slot:focus-visible { outline: none; }
+.hand-slot:focus-visible .hand-face {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
 /* The printed card's own corner, a pixel in, where a scan shows a light rim. */
 .hand-face img,
 .hand-face::after {
@@ -705,6 +711,13 @@ a.panel-action:visited {
         opacity: 1;
         transition-duration: 160ms;
     }
+}
+/* A hand card up in the kit's viewer: its own shape, cut in as the hand cuts it
+   (a pixel of a 150px card). */
+.card-viewer {
+    --viewer-shape-w: 488;
+    --viewer-shape-h: 680;
+    --viewer-cut: 0.0067;
 }
 /* Reduced motion lifts the card and parts the hand at once, and drags nothing. */
 @media (prefers-reduced-motion: reduce) {

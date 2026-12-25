@@ -1,16 +1,27 @@
 //! Four Magic cards fanned like a hand. The card under the pointer comes out
 //! upright while the cards beside it part, tilts toward the pointer, can be
-//! dragged anywhere, and flies back into its open place when let go.
+//! dragged anywhere, and flies back into its open place when let go. On Home a
+//! press, or Enter with the keyboard, opens the card in the kit's viewer
+//! ([`crate::components::hand_viewer`]).
 //!
 //! The Rust side decides which card is lit or held and where the pointer is.
 //! [`MOTION_JS`] moves the cards, and `main.css` draws them.
 
 use dioxus::prelude::*;
 
+use crate::components::hand_viewer::{self, Raised};
+
 /// One card of the hand.
-struct Card {
-    src: Asset,
+pub(super) struct Card {
+    /// The picture the hand draws.
+    pub(super) src: Asset,
+    /// The same picture at 745px wide, the largest Scryfall has, for the viewer.
+    pub(super) large: Asset,
+    pub(super) name: &'static str,
     alt: &'static str,
+    /// Whether the printing is a foil, which the viewer gives a sheen. One sold
+    /// both ways counts as the nonfoil, as it does in Zwipe.
+    pub(super) foil: bool,
     /// Place in the fan, in cards from its middle.
     place: f64,
     /// Turn in degrees.
@@ -20,31 +31,43 @@ struct Card {
 }
 
 /// Left to right, each over the one before it.
-const CARDS: [Card; 4] = [
+pub(super) const CARDS: [Card; 4] = [
     Card {
         src: asset!("/assets/cards/isshin328.jpg"),
+        large: asset!("/assets/cards/isshin328-large.jpg"),
+        name: "Isshin, Two Heavens as One",
         alt: "Isshin, Two Heavens as One, in its samurai showcase printing",
+        foil: false,
         place: -1.5,
         turn: -10.5,
         drop: 0.108,
     },
     Card {
         src: asset!("/assets/cards/satya.jpg"),
+        large: asset!("/assets/cards/satya-large.jpg"),
+        name: "Satya, Aetherflux Genius",
         alt: "Satya, Aetherflux Genius",
+        foil: false,
         place: -0.5,
         turn: -3.5,
         drop: 0.012,
     },
     Card {
         src: asset!("/assets/cards/themb-slx.jpg"),
+        large: asset!("/assets/cards/themb-slx-large.jpg"),
+        name: "Themberchaud",
         alt: "Themberchaud",
+        foil: false,
         place: 0.5,
         turn: 3.5,
         drop: 0.012,
     },
     Card {
         src: asset!("/assets/cards/shorikai.jpg"),
+        large: asset!("/assets/cards/shorikai-large.jpg"),
+        name: "Shorikai, Genesis Engine",
         alt: "Shorikai, Genesis Engine",
+        foil: false,
         place: 1.5,
         turn: 10.5,
         drop: 0.108,
@@ -273,6 +296,8 @@ struct Pull {
     /// Whether moving any way pulls the card. A touch pulls only sideways, since
     /// up and down scrolls the page.
     any_way: bool,
+    /// Whether it has moved too far to be a press, even if it came back since.
+    strayed: bool,
 }
 
 /// A pointer over a card: where it is, as the tilt it asks for and as a
@@ -314,6 +339,7 @@ fn begin(
         from: at,
         by: (0.0, 0.0),
         any_way: false,
+        strayed: false,
     })
 }
 
@@ -325,9 +351,13 @@ fn follow(held: Option<Pull>, pointer: i32, at: (f64, f64), pressed: bool) -> Op
     if held.pointer != pointer {
         return Some(held);
     }
-    pressed.then_some(Pull {
+    let moved = Pull {
         by: (at.0 - held.from.0, at.1 - held.from.1),
         ..held
+    };
+    pressed.then_some(Pull {
+        strayed: held.strayed || moved.armed() || moved.by.0.hypot(moved.by.1) >= ARM,
+        ..moved
     })
 }
 
@@ -406,6 +436,24 @@ fn size_of(_event: &PointerEvent) -> (f64, f64) {
     (1.0, 1.0)
 }
 
+/// Whether the keyboard put the focus on the slot, where a press does so quietly.
+#[cfg(target_arch = "wasm32")]
+fn by_keyboard(event: &FocusEvent) -> bool {
+    use dioxus::web::WebEventExt;
+    use web_sys::wasm_bindgen::JsCast;
+
+    event
+        .try_as_web_event()
+        .and_then(|web| web.target()?.dyn_into::<web_sys::Element>().ok())
+        .is_some_and(|slot| slot.matches(":focus-visible").unwrap_or(false))
+}
+
+/// Without a browser nothing takes the focus.
+#[cfg(not(target_arch = "wasm32"))]
+fn by_keyboard(_event: &FocusEvent) -> bool {
+    false
+}
+
 /// Whether `(x, y)` falls within a box of `size`.
 fn inside((x, y): (f64, f64), (width, height): (f64, f64)) -> bool {
     (0.0..=width).contains(&x) && (0.0..=height).contains(&y)
@@ -413,10 +461,26 @@ fn inside((x, y): (f64, f64), (width, height): (f64, f64)) -> bool {
 
 /// The fan of cards. Each slot keeps its card's resting shape under the pointer,
 /// so a card that rises stays lit while the pointer is where it was.
+///
+/// With `raised` a press opens a card in the viewer the host mounts beside it,
+/// and its place stays open until the card is home. Without it the cards only
+/// lift and drag.
 #[component]
-pub(crate) fn Hand() -> Element {
+pub(crate) fn Hand(#[props(default)] raised: Option<Signal<Raised>>) -> Element {
     let mut lit: Signal<Option<Aim>> = use_signal(|| None);
     let mut pull: Signal<Option<Pull>> = use_signal(|| None);
+    let mut focused: Signal<Option<usize>> = use_signal(|| None);
+    let up = raised.and_then(|raised| raised().card());
+    // The card that comes out: the one in the viewer, else the one under the
+    // pointer, else the one with the keyboard's focus.
+    let (over, focus) = (lit().map(|aimed| aimed.card), focused());
+    let out = up.or(over).or(focus);
+    let opens = raised.is_some();
+    let press = move |card| {
+        if let Some(mut raised) = raised {
+            raised.write().press(card, hand_viewer::going_home());
+        }
+    };
     use_effect(|| {
         document::eval(MOTION_JS);
     });
@@ -425,21 +489,27 @@ pub(crate) fn Hand() -> Element {
             for (i, card) in CARDS.iter().enumerate() {
                 {
                     let held = pull().filter(|held| held.card == i);
-                    let aimed = lit().filter(|aimed| aimed.card == i);
+                    let aimed = lit().filter(|aimed| aimed.card == i && up.is_none());
                     let (rx, ry) = aimed.map_or((0.0, 0.0), |aimed| aimed.tilt);
                     let (sx, sy) = aimed.map_or((50.0, 50.0), |aimed| aimed.shine);
-                    let pulled = held.filter(|held| held.armed());
+                    // While a card is up or on its way home the hand takes presses, not drags.
+                    let pulled = held.filter(|held| held.armed() && up.is_none());
                     let (dx, dy) = pulled.map_or((0.0, 0.0), |held| held.by);
                     let (px, py) = pulled.map_or((0.0, 0.0), |held| held.from);
-                    let (state, tilting) = match (pulled, aimed) {
-                        (Some(_), _) => (" held", ""),
-                        (None, Some(_)) => (" lit", " tilting"),
-                        (None, None) => ("", ""),
+                    let state = match (pulled, out == Some(i)) {
+                        (Some(_), _) => " held",
+                        (None, true) => " lit",
+                        (None, false) => "",
                     };
+                    let tilting = if pulled.is_none() && aimed.is_some() { " tilting" } else { "" };
                     rsx! {
                         div {
                             key: "{card.alt}",
                             class: "hand-slot{state}",
+                            "data-card": "{i}",
+                            role: opens.then_some("button"),
+                            tabindex: opens.then_some("0"),
+                            aria_label: opens.then_some(card.name),
                             style: "--place: {card.place}; --turn: {card.turn}deg; --drop: {card.drop};",
                             onpointerenter: move |event| {
                                 if lights(pull(), event.pointer_type() == "touch") {
@@ -470,12 +540,34 @@ pub(crate) fn Hand() -> Element {
                                 }
                             },
                             onpointerup: move |event| {
-                                if pull().is_some_and(|held| held.pointer == event.pointer_id()) {
+                                if let Some(held) = pull().filter(|held| held.pointer == event.pointer_id()) {
                                     pull.set(end(pull(), event.pointer_id()));
                                     // Let go away from the card: no pointer is over it to leave.
                                     let at = event.element_coordinates();
                                     if !inside((at.x, at.y), size_of(&event)) {
                                         lit.set(None);
+                                    }
+                                    if !held.strayed {
+                                        press(i);
+                                    }
+                                }
+                            },
+                            onfocus: move |event| {
+                                if opens && by_keyboard(&event) {
+                                    focused.set(Some(i));
+                                }
+                            },
+                            onblur: move |_| {
+                                if focused().is_some() {
+                                    focused.set(None);
+                                }
+                            },
+                            onkeydown: move |event| {
+                                let key = event.key();
+                                if opens && (key == Key::Enter || key == Key::Character(" ".to_owned())) {
+                                    event.prevent_default();
+                                    if !event.is_auto_repeating() {
+                                        press(i);
                                     }
                                 }
                             },
@@ -574,6 +666,17 @@ mod tests {
         let held = begin(None, 1, 1, true, (0.0, 0.0));
         assert_eq!(end(held, 2), held);
         assert_eq!(end(held, 1), None);
+    }
+
+    #[test]
+    fn a_card_that_moved_and_came_back_was_not_pressed() {
+        let held = begin(None, 1, 1, true, (0.0, 0.0));
+        let still = follow(held, 1, (3.0, 2.0), true);
+        assert!(still.is_some_and(|pull| !pull.strayed), "a shaky press");
+        for away in [(30.0, 0.0), (0.0, 30.0)] {
+            let back = follow(follow(held, 1, away, true), 1, (0.0, 0.0), true);
+            assert!(back.is_some_and(|pull| pull.strayed), "{away:?}");
+        }
     }
 
     #[test]
