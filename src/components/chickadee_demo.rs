@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use orangui::icons::{ARROW_DOWN, ARROW_UP, CHEVRON_LEFT, ExternalArrow};
+use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP, ExternalArrow};
 
 use crate::chickadee_demo::{Act, Command, SCENES, Step, Stored, Tile};
 use crate::components::demo_motion::{
@@ -322,8 +322,8 @@ type Label = (&'static str, Option<&'static str>);
 
 /// The labels the entry being dealt with takes in turn.
 const CURRENT: [Label; 3] = [
-    ("Write", Some(CHEVRON_LEFT)),
-    ("Smallest", Some(CHEVRON_LEFT)),
+    ("Write", Some(ARROW_LEFT)),
+    ("Smallest", Some(ARROW_LEFT)),
     ("Read", None),
 ];
 

@@ -2208,7 +2208,23 @@ html:not(.js) .demo-controls {
     transition: color var(--demo-in);
 }
 
-/* The fill of an entry just taken is too strong for muted text. */
+/* The fill of an entry just taken is too strong for muted text. Red goes further toward white or
+   black there, by the share each theme can keep. */
+.demo-store { --picked-keep: 75%; }
+:where(.theme-wrapper[class$="-light"]) .demo-store { --picked-keep: 91%; }
+:is(.theme-dracula-dark, .theme-nord-dark) .demo-store { --picked-keep: 60%; }
+:is(.theme-gruvbox-dark, .theme-kanagawa-dark, .theme-monokai-pro-ristretto-dark, .theme-solarized-dark) .demo-store { --picked-keep: 65%; }
+.theme-ayu-light .demo-store { --picked-keep: 72%; }
+.theme-catppuccin-light .demo-store { --picked-keep: 84%; }
+.theme-everforest-light .demo-store { --picked-keep: 61%; }
+.theme-rose-pine-light .demo-store { --picked-keep: 71%; }
+.theme-solarized-light .demo-store { --picked-keep: 81%; }
+.theme-tokyo-night-light .demo-store { --picked-keep: 64%; }
+
+.theme-one-dark-dark .demo-picked {
+    color: color-mix(in srgb, var(--text-primary) 92%, white);
+}
+
 .demo-picked .demo-command {
     color: inherit;
 }
@@ -2216,6 +2232,10 @@ html:not(.js) .demo-controls {
 .demo-command.demo-error {
     color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep), var(--entry-end));
     font-weight: 700;
+}
+
+.demo-picked .demo-command.demo-error {
+    color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--picked-keep), var(--entry-end));
 }
 
 /* In a file an entry is only its text. The fill comes as it leaves and goes as it lands. */
@@ -2244,7 +2264,7 @@ html:not(.js) .demo-controls {
 }
 
 .demo-picked::before {
-    background: color-mix(in srgb, var(--text-primary) 24%, var(--bg-primary));
+    background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-primary));
 }
 
 @keyframes demo-pick {
