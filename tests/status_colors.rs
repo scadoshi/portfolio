@@ -1,11 +1,15 @@
 //! Status colors mean an outcome. Decoration draws from the palette slots. Every
 //! status reference in the stylesheet must be one of these selectors.
 
-const ALLOWED: [&str; 4] = [
+const ALLOWED: [&str; 8] = [
     ".not-found h1",
     ".not-found-page .panel-title",
     ".theme-wrapper .panel-action.btn-danger",
     ".demo-bad::after",
+    ".advent-box.advent-good",
+    ".advent-box.advent-bad",
+    ".advent-bar",
+    ".advent-star.advent-lit",
 ];
 
 #[test]

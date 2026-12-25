@@ -2634,10 +2634,10 @@ html:not(.js) .demo-controls {
 .advent-picture text.advent-bad { fill: var(--ink-color-error, var(--color-error)); font-weight: 700; }
 
 .advent-box.advent-plain { fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)); }
-.advent-box.advent-good { fill: color-mix(in srgb, var(--hue-green, var(--palette-3)) 32%, var(--bg-primary)); }
-.advent-box.advent-bad { fill: color-mix(in srgb, var(--hue-red, var(--palette-4)) 36%, var(--bg-primary)); }
+.advent-box.advent-good { fill: color-mix(in srgb, var(--color-success) 32%, var(--bg-primary)); }
+.advent-box.advent-bad { fill: color-mix(in srgb, var(--color-error) 36%, var(--bg-primary)); }
 .advent-box.advent-accent { fill: color-mix(in srgb, var(--accent-primary) 34%, var(--bg-primary)); }
-.advent-bar { fill: var(--hue-red, var(--palette-4)); }
+.advent-bar { fill: var(--color-error); }
 .advent-dot { fill: var(--text-primary); }
 .advent-spark { fill: var(--hue-yellow, var(--palette-5)); }
 
@@ -2649,8 +2649,8 @@ html:not(.js) .demo-controls {
 }
 
 .advent-star.advent-lit {
-    fill: var(--hue-yellow, var(--palette-5));
-    stroke: var(--hue-yellow, var(--palette-5));
+    fill: var(--color-warning);
+    stroke: var(--color-warning);
 }
 
 .advent-code {
