@@ -3420,11 +3420,28 @@ html:not(.js) .demo-controls {
 .fields {
     --fields-fill: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
     --fields-edge: color-mix(in srgb, var(--text-primary) 50%, var(--bg-primary));
-    --fields-error: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep, 78%), var(--desk-text));
+    --fields-error: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep), var(--fields-end));
+    --fields-end: white;
+    --error-keep: 84%;
     --fields-row: 1.125rem;
     display: contents;
     color: var(--desk-text);
 }
+
+:where(.theme-wrapper[class$="-light"]) .fields {
+    --fields-end: black;
+    --error-keep: 97%;
+}
+
+/* The refused row reads at 4.5:1 or more on its band. Each theme moves its red toward white or
+   black, by the share it can keep. */
+:is(.theme-kanagawa-dark, .theme-nord-dark, .theme-solarized-dark) .fields { --error-keep: 79%; }
+.theme-ayu-light .fields { --error-keep: 76%; }
+.theme-catppuccin-light .fields { --error-keep: 88%; }
+.theme-everforest-light .fields { --error-keep: 65%; }
+.theme-rose-pine-light .fields { --error-keep: 76%; }
+.theme-solarized-light .fields { --error-keep: 85%; }
+.theme-tokyo-night-light .fields { --error-keep: 67%; }
 
 .fields-source {
     grid-area: source;
