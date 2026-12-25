@@ -4,13 +4,6 @@
 use dioxus::prelude::*;
 
 mod action_importer;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the Halo Action Importer page, the next step, plays it"
-    )
-)]
 mod action_importer_demo;
 mod advent_demo;
 mod changelog;

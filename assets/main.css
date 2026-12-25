@@ -3044,26 +3044,26 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* The desk's, the chat's, the form's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
+/* The desk's, the chat's, the form's, the importer's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
    move theirs toward black, by the share each can keep. */
-.demo:has(:is(.fields, .gotcha, .marvin, .upsee)) {
+.demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
     --desk-text: var(--text-primary);
     --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
     --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
 }
 
-.theme-ayu-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
-.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
-.theme-everforest-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
-.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
-.theme-solarized-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
-.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
+.theme-ayu-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
 
-:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .marvin, .upsee)) {
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
     --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
 }
 
-.demo-stage:has(> :is(.fields, .gotcha, .marvin, .upsee)) .demo-file {
+.demo-stage:has(> :is(.fields, .gotcha, .importer, .marvin, .upsee)) .demo-file {
     color: var(--desk-muted);
 }
 
@@ -3475,7 +3475,7 @@ html:not(.js) .demo-controls {
     line-height: 1.5;
 }
 
-.demo:has(.fields) .demo-summary {
+.demo:has(:is(.fields, .importer)) .demo-summary {
     color: var(--desk-text);
 }
 
@@ -3912,6 +3912,288 @@ html:not(.js) .demo-controls {
     .fields-slots {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.625rem 0.75rem;
+    }
+}
+
+/* === Halo Action Importer: rows that slide through a batch into Halo === */
+
+.demo-stage:has(> .importer) {
+    grid-template-areas: "state" "code";
+    gap: 1.5rem var(--panel-gap);
+}
+
+.demo-stage:has(> .importer) .demo-code {
+    grid-area: code;
+    min-width: 0;
+}
+
+/* Every box on the board has the same slots, so a tile's place is a sum of these. */
+.importer {
+    --importer-pad: 10px;
+    --importer-gap: 8px;
+    --importer-slot: 38px;
+    --importer-label: 1.475rem;
+    --importer-row: calc(var(--importer-slot) + var(--importer-gap));
+    --importer-width: calc((100% - 2 * var(--importer-pad) - 2 * var(--importer-gap)) / 3);
+    /* From one box's top to the next one's. */
+    --importer-zone: calc(var(--importer-label) + 2 * var(--importer-row) - var(--importer-gap) + 3 * var(--importer-pad));
+    --importer-good: var(--ink-color-success, var(--color-success));
+    --importer-bad: var(--ink-color-error, var(--color-error));
+    grid-area: state;
+    min-width: 0;
+    color: var(--desk-text);
+}
+
+.demo .importer p {
+    margin: 0;
+    color: inherit;
+}
+
+.demo .importer .demo-says {
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.importer-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.demo .importer .importer-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 1.125rem;
+    margin: 0 0 0.35rem;
+    color: var(--desk-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.demo .importer .importer-label:not(:first-child) {
+    margin-top: var(--importer-pad);
+}
+
+.importer :is(.importer-label, .importer-marks) svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.importer-reply {
+    margin-left: auto;
+    color: var(--desk-text);
+    text-align: right;
+}
+
+/* Halo answers once the tiles have arrived. */
+.importer-reply .layer:not(.layer-out) {
+    transition-delay: 620ms;
+}
+
+.importer-zone {
+    --chip-radius: calc(14px * var(--corner-scale));
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--importer-gap);
+    padding: var(--importer-pad);
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+}
+
+.importer-slot,
+.importer-tile {
+    --chip-radius: calc(10px * var(--corner-scale));
+    height: var(--importer-slot);
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    font-family: var(--font-mono);
+}
+
+.importer-slot {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    font-size: 0.875rem;
+    line-height: 1;
+}
+
+.importer-slot b {
+    font-weight: 500;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 260ms, transform 300ms var(--demo-ease);
+}
+
+.importer-slot .importer-on {
+    opacity: 1;
+    transform: none;
+    transition-delay: 200ms;
+}
+
+/* The tiles lie over the boxes. */
+.importer .importer-tiles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.importer-tiles > .layer {
+    position: relative;
+}
+
+.importer-tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    box-sizing: border-box;
+    width: var(--importer-width);
+    padding: 4px 8px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text-primary) 17%, var(--bg-primary));
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 15px;
+    white-space: nowrap;
+    transform: translate(
+        calc(var(--importer-pad) + var(--col) * (100% + var(--importer-gap))),
+        calc(var(--importer-label) + var(--importer-pad) + var(--zone) * var(--importer-zone) + var(--row) * var(--importer-row))
+    );
+    transition: transform 560ms var(--demo-ease) var(--wait), background-color 300ms;
+}
+
+.importer-id {
+    display: flex;
+    justify-content: space-between;
+}
+
+.importer-marks {
+    display: grid;
+}
+
+.importer-marks svg {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 260ms;
+}
+
+.importer-skipped {
+    background: transparent;
+}
+
+.importer-in {
+    background: color-mix(in srgb, var(--importer-good) 26%, var(--bg-primary));
+}
+
+.importer-failed {
+    background: color-mix(in srgb, var(--importer-bad) 26%, var(--bg-primary));
+}
+
+/* A tile takes its color as it lands. */
+.importer-in,
+.importer-failed {
+    transition-delay: var(--wait), 420ms;
+}
+
+.importer-in svg:first-child,
+.importer-failed svg:last-child {
+    opacity: 1;
+    transition-delay: 420ms;
+}
+
+/* The tiles of a ticket that is about to be posted alone, held together. */
+.importer-group {
+    --chip-radius: calc(13px * var(--corner-scale));
+    position: absolute;
+    top: calc(var(--importer-label) + var(--importer-pad) + var(--importer-zone) + var(--row) * var(--importer-row) - 3px);
+    left: calc(var(--importer-pad) + var(--col) * (var(--importer-width) + var(--importer-gap)) - 3px);
+    width: calc((var(--span) + 1) * var(--importer-width) + var(--span) * var(--importer-gap) + 6px);
+    height: calc(var(--importer-slot) + 6px);
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    opacity: 0;
+    transition: opacity 260ms;
+}
+
+.importer-group.importer-on {
+    opacity: 1;
+    transition-delay: 380ms;
+}
+
+.importer-cache {
+    grid-auto-rows: 16px;
+    row-gap: 6px;
+    align-content: start;
+    box-sizing: border-box;
+    height: calc(var(--importer-slot) + 2 * var(--importer-pad));
+}
+
+/* A new id starts from its tile in Halo, the box above. */
+.importer-cache span {
+    --chip-radius: calc(6px * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-primary));
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 16px;
+    text-align: center;
+    opacity: 0;
+    transform: translate(
+        calc((var(--from-col) - var(--col)) * (100% + var(--importer-gap))),
+        calc(var(--from-row) * var(--importer-row) - var(--row) * 22px - var(--importer-zone))
+    );
+    transition: transform 560ms var(--demo-ease), opacity 300ms, background-color 260ms;
+}
+
+.importer-cache .importer-on {
+    opacity: 1;
+    transform: none;
+}
+
+.importer-cache .importer-matched {
+    background: color-mix(in srgb, var(--text-primary) 30%, var(--bg-primary));
+}
+
+.importer-back * {
+    transition-delay: 0s !important;
+}
+
+@media (max-width: 22.5rem) {
+    .importer-tile {
+        padding: 4px 5px;
+        font-size: 0.625rem;
+    }
+}
+
+@media (min-width: 56rem) {
+    .demo-stage:has(> .importer) {
+        grid-template: "code state" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+
+    /* The code's box is as tall as the board beside it. */
+    .demo-stage:has(> .importer) .demo-code {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .demo-stage:has(> .importer) .code-block {
+        flex: 1;
+    }
+
+    .demo .importer .demo-says {
+        margin-bottom: 0.75rem;
     }
 }
 

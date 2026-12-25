@@ -3,6 +3,7 @@ use orangui::icons::{self, ExternalArrow};
 use orangui::{LinkButton, NavCtaIcon};
 
 use crate::advent_demo::Lead;
+use crate::components::action_importer_demo::ActionImporterDemo;
 use crate::components::advent_demo::AdventDemo;
 use crate::components::benchmark::Benchmark;
 use crate::components::cairn_counter::CairnCounter;
@@ -39,6 +40,7 @@ fn demo(project: &Project) -> Element {
         "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
         "gotcha" => rsx! { GotchaDemo {} },
+        "halo-action-importer" => rsx! { ActionImporterDemo {} },
         "halo-custom-field-builder" => rsx! { FieldBuilderDemo {} },
         "heron" => rsx! { HeronDemo {} },
         "marvin" => rsx! { MarvinDemo {} },

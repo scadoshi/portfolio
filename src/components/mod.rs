@@ -1,3 +1,4 @@
+pub(crate) mod action_importer_demo;
 pub(crate) mod advent_demo;
 pub(crate) mod advent_picture;
 pub(crate) mod benchmark;

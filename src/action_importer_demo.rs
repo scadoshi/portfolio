@@ -13,8 +13,9 @@ use crate::demo::Excerpt;
 /// How many rows a scene's file has.
 pub(crate) const ROWS: usize = 6;
 
-/// How long a step's motion takes at most: the tiles arrive, then Halo's reply fades in.
-const MOVING: u32 = 1000;
+/// How long a step's motion takes at most, in milliseconds: Halo's reply waits 620 for the tiles
+/// and fades in for 240. `.importer-reply` in main.css says the same.
+const MOVING: u32 = 860;
 
 /// The ids in the cache when a scene starts.
 const CACHED: [ActionId; 2] = [ActionId::new(9002), ActionId::new(9005)];
