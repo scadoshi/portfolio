@@ -194,10 +194,29 @@ fn contents(reads: &[Read], step: &Step, visit: u32) -> Option<Contents> {
     })
 }
 
+/// What the panel draws for `now` after `last`. Bytes fall only from where they stood. A step back
+/// to thrown away bytes finds others there, or none, and shows the empty buffer instead.
+fn after(last: Option<&Contents>, now: Contents) -> Contents {
+    let stood = last.is_some_and(|last| last.head == now.head && last.tail == now.tail);
+    if !now.is_falling || stood {
+        return now;
+    }
+    Contents {
+        head: String::new(),
+        tail: String::new(),
+        is_falling: false,
+        focus: None,
+        ..now
+    }
+}
+
 /// The buffer's bytes on a panel like the code's, a band behind the ones the parser is on. The
 /// panel shakes when the parser gives up.
 #[component]
 fn Buffer(contents: Contents) -> Element {
+    let mut last = use_hook(|| CopyValue::new(None));
+    let contents = after(last.read().as_ref(), contents);
+    last.set(Some(contents.clone()));
     // A step back to an earlier read has fewer bytes, which fade in over the ones there were.
     let same_bytes =
         |old: &Contents, new: &Contents| old.filling == new.filling && old.read <= new.read;
@@ -708,6 +727,29 @@ mod tests {
     #[test]
     fn stepping_back_goes_through_the_same_steps() {
         demo_player::tests::assert_back_undoes_forward::<Steller>();
+    }
+
+    #[test]
+    fn bytes_fall_only_from_where_they_stood() {
+        let scene_steps = SCENES.iter().map(|scene| (scene.run(), &scene.steps));
+        let mut falls = 0;
+        for (reads, steps) in scene_steps {
+            let drawn: Vec<_> = steps
+                .iter()
+                .filter_map(|step| contents(&reads, step, 0))
+                .collect();
+            for (i, now) in drawn.iter().enumerate().filter(|(_, now)| now.is_falling) {
+                let forward = after(i.checked_sub(1).and_then(|i| drawn.get(i)), now.clone());
+                assert_eq!(&forward, now, "step {i} forward");
+                falls += 1;
+                if let Some(next) = drawn.get(i + 1).filter(|next| !next.is_falling) {
+                    let back = after(Some(next), now.clone());
+                    assert!(back.head.is_empty() && !back.is_falling, "step {i} back");
+                    assert_eq!(after(Some(&back), now.clone()), back, "step {i} once empty");
+                }
+            }
+        }
+        assert!(falls > 0, "some bytes fall");
     }
 
     #[test]
