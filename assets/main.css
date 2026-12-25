@@ -3013,6 +3013,383 @@ html:not(.js) .demo-controls {
     }
 }
 
+/* === Gotcha: the desk that photographs whoever touches it === */
+
+@media (min-width: 56rem) {
+    .demo-stage:has(> .gotcha) {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+
+    /* The code's box is as tall as the desk beside it. */
+    .demo-stage:has(> .gotcha) .demo-code {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .demo-stage:has(> .gotcha) .code-block {
+        flex: 1;
+    }
+}
+
+/* The desk's text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
+   move theirs toward black, by the share each can keep. */
+.demo-stage:has(> .gotcha) {
+    --desk-text: var(--text-primary);
+    --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
+    --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
+}
+
+.theme-ayu-light .demo-stage:has(> .gotcha) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo-stage:has(> .gotcha) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo-stage:has(> .gotcha) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo-stage:has(> .gotcha) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo-stage:has(> .gotcha) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo-stage:has(> .gotcha) { --muted-keep: 62%; --ok-keep: 87%; }
+
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo-stage:has(> .gotcha) {
+    --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
+}
+
+.demo-stage:has(> .gotcha) .demo-file {
+    color: var(--desk-muted);
+}
+
+.gotcha {
+    --key-gap: 0.3125rem;
+    --key-size: 2.25rem;
+    --key-fill: color-mix(in srgb, var(--text-primary) 9%, var(--bg-primary));
+    --tray-fill: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+    --chip-radius: calc(var(--key-size) / 4 * var(--corner-scale));
+}
+
+.demo .gotcha .demo-says {
+    color: var(--desk-text);
+    margin: 0 0 var(--space-3);
+    line-height: 1.5;
+}
+
+.demo .gotcha .gotcha-label {
+    margin: 0 0 var(--space-1);
+    color: var(--desk-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+/* It takes focus, so the visitor's own keys reach it. */
+.gotcha-desk {
+    display: flex;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    border-radius: var(--chip-radius);
+}
+
+.gotcha-desk[tabindex="-1"]:focus {
+    outline: none;
+}
+
+.gotcha-keys {
+    display: grid;
+    flex: 1;
+    gap: var(--key-gap);
+    min-width: 0;
+}
+
+.gotcha-row {
+    display: flex;
+    gap: var(--key-gap);
+}
+
+.gotcha-row:nth-child(2) { padding-left: 4%; }
+.gotcha-row:nth-child(3) { padding-inline: 9% 4%; }
+.gotcha-row:nth-child(4) { padding-inline: 18%; }
+
+.gotcha-key,
+.gotcha-mouse {
+    padding: 0;
+    border: 0;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    color: var(--desk-text);
+    font: inherit;
+    font-size: 0.875rem;
+    touch-action: manipulation;
+    user-select: none;
+    transition: background-color 220ms, color 220ms, transform 160ms, box-shadow 300ms;
+}
+
+.gotcha-key {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: var(--key-size);
+    background-color: var(--key-fill);
+}
+
+/* Each key is pressed to the middle of the gap around it, so none reaches over the next. */
+.gotcha .gotcha-key::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--key-gap) / -2);
+    width: auto;
+    height: auto;
+    transform: none;
+}
+
+.gotcha-pad {
+    --chip-radius: calc(0.875rem * var(--corner-scale));
+    position: relative;
+    flex: none;
+    width: 4.875rem;
+    border-radius: var(--chip-radius);
+    background-color: var(--tray-fill);
+}
+
+.gotcha-mouse {
+    --chip-radius: 1.125rem;
+    position: absolute;
+    inset: 0;
+    width: 2.25rem;
+    height: 3.5rem;
+    margin: auto;
+    background-color: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
+    transition: background-color 220ms, transform 420ms var(--demo-ease), box-shadow 300ms;
+}
+
+.gotcha-mouse::before {
+    content: "";
+    position: absolute;
+    top: 0.5625rem;
+    left: calc(50% - 0.125rem);
+    width: 0.25rem;
+    height: 0.75rem;
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 45%, transparent);
+}
+
+.gotcha-yours :is(.gotcha-key, .gotcha-mouse) {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .gotcha-yours .gotcha-key:not(.gotcha-down):hover {
+        background-color: color-mix(in srgb, var(--text-primary) 15%, var(--bg-primary));
+    }
+
+    .gotcha-yours .gotcha-mouse:not(.gotcha-down):hover {
+        background-color: color-mix(in srgb, var(--text-primary) 20%, var(--bg-primary));
+    }
+}
+
+.gotcha .gotcha-down {
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
+}
+
+.gotcha-key.gotcha-down {
+    transform: scale(0.93);
+}
+
+/* Unlocked, the keys and the mouse stand up from the page. */
+.gotcha-free :is(.gotcha-key, .gotcha-mouse) {
+    box-shadow: var(--shadow-control);
+}
+
+.gotcha-rules {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.gotcha-last {
+    display: flex;
+    gap: var(--key-gap);
+    color: var(--desk-text);
+}
+
+.gotcha-last.demo-ok {
+    color: var(--desk-ok);
+}
+
+.gotcha-slot,
+.gotcha-meter {
+    height: var(--key-size);
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background-color: var(--tray-fill);
+    overflow: hidden;
+    line-height: var(--key-size);
+    text-align: center;
+}
+
+.gotcha-slot {
+    flex: 0 1 var(--key-size);
+    font-size: 0.875rem;
+    transition: color var(--demo-in);
+}
+
+.gotcha-slot > span {
+    display: block;
+}
+
+.gotcha-meter {
+    font-size: 0.75rem;
+}
+
+.gotcha-wait {
+    position: relative;
+    display: grid;
+}
+
+.gotcha-wait > span {
+    position: relative;
+    grid-area: 1 / 1;
+    color: var(--desk-text);
+}
+
+.gotcha-left {
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in srgb, var(--text-primary) 13%, transparent);
+    transform: scaleX(var(--to));
+    transform-origin: 0 0;
+}
+
+/* Drained, the bar is ready; what it said until then is gone. */
+.gotcha-soon {
+    opacity: 0;
+}
+
+.gotcha-live .gotcha-in { animation: gotcha-in 240ms var(--demo-ease); }
+.gotcha-live .gotcha-left { animation: gotcha-drain var(--lasts) linear; }
+.gotcha-live .gotcha-soon { animation: gotcha-soon var(--lasts) step-end; }
+.gotcha-live .gotcha-ready { animation: gotcha-ready var(--lasts) step-end; }
+.gotcha-live .gotcha-flash svg { animation: gotcha-develop 260ms var(--demo-ease); }
+.gotcha-live .gotcha-flash::after { animation: gotcha-flash 420ms ease-out; }
+
+@keyframes gotcha-in {
+    from { opacity: 0; transform: translateX(0.75rem); }
+}
+
+@keyframes gotcha-drain {
+    from { transform: scaleX(var(--from)); }
+}
+
+@keyframes gotcha-soon {
+    from { opacity: 1; }
+}
+
+@keyframes gotcha-ready {
+    from { opacity: 0; }
+}
+
+@keyframes gotcha-develop {
+    from { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes gotcha-flash {
+    20% { opacity: 0.75; }
+}
+
+.gotcha-photos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+/* An empty frame keeps the room of a photo and its name. */
+.gotcha-photo {
+    --chip-radius: calc(0.75rem * var(--corner-scale));
+    position: relative;
+    display: grid;
+    align-content: start;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.gotcha-photo::before {
+    content: "";
+    grid-area: 1 / 1;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background-color: var(--tray-fill);
+}
+
+.gotcha-taken {
+    display: contents;
+}
+
+.gotcha-shot {
+    position: relative;
+    grid-area: 1 / 1;
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    overflow: hidden;
+}
+
+.gotcha-shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--text-primary);
+    opacity: 0;
+}
+
+.gotcha-shot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--text-primary);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gotcha-shot .gotcha-body {
+    fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+}
+
+.gotcha-shot .gotcha-dot {
+    fill: var(--text-primary);
+    stroke: none;
+}
+
+.gotcha-photos {
+    --name-lines: 1;
+    padding-bottom: calc(var(--space-1) + var(--name-lines) * 1.35 * 0.75rem);
+}
+
+.gotcha-name {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    inset-inline: 0;
+    color: var(--desk-muted);
+    text-align: center;
+}
+
+.gotcha-name span {
+    white-space: nowrap;
+}
+
+/* A phone breaks a photo's name after the minute, and gives the keys some of the mouse's room. */
+@media (max-width: 40rem) {
+    .gotcha-photos {
+        --name-lines: 2;
+    }
+
+    .gotcha-name span {
+        display: block;
+    }
+}
+
+@media (max-width: 22rem) {
+    .gotcha-pad {
+        width: 3.5rem;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .demo *,
     .demo *::before,
@@ -3032,6 +3409,21 @@ html:not(.js) .demo-controls {
     .demo-dropped,
     .demo-toppled {
         display: none;
+    }
+}
+
+/* The wait for the next photo is told, not moved: the bar is full until it is over. */
+@media (prefers-reduced-motion: reduce) {
+    .demo .gotcha-yours .gotcha-left {
+        animation: gotcha-drain var(--lasts) step-end !important;
+    }
+
+    .demo .gotcha-yours .gotcha-soon {
+        animation: gotcha-soon var(--lasts) step-end !important;
+    }
+
+    .demo .gotcha-yours .gotcha-ready {
+        animation: gotcha-ready var(--lasts) step-end !important;
     }
 }
 

@@ -10,6 +10,7 @@ use crate::components::chickadee_demo::ChickadeeDemo;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::fleet::Fleet;
+use crate::components::gotcha_demo::GotchaDemo;
 use crate::components::hand::Hand;
 use crate::components::heron_demo::HeronDemo;
 use crate::components::linked_text::LinkedText;
@@ -34,6 +35,7 @@ fn demo(project: &Project) -> Element {
     match project.slug {
         "cairn" => rsx! { CairnCounter {} },
         "chickadee" => rsx! { ChickadeeDemo {} },
+        "gotcha" => rsx! { GotchaDemo {} },
         "heron" => rsx! { HeronDemo {} },
         "rustmas" => rsx! { AdventDemo { lead: Lead::Rust } },
         "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },

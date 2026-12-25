@@ -15,6 +15,7 @@ pub(crate) mod demo_motion;
 pub(crate) mod demo_player;
 pub(crate) mod fleet;
 pub(crate) mod footer;
+pub(crate) mod gotcha_demo;
 pub(crate) mod hand;
 pub(crate) mod heron_chart;
 pub(crate) mod heron_demo;

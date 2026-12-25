@@ -10,6 +10,7 @@ mod chickadee_demo;
 mod components;
 mod data;
 mod demo;
+mod gotcha_demo;
 mod heron_demo;
 mod home_rows;
 mod pages;
