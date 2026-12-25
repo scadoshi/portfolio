@@ -1488,9 +1488,10 @@ html:not(.js) .demo-controls {
     min-width: max-content;
 }
 
+/* Gives up some of its width when three full reads are wider than the row. */
 .demo-then {
     display: grid;
-    flex: none;
+    flex: 0 1 auto;
     place-items: center;
     width: var(--demo-link);
     transition: opacity var(--demo-in) 160ms;
