@@ -13,6 +13,23 @@ pub(crate) struct Pair {
     pub csharp: Excerpt,
 }
 
+/// The language whose panel and lane come first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lead {
+    Rust,
+    CSharp,
+}
+
+/// The most characters a line has room for with the panels side by side at their widest.
+const ROOM: usize = 75;
+
+/// The line of `code` that is too long for its panel and breaks in two.
+pub(crate) fn tall_line(code: &Excerpt) -> Option<usize> {
+    code.code
+        .lines()
+        .position(|line| line.chars().count() > ROOM)
+}
+
 /// Solving a day and timing it.
 static SOLVE: Pair = Pair {
     rust: Excerpt {
@@ -34,7 +51,6 @@ let part_two = Outcome::new(part_two, start.elapsed());",
         code: "var timer = Stopwatch.StartNew();
 var solution = T.Parse(input);
 var parse = timer.Elapsed;
-
 timer.Restart();
 var one = new Outcome(Attempt(solution.PartOne), timer.Elapsed);
 
@@ -54,7 +70,6 @@ static SUBMIT: Pair = Pair {
 ) {
     return Ok(outcome);
 }
-
 let verdict = send(value)?;
 Ok(outcome.with_aoc_verdict(verdict))",
     },
@@ -67,7 +82,6 @@ if (outcome.SolverVerdict is not (SolverVerdict.Correct or SolverVerdict.Unsuppo
 {
     return outcome;
 }
-
 return outcome.WithAocVerdict(await aoc.SubmitAnswer(day, part, value));",
     },
 };
@@ -173,9 +187,9 @@ static SCENES: [Scene; 3] = [
         },
         steps: &[
             step(&SOLVE, ("let solution", "var solution"), 0, 2800),
-            step(&SOLVE, ("let part_one = Outcome", "var one"), 2800, 7400),
-            step(&SOLVE, ("let part_two = Outcome", "var two"), 7400, 10600),
-            step(&SOLVE, ("let part_two = Outcome", "var two"), 10600, 15000),
+            step(&SOLVE, ("let part_one = solution", "var one"), 2800, 7400),
+            step(&SOLVE, ("let part_two = solution", "var two"), 7400, 10600),
+            step(&SOLVE, ("let part_two = solution", "var two"), 10600, 15000),
         ],
     },
     Scene {

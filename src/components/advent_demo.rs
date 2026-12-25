@@ -3,10 +3,10 @@
 
 use dioxus::prelude::*;
 
-use crate::advent_demo::{Advent, Step};
+use crate::advent_demo::{self, Advent, Lead, Step};
 use crate::components::advent_picture::{self, Mark};
 use crate::components::demo_motion;
-use crate::components::demo_player::{Panel, Place, Player};
+use crate::components::demo_player::{self, Panel, Place, Player};
 
 /// The box's width until it is measured, in pixels.
 const WIDTH: f64 = 1352.0;
@@ -138,21 +138,33 @@ fn Drawn(mark: Mark) -> Element {
     }
 }
 
-/// The picture and both languages' code at a step.
+/// The picture and both languages' code at a step, `lead`'s first.
 #[component]
-fn Stage(step: &'static Step, visit: u32) -> Element {
+fn Stage(step: &'static Step, visit: u32, lead: Lead) -> Element {
     // Two steps can share a line, so the stretch tells them apart.
     let time = demo_motion::use_timeline(step.stretch, visit);
     let mut measured = use_signal(|| None::<f64>);
     let width = measured().unwrap_or(WIDTH);
     let is_narrow = width < NARROW;
     let gap = if is_narrow { 16.0 } else { 28.0 };
-    let marks = advent_picture::marks(time, width, gap, is_narrow, ["Rust", "C#"]);
+    let (rust, csharp) = (&step.pair.rust, &step.pair.csharp);
+    let (names, first, second) = match lead {
+        Lead::Rust => (["Rust", "C#"], rust, csharp),
+        Lead::CSharp => (["C#", "Rust"], csharp, rust),
+    };
+    let marks = advent_picture::marks(time, width, gap, is_narrow, names);
     let turned = advent_picture::turned(time);
     let layout = Layout::at(turned, is_narrow);
     let line = step.line();
-    let band = line.and_then(|line| u32::try_from(line).ok());
-    let lines = step.pair.csharp.code.lines().count();
+    // Side by side, a line that breaks in one language is as tall in the other, so the rows still
+    // meet.
+    let own = [first, second].map(advent_demo::tall_line);
+    let tall = if is_narrow {
+        own
+    } else {
+        [own[0].or(own[1]); 2]
+    };
+    let lines = first.code.lines().count();
     rsx! {
         div {
             class: "advent",
@@ -173,32 +185,34 @@ fn Stage(step: &'static Step, visit: u32) -> Element {
                 }
             }
             div { class: "advent-code",
-                Panel { code: &step.pair.rust, line, lines }
+                Panel { code: first, line, lines, tall: tall[0] }
             }
-            if let Some(band) = band {
+            if let Some(line) = line {
                 // The band goes on over the gap between the two.
                 div {
                     class: "advent-bridge",
+                    class: if tall[0] == Some(line) { "demo-tall" },
                     aria_hidden: "true",
-                    style: "--line: {band}",
+                    style: "--line: {demo_player::row(line, tall[0])}",
                 }
             }
             div { class: "advent-code advent-second",
-                Panel { code: &step.pair.csharp, line, lines }
+                Panel { code: second, line, lines, tall: tall[1] }
             }
         }
     }
 }
 
-/// One made-up day in Rust and C#, the same on both projects' pages.
+/// One made-up day in Rust and C#. Both projects' pages have it, each with its own language as
+/// the `lead`.
 #[component]
-pub(crate) fn AdventDemo() -> Element {
+pub(crate) fn AdventDemo(lead: Lead) -> Element {
     let state = use_callback(move |(now, visit): (Place<Advent>, u32)| {
         let Some(step) = Advent::step(now.scene, now.step) else {
             return rsx! {};
         };
         rsx! {
-            Stage { step, visit }
+            Stage { step, visit, lead }
         }
     });
     rsx! {
@@ -213,7 +227,6 @@ pub(crate) fn AdventDemo() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::components::demo_player;
 
     #[test]
     fn stepping_back_goes_through_the_same_steps() {

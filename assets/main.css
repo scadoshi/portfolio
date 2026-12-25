@@ -2595,6 +2595,7 @@ html:not(.js) .demo-controls {
 /* === Rustmas and Sharpmas: one day, solved twice === */
 
 .demo-stage:has(> .advent) {
+    display: block;
     container-type: inline-size;
 }
 
@@ -2638,7 +2639,7 @@ html:not(.js) .demo-controls {
 .advent-box.advent-accent { fill: color-mix(in srgb, var(--accent-primary) 34%, var(--bg-primary)); }
 .advent-bar { fill: var(--color-error); }
 .advent-dot { fill: var(--text-primary); }
-.advent-spark { fill: var(--color-warning); }
+.advent-spark { fill: var(--hue-yellow, var(--palette-5)); }
 
 .advent-star {
     fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
@@ -2648,8 +2649,8 @@ html:not(.js) .demo-controls {
 }
 
 .advent-star.advent-lit {
-    fill: var(--color-warning);
-    stroke: var(--color-warning);
+    fill: var(--hue-yellow, var(--palette-5));
+    stroke: var(--hue-yellow, var(--palette-5));
 }
 
 .advent-code {
@@ -2685,6 +2686,21 @@ html:not(.js) .demo-controls {
 
 .advent-code .demo-code .code-content code {
     min-height: 0;
+}
+
+/* A line too long for its panel. It breaks at the same word at every width. */
+.advent-code .demo-line.demo-tall {
+    box-sizing: border-box;
+    width: 64ch;
+    height: 42px;
+    padding-left: 4ch;
+    text-indent: -4ch;
+    white-space: pre-wrap;
+}
+
+.advent-code .demo-band.demo-tall,
+.advent-bridge.demo-tall {
+    height: 42px;
 }
 
 /* The running line's band, on over the gap between the panels. */

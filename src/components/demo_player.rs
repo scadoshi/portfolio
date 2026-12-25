@@ -145,21 +145,28 @@ pub(crate) fn window_start(line: usize, lines: usize) -> usize {
         .min(lines.saturating_sub(WINDOW))
 }
 
+/// The row line `line` starts on, when the line at `tall` takes two.
+pub(crate) fn row(line: usize, tall: Option<usize>) -> usize {
+    line.saturating_add(usize::from(tall.is_some_and(|tall| tall < line)))
+}
+
 /// A function on show and its running line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Running {
     code: &'static Excerpt,
     line: Option<usize>,
+    /// The line that takes two rows. Every other one takes one.
+    tall: Option<usize>,
 }
 
 /// The code on show, a band behind the running line. Within a function the band slides; another
 /// function fades in with its own band already in place, scrolled to its start.
 #[component]
-fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
+fn Code(code: &'static Excerpt, line: Option<usize>, tall: Option<usize>) -> Element {
     let same_function = |old: &Running, new: &Running| old.code == new.code;
     rsx! {
         div { class: "code-block layers",
-            for layer in use_layers(Running { code, line }, same_function) {
+            for layer in use_layers(Running { code, line, tall }, same_function) {
                 Function {
                     key: "{layer.id}",
                     class: layer.class(),
@@ -174,16 +181,17 @@ fn Code(code: &'static Excerpt, line: Option<usize>) -> Element {
 /// One function in the code's box.
 #[component]
 fn Function(class: &'static str, hidden: Option<&'static str>, running: Running) -> Element {
-    let Running { code, line } = running;
+    let Running { code, line, tall } = running;
     let html = code_block::highlighted(code.code);
     let mut marked = html.map(|html| html.split('\n'));
     let mut lines = Vec::new();
     for (i, plain) in code.code.lines().enumerate() {
         lines.push((i, marked.as_mut().and_then(Iterator::next), plain));
     }
-    let at = line.unwrap_or_default();
-    let above = window_start(at, lines.len());
-    let below = lines.len().saturating_sub(above.saturating_add(WINDOW));
+    let at = row(line.unwrap_or_default(), tall);
+    let rows = row(lines.len(), tall);
+    let above = window_start(at, rows);
+    let below = rows.saturating_sub(above.saturating_add(WINDOW));
     rsx! {
         div {
             class: "{class} demo-function",
@@ -195,13 +203,17 @@ fn Function(class: &'static str, hidden: Option<&'static str>, running: Running)
                 onkeydown: |event| event.stop_propagation(),
                 code { class: "language-{code.lang}",
                     if line.is_some() {
-                        span { class: "demo-band" }
+                        span {
+                            class: "demo-band",
+                            class: if line == tall { "demo-tall" },
+                        }
                     }
                     for (i, html, plain) in lines {
                         span {
                             key: "{i}",
                             class: "demo-line",
                             class: if line == Some(i) { "demo-lit" },
+                            class: if tall == Some(i) { "demo-tall" },
                             if let Some(html) = html {
                                 span { dangerous_inner_html: html }
                             } else {
@@ -449,15 +461,21 @@ impl<S: Script> Controls<S> {
     }
 }
 
-/// A file's name over its code on show, in a box `lines` tall.
+/// A file's name over its code on show, in a box `lines` tall. The line at `tall` breaks where it
+/// has to and takes two rows.
 #[component]
-pub(crate) fn Panel(code: &'static Excerpt, line: Option<usize>, lines: usize) -> Element {
+pub(crate) fn Panel(
+    code: &'static Excerpt,
+    line: Option<usize>,
+    lines: usize,
+    #[props(!optional)] tall: Option<usize>,
+) -> Element {
     rsx! {
         div { class: "demo-code", style: "--demo-lines: {lines}",
             div { class: "demo-file",
                 Fading { text: code.file }
             }
-            Code { code, line }
+            Code { code, line, tall }
         }
     }
 }
@@ -560,7 +578,7 @@ pub(crate) fn Player<S: Script>(
             }
             div { class: "demo-stage",
                 if !S::PLACES_CODE {
-                    Panel { code: cue.code, line: cue.line, lines: tallest::<S>() }
+                    Panel { code: cue.code, line: cue.line, lines: tallest::<S>(), tall: None }
                 }
                 {state.call((now, visit()))}
             }
