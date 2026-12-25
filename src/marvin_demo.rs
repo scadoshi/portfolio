@@ -13,7 +13,7 @@ use crate::demo::Excerpt;
 static RUN: Excerpt = Excerpt {
     file: "runner.rs",
     lang: "rust",
-    code: r#"loop {
+    code: "loop {
     ui::horizontal_line();
     if chat.input().is_none() {
         chat.read_input(&mut std::io::stdin().lock());
@@ -29,7 +29,7 @@ static RUN: Excerpt = Excerpt {
             chat.stream(Message::user(message)).await;
         }
     }
-}"#,
+}",
 };
 
 /// A message on its way to Claude and the reply on its way back.
@@ -1111,10 +1111,10 @@ mod tests {
         /// What the last piece takes to come in, with a moment to read it.
         const REST: u32 = 200;
         for step in steps() {
-            let lines = TERMINAL.iter().filter(|line| {
+            let mut lines = TERMINAL.iter().filter(|line| {
                 (step.stretch.from..step.stretch.to).contains(&line.at) && !step.prints.is_empty()
             });
-            let last = lines.last();
+            let last = lines.next_back();
             let done = last.map_or(0, |line| line.arrives(line.pieces.len() - 1));
             assert!(done + REST <= step.stretch.to, "{}", step.words);
         }

@@ -3605,10 +3605,14 @@ html:not(.js) .demo-controls {
     text-align: center;
 }
 
-/* The summary takes a fourth row here. */
-@media (max-width: 24rem) {
-    .marvin-trips {
-        --marvin-box: 5.875rem;
+/* A command's name keeps to one row. */
+@media (max-width: 22.4375rem) {
+    .marvin-box {
+        padding-inline: 0.375rem;
+    }
+
+    .demo .marvin .marvin-box p {
+        font-size: 0.75rem;
     }
 }
 
