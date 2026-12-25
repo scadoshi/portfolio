@@ -2080,7 +2080,7 @@ html:not(.js) .demo-controls {
 }
 
 /* An entry's text reads at 4.5:1 or more on its own fill and on a file's, lit or not. Each theme
-   moves its text, muted text and red toward white or black, by the share each can keep. */
+   moves its text, muted text, green and red toward white or black, by the share each can keep. */
 .demo-store {
     --entry-end: white;
     --muted-keep: 93%;
@@ -2094,12 +2094,12 @@ html:not(.js) .demo-controls {
 }
 
 :is(.theme-kanagawa-dark, .theme-nord-dark, .theme-solarized-dark) .demo-store { --error-keep: 84%; }
-.theme-ayu-light .demo-store { --muted-keep: 73%; --error-keep: 78%; }
-.theme-catppuccin-light .demo-store { --muted-keep: 75%; --error-keep: 91%; }
-.theme-everforest-light .demo-store { --muted-keep: 60%; --error-keep: 66%; }
-.theme-rose-pine-light .demo-store { --muted-keep: 64%; --error-keep: 78%; }
-.theme-solarized-light .demo-store { --muted-keep: 64%; --error-keep: 87%; }
-.theme-tokyo-night-light .demo-store { --muted-keep: 62%; --error-keep: 69%; }
+.theme-ayu-light .demo-store { --muted-keep: 73%; --error-keep: 78%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo-store { --muted-keep: 75%; --error-keep: 91%; --ok-keep: 72%; }
+.theme-everforest-light .demo-store { --muted-keep: 60%; --error-keep: 66%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo-store { --muted-keep: 64%; --error-keep: 78%; --ok-keep: 75%; }
+.theme-solarized-light .demo-store { --muted-keep: 64%; --error-keep: 87%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo-store { --muted-keep: 62%; --error-keep: 69%; --ok-keep: 87%; }
 
 /* Text this pale goes further than 4.5:1 asks, so it still stands out from the muted text. */
 :is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo-store {
@@ -2239,8 +2239,8 @@ html:not(.js) .demo-controls {
     color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--picked-keep), var(--entry-end));
 }
 
-/* In a file an entry is only its text. The fill comes as it leaves and goes as it lands. */
-.demo-block-of .demo-entry::before {
+/* In a file or the log an entry is only its text. The fill comes as it leaves and goes as it lands. */
+:is(.demo-block-of, .demo-written) .demo-entry::before {
     opacity: 0;
 }
 
@@ -2302,6 +2302,17 @@ html:not(.js) .demo-controls {
 
 .demo-leaving {
     opacity: 0;
+}
+
+/* It never made it whole, so it is skipped where it stands. */
+.demo-struck::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1px) 0.375rem auto;
+    height: 2px;
+    background: var(--entry-muted);
+    transform-origin: 0 50%;
+    animation: demo-strike 240ms var(--demo-ease) 200ms backwards;
 }
 
 /* A line goes through its words, then its letters fall and the rest fades. */
@@ -2418,9 +2429,112 @@ html:not(.js) .demo-controls {
     }
 }
 
+/* === Chickadee: the log a crash leaves behind === */
+
+/* As tall as the scenes with files in them, so the code under it never moves. */
+.demo-crash {
+    --under: var(--space-2);
+    --between: var(--space-4);
+    --label-lines: 3;
+    min-height: calc(
+        var(--label-lines) * 1.125rem + 3 * var(--under) + var(--space-4) + var(--between)
+        + 2 * var(--demo-entry) + 2.5rem + 4 * var(--demo-entry) + 5 * 0.125rem
+    );
+}
+
+/* Here a label over the files takes a second line. */
+@container (max-width: 18.5rem) {
+    .demo-crash {
+        --label-lines: 4;
+    }
+}
+
+.demo-log {
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    height: calc(3 * var(--demo-entry) + 2 * 0.375rem);
+}
+
+/* The header's three tiles, the bytes of the entry that made it, and the room of those that
+   didn't. */
+.demo-record {
+    display: grid;
+    grid-template-columns: repeat(3, auto) minmax(0, var(--demo-made)) minmax(0, var(--demo-lost));
+    height: var(--demo-entry);
+}
+
+.demo-record > * {
+    margin-right: var(--demo-gap);
+    border-radius: var(--chip-radius);
+}
+
+.demo-record > :last-child {
+    margin-right: 0;
+}
+
+.demo-field {
+    display: grid;
+    align-items: center;
+    padding: 0 0.375rem;
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+    color: var(--entry-muted);
+    font-family: var(--font-mono);
+    font-size: clamp(0.6875rem, 3cqi, 0.8125rem);
+    transition: color var(--demo-in);
+}
+
+.demo-field.demo-ok {
+    color: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), var(--entry-end));
+}
+
+.demo-field.demo-error {
+    color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep), var(--entry-end));
+}
+
+.demo-written {
+    background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
+}
+
+.demo-lost {
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+/* A record is written from its start: the header, then the entry. */
+.demo-writes > * {
+    animation: demo-write 120ms linear backwards;
+}
+
+.demo-writes > :nth-child(2) {
+    animation-delay: 80ms;
+}
+
+.demo-writes > :nth-child(3) {
+    animation-delay: 180ms;
+}
+
+.demo-writes > .demo-written {
+    animation-duration: 300ms;
+    animation-delay: 260ms;
+}
+
+.demo-writes > .demo-lost {
+    animation: demo-appear 240ms linear 460ms backwards;
+}
+
+@keyframes demo-write {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+}
+
 @media (max-width: 40rem) {
     .demo-store {
         --demo-line: 1rem;
+    }
+
+    .demo-crash {
+        --under: var(--space-1);
+        --between: var(--space-3);
     }
 }
 

@@ -6,6 +6,7 @@ pub(crate) mod cairn_counter;
 pub(crate) mod cairn_ring;
 pub(crate) mod changelog;
 pub(crate) mod chart;
+pub(crate) mod chickadee_crash;
 pub(crate) mod chickadee_demo;
 pub(crate) mod code_block;
 pub(crate) mod cta;

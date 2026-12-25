@@ -1,9 +1,12 @@
+use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP, ExternalArrow};
 
-use crate::chickadee_demo::{Act, Command, SCENES, Step, Stored, Tile};
+use crate::chickadee_crash;
+use crate::chickadee_demo::{self, Act, Command, SCENES, Step, Stored, Tile};
+use crate::components::chickadee_crash::{self as crash, Crash};
 use crate::components::demo_motion::{
     Arrow, Change, Characters, Entrance, aim, byte_count, hand_over, use_count, use_moves,
 };
@@ -17,20 +20,97 @@ const NEXT: u32 = 90;
 /// How long new writes let the flushed table leave first, in milliseconds.
 const AFTER_FLUSH: u32 = 620;
 
+/// The index of the crash among the scenes, between the writes and the merge.
+const CRASH: usize = 1;
+
+/// A scene of the demo.
+#[derive(Clone, Copy, Debug)]
+enum Scene {
+    /// Entries on their way from the table into files.
+    Files(&'static chickadee_demo::Scene),
+    /// The log bringing back what a crash took.
+    Crash(&'static [chickadee_crash::Step]),
+}
+
+impl Scene {
+    fn at(index: usize) -> Option<Self> {
+        let files = match index.cmp(&CRASH) {
+            Ordering::Less => index,
+            Ordering::Equal => return Some(Self::Crash(&chickadee_crash::STEPS)),
+            Ordering::Greater => index.checked_sub(1)?,
+        };
+        SCENES.get(files).map(Self::Files)
+    }
+
+    /// What step `index` shows.
+    fn shown(self, index: usize) -> Option<Shown> {
+        let before = index.checked_sub(1);
+        Some(match self {
+            Self::Files(scene) => Shown::Files {
+                step: scene.steps.get(index)?,
+                last: before.and_then(|before| scene.steps.get(before)),
+            },
+            Self::Crash(steps) => Shown::Crash {
+                step: steps.get(index)?,
+                last: before.and_then(|before| steps.get(before)),
+            },
+        })
+    }
+}
+
+/// One step and the one before it in its scene.
+#[derive(Clone, Copy, Debug)]
+enum Shown {
+    Files {
+        step: &'static Step,
+        last: Option<&'static Step>,
+    },
+    Crash {
+        step: &'static chickadee_crash::Step,
+        last: Option<&'static chickadee_crash::Step>,
+    },
+}
+
+impl Shown {
+    fn says(self) -> &'static str {
+        match self {
+            Self::Files { step, .. } => &step.says,
+            Self::Crash { step, .. } => &step.says,
+        }
+    }
+}
+
 /// The Chickadee page's demo, as the player asks for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Chickadee {}
 
 impl Script for Chickadee {
     fn scene(index: usize) -> Option<Heading> {
-        SCENES.get(index).map(|scene| Heading {
-            name: scene.name,
-            summary: scene.summary,
+        Some(match Scene::at(index)? {
+            Scene::Files(scene) => Heading {
+                name: scene.name,
+                summary: scene.summary,
+            },
+            Scene::Crash(_) => Heading {
+                name: "A crash",
+                summary: "A write goes to the log on disk before the table. A crash only loses the table.",
+            },
         })
     }
 
     fn cue(scene: usize, step: usize) -> Option<Cue> {
-        let now = SCENES.get(scene)?.steps.get(step)?;
+        let now = match Scene::at(scene)?.shown(step)? {
+            Shown::Files { step, .. } => step,
+            Shown::Crash { step, .. } => {
+                let (moving, reading) = crash::times(step.act);
+                return Some(Cue {
+                    code: step.code,
+                    line: step.line,
+                    moving,
+                    reading,
+                });
+            }
+        };
         let (moving, reading) = match now.act {
             Act::Wait | Act::Fill => (1000, 3000),
             Act::Ask => (1000, 2400),
@@ -52,7 +132,7 @@ impl Script for Chickadee {
 
 /// How an entry stands in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Look {
+pub(super) enum Look {
     Plain,
     /// It was just taken off the heap.
     Picked,
@@ -60,26 +140,28 @@ enum Look {
     Spent,
     /// It is struck out and falls away.
     Dropped,
+    /// A line goes through it, and it stays.
+    Struck,
     /// It fades out.
     Leaving,
 }
 
 /// Where an entry comes from when it joins the page.
 #[derive(Clone, Debug, PartialEq)]
-enum From {
+pub(super) enum From {
     /// It is just there.
     Nowhere,
     /// The right end of the row, this many milliseconds after the step starts.
     Right(u32),
     /// The element with this `data-place`, after that many milliseconds.
     Place(String, u32),
-    /// The same, for an entry in a file. It has no fill there and gets one on the way.
+    /// The same, for an entry in a file or the log. It has no fill there and gets one on the way.
     File(String, u32),
 }
 
 /// An entry in the place it has now. Where it came from only counts when it joins the page.
 #[component]
-fn Entry(tile: Tile, look: Look, from: From) -> Element {
+pub(super) fn Entry(tile: Tile, look: Look, from: From) -> Element {
     let moves = use_moves();
     let from = use_hook(|| if moves { from } else { From::Nowhere });
     let (class, style) = match &from {
@@ -94,6 +176,7 @@ fn Entry(tile: Tile, look: Look, from: From) -> Element {
         Look::Picked => "demo-picked",
         Look::Spent => "demo-spent",
         Look::Dropped => "demo-dropped",
+        Look::Struck => "demo-struck",
         Look::Leaving => "demo-leaving",
     };
     let is_out = matches!(look, Look::Dropped | Look::Leaving);
@@ -150,16 +233,16 @@ fn Letters(text: String, entrance: Entrance) -> Element {
 
 /// An entry, its place in the row, how it stands there and where it came from.
 #[derive(Clone, Debug, PartialEq)]
-struct Seat {
-    at: usize,
-    tile: Tile,
-    look: Look,
-    from: From,
+pub(super) struct Seat {
+    pub at: usize,
+    pub tile: Tile,
+    pub look: Look,
+    pub from: From,
 }
 
 /// A row of places with entries in them. An entry that changes its place slides there.
 #[component]
-fn Seats(name: &'static str, seats: Vec<Seat>) -> Element {
+pub(super) fn Seats(name: &'static str, seats: Vec<Seat>) -> Element {
     rsx! {
         dd { class: "demo-seats",
             for at in 0..PLACES {
@@ -307,13 +390,12 @@ fn queue(step: &Step, last: Option<&Step>) -> Vec<Seat> {
     current.chain(waiting).chain(leaving).collect()
 }
 
-/// One step and the one before it in its scene.
+/// What a step shows, and where the step is.
 #[derive(Clone, Copy, Debug)]
 struct View {
     visit: u32,
     index: usize,
-    step: &'static Step,
-    last: Option<&'static Step>,
+    shown: Shown,
 }
 
 impl PartialEq for View {
@@ -359,11 +441,27 @@ fn labels(act: Act) -> usize {
 /// so does a step back.
 #[component]
 fn State(view: View) -> Element {
+    // Every sentence takes its room in every scene, so the rows under it hold still.
+    let files = SCENES.iter().flat_map(|scene| &scene.steps);
+    let files = files.map(|step| step.says.clone());
+    let crash = chickadee_crash::STEPS.iter().map(|step| step.says.clone());
+    let says: BTreeSet<_> = files.chain(crash).collect();
+    let says: Vec<_> = says.into_iter().collect();
     rsx! {
         div { class: "demo-state demo-store layers",
             for layer in use_layers(view, |old, new| old.visit == new.visit && old.index <= new.index) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
-                    Entries { view: layer.value }
+                    p { class: "demo-says demo-laid",
+                        Laid { texts: says.clone(), now: layer.value.shown.says() }
+                    }
+                    match layer.value.shown {
+                        Shown::Files { step, last } => rsx! {
+                            Entries { visit: layer.value.visit, index: layer.value.index, step, last }
+                        },
+                        Shown::Crash { step, last } => rsx! {
+                            Crash { step, last }
+                        },
+                    }
                 }
             }
         }
@@ -390,18 +488,10 @@ fn Labels(all: [Label; 3], now: usize) -> Element {
     }
 }
 
-/// The rows of one scene.
+/// The rows of a scene about files.
 #[component]
-fn Entries(view: View) -> Element {
-    let View {
-        visit,
-        index,
-        step,
-        last,
-    } = view;
+fn Entries(visit: u32, index: usize, step: &'static Step, last: Option<&'static Step>) -> Element {
     let now = labels(step.act);
-    let steps = SCENES.iter().flat_map(|scene| &scene.steps);
-    let says: BTreeSet<_> = steps.map(|step| step.says.clone()).collect();
     let to = on_disk(step);
     let change = Change {
         from: last.map_or(to, on_disk),
@@ -418,9 +508,6 @@ fn Entries(view: View) -> Element {
         last.is_some_and(|last| last.files.iter().all(|file| file.number != number))
     };
     rsx! {
-        p { class: "demo-says demo-laid",
-            Laid { texts: says.into_iter().collect::<Vec<_>>(), now: step.says.clone() }
-        }
         dl {
             div { class: "demo-pair",
                 Labels { all: CURRENT, now }
@@ -451,21 +538,16 @@ fn Entries(view: View) -> Element {
     }
 }
 
-/// Chickadee taking six writes, merging the files they end up in and looking up a key, a line
-/// of its source at a time.
+/// Chickadee taking six writes, getting over a crash, merging the files the writes end up in and
+/// looking up a key, a line of its source at a time.
 #[component]
 pub(crate) fn ChickadeeDemo() -> Element {
     let state = use_callback(move |(now, visit): (Place<Chickadee>, u32)| {
-        let steps = SCENES.get(now.scene).map(|scene| &scene.steps);
-        let Some(step) = steps.and_then(|steps| steps.get(now.step)) else {
+        let Some(shown) = Scene::at(now.scene).and_then(|scene| scene.shown(now.step)) else {
             return rsx! {};
         };
-        let last = now
-            .step
-            .checked_sub(1)
-            .and_then(|last| steps.and_then(|steps| steps.get(last)));
         rsx! {
-            State { view: View { visit, index: now.step, step, last } }
+            State { view: View { visit, index: now.step, shown } }
         }
     });
     rsx! {
@@ -499,5 +581,14 @@ mod tests {
     #[test]
     fn stepping_back_goes_through_the_same_steps() {
         demo_player::tests::assert_back_undoes_forward::<Chickadee>();
+    }
+
+    #[test]
+    fn the_crash_stands_between_the_writes_and_the_merge() {
+        let names: Vec<_> = (0..)
+            .map_while(Chickadee::scene)
+            .map(|scene| scene.name)
+            .collect();
+        assert_eq!(names, ["Writes", "A crash", "The merge", "A read"]);
     }
 }

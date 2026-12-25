@@ -5,10 +5,6 @@ use dioxus::prelude::*;
 
 mod advent_demo;
 mod changelog;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the Chickadee page doesn't draw this scene yet")
-)]
 mod chickadee_crash;
 mod chickadee_demo;
 mod components;
