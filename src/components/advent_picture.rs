@@ -107,11 +107,10 @@ pub(crate) enum Mark {
         x: f64,
         y: f64,
         radius: f64,
-        turn: f64,
+        /// The lit star's size, as a part of `radius`.
+        pop: f64,
         lit: f64,
     },
-    /// A spark off a star.
-    Spark { x: f64, y: f64, radius: f64 },
     /// One of the dots of a solver at work.
     Dot { x: f64, y: f64, shown: f64 },
 }
@@ -139,6 +138,14 @@ pub(crate) fn span(time: f64, from: f64, to: f64) -> f64 {
 /// Up from 0 to 1 and back over the time from `from` to `to`.
 fn bump(time: f64, from: f64, to: f64) -> f64 {
     (PI * over(time, from, to)).sin()
+}
+
+/// The size of something that pops in at `from`: up from 0, a little past 1 and back to it.
+fn pop(time: f64, from: f64) -> f64 {
+    /// How far past 1 it goes. This much is a tenth.
+    const PAST: f64 = 1.70158;
+    let left = over(time, from, from + 0.5) - 1.0;
+    (PAST + 1.0).mul_add(left.powi(3), PAST.mul_add(left.powi(2), 1.0))
 }
 
 /// How far the page has turned from the picture to the two languages.
@@ -307,26 +314,13 @@ impl Picture {
         self.text(at, value.to_string(), ink, Anchor::Middle, shown);
     }
 
-    /// A star and, `burst` of the way through its burst, the sparks off it.
-    fn star(&mut self, (x, y): (f64, f64), radius: f64, lit: f64, burst: f64) {
-        if burst > 0.0 && burst < 1.0 {
-            let out = 1.0 - (1.0 - burst).powi(3);
-            for spark in 0..10u32 {
-                let angle = f64::from(spark).mul_add(PI / 5.0, PI / 10.0 - PI / 2.0);
-                let reach = if spark % 2 == 0 { 3.1 } else { 2.5 };
-                let distance = radius * mix(1.1, reach, out);
-                self.marks.push(Mark::Spark {
-                    x: angle.cos().mul_add(distance, x),
-                    y: angle.sin().mul_add(distance, y),
-                    radius: radius * 0.16 * (1.0 - burst),
-                });
-            }
-        }
+    /// A star in its place, with `lit` of the lit one over it at `pop` of its size.
+    fn star(&mut self, (x, y): (f64, f64), radius: f64, lit: f64, pop: f64) {
         self.marks.push(Mark::Star {
             x,
             y,
-            radius: radius * 0.22f64.mul_add((PI * burst).sin(), 1.0),
-            turn: 72.0 * span(burst, 0.0, 1.0),
+            radius,
+            pop,
             lit: lit.clamp(0.0, 1.0),
         });
     }
@@ -527,11 +521,12 @@ impl Picture {
         let turned = turned(self.time);
         let again = two(over(self.time, 34.1, 34.3));
         let lit = over(self.time, taken, taken + 0.2) * (1.0 - wrong) + again;
-        let burst = if is_two && self.time > 33.0 {
-            over(self.time, 34.1, 35.2)
+        let lights = if is_two && self.time > 33.0 {
+            34.1
         } else {
-            over(self.time, taken, taken + 1.1)
+            taken
         };
+        let pop = pop(self.time, lights);
         let radius = self.sizes().star;
         let letters: f64 = name.chars().map(|_| 10.8).sum();
         let beside = letters + 24.0 + two(30.0);
@@ -540,7 +535,7 @@ impl Picture {
             side.mul_add(-mix(radius + 1.0, beside, turned), edge),
             mix(y, TOP, turned),
         );
-        self.star(place, mix(radius, 10.0, turned), lit, burst);
+        self.star(place, mix(radius, 10.0, turned), lit, pop);
     }
 
     /// The solver and Advent of Code. Drawn last, so tiles slip in and out from behind them.

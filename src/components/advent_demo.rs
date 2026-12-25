@@ -111,21 +111,23 @@ fn Drawn(mark: Mark) -> Element {
             x,
             y,
             radius,
-            turn,
+            pop,
             lit,
         } => {
             // A five-pointed star of radius 1, its inner corners halfway in.
             const STAR: &str = "M0 -1L.294 -.405L.951 -.309L.476 .155L.588 .809L0 .5L-.588 .809L-.476 .155L-.951 -.309L-.294 -.405Z";
             rsx! {
-                g { transform: "translate({x:.1} {y:.1}) scale({radius:.3}) rotate({turn:.0})",
+                g { transform: "translate({x:.1} {y:.1}) scale({radius:.3})",
                     path { class: "advent-star", d: STAR }
-                    path { class: "advent-star advent-lit", d: STAR, opacity: "{lit:.3}" }
+                    path {
+                        class: "advent-star advent-lit",
+                        d: STAR,
+                        transform: "scale({pop:.3})",
+                        opacity: "{lit:.3}",
+                    }
                 }
             }
         }
-        Mark::Spark { x, y, radius } => rsx! {
-            circle { class: "advent-spark", cx: "{x:.1}", cy: "{y:.1}", r: "{radius:.2}" }
-        },
         Mark::Dot { x, y, shown } => rsx! {
             circle {
                 class: "advent-dot",
