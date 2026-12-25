@@ -97,11 +97,14 @@ fn Drawn(mark: Mark) -> Element {
             words,
             size,
             tone,
+            ground,
             anchor,
             shown,
         } => rsx! {
             text {
                 class: "{size.class()} {tone.class()}",
+                class: if let Some(ground) = ground { "{ground.class()}" },
+                style: if let Some(ground) = ground { "--ink: {100.0 * ground.ink():.1}%" },
                 x: "{x:.1}",
                 y: "{y + 5.0:.1}",
                 text_anchor: anchor.name(),

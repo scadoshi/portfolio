@@ -3080,8 +3080,7 @@ html:not(.js) .demo-controls {
 }
 
 .advent-picture text {
-    --keep: var(--page-keep, 100%);
-    fill: color-mix(in srgb, var(--text-primary) var(--keep), var(--advent-end));
+    fill: color-mix(in srgb, var(--text-primary) var(--page-keep, 100%), var(--advent-end));
     font: 400 0.875rem/1 "JetBrains Mono", monospace;
 }
 
@@ -3092,11 +3091,16 @@ html:not(.js) .demo-controls {
 .advent-picture text.advent-good { fill: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), var(--advent-end)); font-weight: 700; }
 .advent-picture text.advent-bad { fill: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep, 100%), var(--advent-end)); font-weight: 700; }
 
-/* A box's own words come right after it. */
-.advent-box.advent-plain + .advent-plain { --keep: var(--plain-keep, 100%); }
-.advent-box.advent-accent + .advent-plain { --keep: var(--accent-keep, 100%); }
-.advent-box.advent-good + .advent-plain { --keep: var(--good-keep, 100%); }
-.advent-box.advent-bad + .advent-plain { --keep: var(--bad-keep, 100%); }
+/* Words on a box take its color as it tints: `--ink` of it, over the plain box's. */
+.advent-on-plain { --keep: var(--plain-keep, 100%); }
+.advent-on-accent { --keep: var(--accent-keep, 100%); }
+.advent-on-good { --keep: var(--good-keep, 100%); }
+.advent-on-bad { --keep: var(--bad-keep, 100%); }
+.advent-picture [class*="advent-on-"] {
+    fill: color-mix(in srgb,
+        color-mix(in srgb, var(--text-primary) var(--keep), var(--advent-end)) var(--ink),
+        color-mix(in srgb, var(--text-primary) var(--plain-keep, 100%), var(--advent-end)));
+}
 
 .advent-box.advent-plain { fill: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)); }
 .advent-box.advent-good { fill: color-mix(in srgb, var(--color-success) 32%, var(--bg-primary)); }

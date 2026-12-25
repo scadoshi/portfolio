@@ -75,6 +75,33 @@ impl Anchor {
     }
 }
 
+/// The box a text sits on: a plain one with `tint` of `tone` over it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Ground {
+    tone: Tone,
+    tint: f64,
+}
+
+impl Ground {
+    /// The class of the color its text takes.
+    pub(crate) const fn class(self) -> &'static str {
+        match self.tone {
+            Tone::Plain | Tone::Muted => "advent-on-plain",
+            Tone::Good => "advent-on-good",
+            Tone::Bad => "advent-on-bad",
+            Tone::Accent => "advent-on-accent",
+        }
+    }
+
+    /// How much of that color its text has. It has all of it a little before the box does: a step
+    /// can stop as a tint starts to go, and its text has to read there too.
+    pub(crate) fn ink(self) -> f64 {
+        /// The tint that takes the whole color. That step stops just above it.
+        const WHOLE: f64 = 0.85;
+        over(self.tint, 0.0, WHOLE)
+    }
+}
+
 /// One thing in the picture, placed in pixels.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Mark {
@@ -102,6 +129,8 @@ pub(crate) enum Mark {
         words: String,
         size: Size,
         tone: Tone,
+        /// The box it sits on, or nothing for the page.
+        ground: Option<Ground>,
         anchor: Anchor,
         shown: f64,
     },
@@ -256,6 +285,7 @@ impl Picture {
         (1.0 - self.span(32.5, 33.1)) * self.uncovered()
     }
 
+    /// Words on the page.
     fn text(
         &mut self,
         (x, y): (f64, f64),
@@ -271,7 +301,31 @@ impl Picture {
                 words: words.into(),
                 size,
                 tone,
+                ground: None,
                 anchor,
+                shown,
+            });
+        }
+    }
+
+    /// Words in the middle of a box.
+    fn boxed(
+        &mut self,
+        (x, y): (f64, f64),
+        words: impl Into<String>,
+        size: Size,
+        ground: Ground,
+        shown: f64,
+    ) {
+        if shown > 0.01 {
+            self.marks.push(Mark::Text {
+                x,
+                y,
+                words: words.into(),
+                size,
+                tone: Tone::Plain,
+                ground: Some(ground),
+                anchor: Anchor::Middle,
                 shown,
             });
         }
@@ -312,8 +366,11 @@ impl Picture {
         };
         self.panel((x, y), (width, height), Tone::Plain, shown);
         self.panel((x, y), (width, height), Tone::Accent, lit * shown);
-        let ink = (size, Tone::Plain);
-        self.text((x, y), value.to_string(), ink, Anchor::Middle, shown);
+        let ground = Ground {
+            tone: Tone::Accent,
+            tint: lit,
+        };
+        self.boxed((x, y), value.to_string(), size, ground, shown);
     }
 
     /// Where input number `i` stands in a row around `middle`.
@@ -328,10 +385,10 @@ impl Picture {
         let size = self.sizes().answer;
         self.squashed(at, size, Tone::Plain, shown, squash);
         self.squashed(at, size, tone, mixed * shown, squash);
-        let ink = (Size::Number, Tone::Plain);
+        let ground = Ground { tone, tint: mixed };
         // The number turns over with its tile.
         let shown = shown * over(squash, 0.4, 0.9);
-        self.text(at, value.to_string(), ink, Anchor::Middle, shown);
+        self.boxed(at, value.to_string(), Size::Number, ground, shown);
     }
 
     /// A star in its place, with `lit` of the lit one over it at `pop` of its size.
@@ -573,9 +630,10 @@ impl Picture {
         } else {
             "Independent solver"
         };
-        let ink = (self.body(), Tone::Plain);
+        let size = self.body();
+        let ground = |tone| Ground { tone, tint: 1.0 };
         let at = (middle, 6.0f64.mul_add(-busy, y));
-        self.text(at, words, ink, Anchor::Middle, here);
+        self.boxed(at, words, size, ground(Tone::Accent), here);
         if busy > 0.01 {
             for dot in 0..3u32 {
                 let place = f64::from(dot);
@@ -589,7 +647,8 @@ impl Picture {
         }
         let door = self.span(17.4, 18.2) * picture;
         self.panel((middle, TOP), sizes.door, Tone::Plain, door);
-        self.text((middle, TOP), "Advent of Code", ink, Anchor::Middle, door);
+        let place = (middle, TOP);
+        self.boxed(place, "Advent of Code", size, ground(Tone::Plain), door);
     }
 }
 
