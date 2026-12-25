@@ -3497,7 +3497,7 @@ html:not(.js) .demo-controls {
 .fields-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    height: calc(6 * var(--fields-row));
+    height: calc(6 * var(--fields-row) + 1.25rem);
     overflow: hidden;
 }
 
@@ -3592,6 +3592,10 @@ html:not(.js) .demo-controls {
     color: var(--desk-ok);
 }
 
+.fields-current.fields-passed .fields-marks {
+    color: color-mix(in srgb, var(--desk-ok) 70%, var(--desk-text));
+}
+
 .fields-marks svg {
     grid-area: 1 / 1;
     opacity: 0;
@@ -3652,7 +3656,7 @@ html:not(.js) .demo-controls {
 }
 
 .fields-terminal {
-    min-height: calc(3 * var(--fields-row));
+    min-height: calc(3 * var(--fields-row) + 1.25rem);
     overflow-wrap: anywhere;
 }
 
@@ -3877,7 +3881,7 @@ html:not(.js) .demo-controls {
     }
 
     .fields-top {
-        height: calc(13 * var(--fields-row));
+        height: calc(13 * var(--fields-row) + 1.25rem);
     }
 
     .fields-list {
