@@ -3626,6 +3626,12 @@ html:not(.js) .demo-controls {
     .demo-stage:has(> .marvin) .code-block {
         flex: 1;
     }
+
+    /* A bar under a long line sits at the box's foot. */
+    .demo-stage:has(> .marvin) .demo-function {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* === Upsee: the pull-ups and what the model reads of them === */
