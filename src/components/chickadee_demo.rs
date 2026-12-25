@@ -5,7 +5,7 @@ use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP, ExternalArrow};
 
 use crate::chickadee_demo::{Act, Command, SCENES, Step, Stored, Tile};
 use crate::components::demo_motion::{
-    Arrow, Change, Characters, Entrance, aim, byte_count, use_count, use_moves,
+    Arrow, Change, Characters, Entrance, aim, byte_count, hand_over, use_count, use_moves,
 };
 use crate::components::demo_player::{Cue, Heading, Place, Player, Script};
 use crate::components::layers::{Laid, use_layers};
@@ -111,7 +111,12 @@ fn Entry(tile: Tile, look: Look, from: From) -> Element {
             style: (!style.is_empty()).then_some(style),
             onmounted: move |event| {
                 if let From::Place(place, wait) | From::File(place, wait) = &from {
-                    aim(&event, &format!("[data-place='{place}']"), *wait);
+                    let source = format!(".layer:not(.layer-out) [data-place='{place}']");
+                    aim(&event, &source, *wait);
+                    // A file keeps the entry it hands out.
+                    if matches!(from, From::File(..)) {
+                        hand_over(&event, &source, *wait);
+                    }
                 }
             },
             div {

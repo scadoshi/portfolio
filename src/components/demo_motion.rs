@@ -299,7 +299,8 @@ pub(crate) fn Flight(
     }
 }
 
-/// Starts a flight with its face, or all of it when it has none, exactly over its source.
+/// Starts a flight exactly over its source: the left edges of the two meet when it has a face, and
+/// their middles when all of it flies.
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn aim(event: &MountedEvent, source: &str, wait: u32) {
     use dioxus::web::WebEventExt;
@@ -308,28 +309,49 @@ pub(crate) fn aim(event: &MountedEvent, source: &str, wait: u32) {
         return;
     };
     let find = || {
-        let face = flight.query_selector(".demo-face").ok()?;
-        let face = face.unwrap_or_else(|| flight.clone());
-        let state = flight.closest(".demo-state").ok()??;
-        let from = state.query_selector(source).ok()??;
-        Some((
-            from.get_bounding_client_rect(),
-            face.get_bounding_client_rect(),
-        ))
+        let from = source_of(&flight, source)?.get_bounding_client_rect();
+        let middle = |of: &web_sys::DomRect| f64::midpoint(of.top(), of.bottom());
+        let center = |of: &web_sys::DomRect| f64::midpoint(of.left(), of.right());
+        if let Some(face) = flight.query_selector(".demo-face").ok()? {
+            let face = face.get_bounding_client_rect();
+            return Some((from.left() - face.left(), middle(&from) - middle(&face)));
+        }
+        let all = flight.get_bounding_client_rect();
+        Some((center(&from) - center(&all), middle(&from) - middle(&all)))
     };
     // With no source on the page it turns into its label where it is.
-    let (x, y) = find().map_or((0.0, 0.0), |(from, face)| {
-        (
-            from.left() - face.left(),
-            f64::midpoint(from.top(), from.bottom()) - f64::midpoint(face.top(), face.bottom()),
-        )
-    });
+    let (x, y) = find().unwrap_or_default();
     // A refused style only means it doesn't fly.
     let _ = flight.set_attribute(
         "style",
         &format!("--demo-x: {x}px; --demo-y: {y}px; --demo-wait: {wait}ms"),
     );
 }
+
+/// The element a flight sets off from, inside the state the flight is part of.
+#[cfg(target_arch = "wasm32")]
+fn source_of(flight: &web_sys::Element, source: &str) -> Option<web_sys::Element> {
+    let state = flight.closest(".demo-state").ok()??;
+    state.query_selector(source).ok()?
+}
+
+/// Tells the source of a flight that stays on the page when its copy lifts off, so it can make
+/// way for it. The two are never drawn over each other.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn hand_over(event: &MountedEvent, source: &str, wait: u32) {
+    use dioxus::web::WebEventExt;
+
+    let from = event.try_as_web_event();
+    if let Some(from) = from.and_then(|flight| source_of(&flight, source)) {
+        // Refused attributes only mean the source stays as it is.
+        let _ = from.set_attribute("style", &format!("--demo-wait: {wait}ms"));
+        let _ = from.set_attribute("data-lifted", "");
+    }
+}
+
+/// Without a browser nothing lifts off.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn hand_over(_event: &MountedEvent, _source: &str, _wait: u32) {}
 
 /// Without a browser nothing flies.
 #[cfg(not(target_arch = "wasm32"))]
