@@ -3939,10 +3939,25 @@ html:not(.js) .demo-controls {
     --importer-zone: calc(var(--importer-label) + 2 * var(--importer-row) - var(--importer-gap) + 3 * var(--importer-pad));
     --importer-good: var(--ink-color-success, var(--color-success));
     --importer-bad: var(--ink-color-error, var(--color-error));
+    --importer-ink: color-mix(in srgb, var(--desk-text) var(--importer-keep, 100%), var(--importer-end));
+    --importer-end: white;
     grid-area: state;
     min-width: 0;
     color: var(--desk-text);
 }
+
+:where(.theme-wrapper[class$="-light"]) .importer {
+    --importer-end: black;
+}
+
+/* The text on a green, red or matched fill reads at 4.5:1 or more. These themes move theirs toward
+   white or black, by the share it can keep. */
+.theme-one-dark-dark .importer { --importer-keep: 70%; }
+.theme-everforest-dark .importer { --importer-keep: 76%; }
+.theme-miasma-dark .importer { --importer-keep: 92%; }
+.theme-ayu-light .importer { --importer-keep: 90%; }
+.theme-catppuccin-light .importer { --importer-keep: 97%; }
+:is(.theme-kanagawa-light, .theme-kanagawa-dragon-light) .importer { --importer-keep: 89%; }
 
 .demo .importer p {
     margin: 0;
@@ -4068,7 +4083,7 @@ html:not(.js) .demo-controls {
         calc(var(--importer-pad) + var(--col) * (100% + var(--importer-gap))),
         calc(var(--importer-label) + var(--importer-pad) + var(--zone) * var(--importer-zone) + var(--row) * var(--importer-row))
     );
-    transition: transform 560ms var(--demo-ease) var(--wait), background-color 300ms;
+    transition: transform 560ms var(--demo-ease) var(--wait), background-color 300ms, color 300ms;
 }
 
 .importer-id {
@@ -4092,16 +4107,18 @@ html:not(.js) .demo-controls {
 
 .importer-in {
     background: color-mix(in srgb, var(--importer-good) 26%, var(--bg-primary));
+    color: var(--importer-ink);
 }
 
 .importer-failed {
     background: color-mix(in srgb, var(--importer-bad) 26%, var(--bg-primary));
+    color: var(--importer-ink);
 }
 
 /* A tile takes its color as it lands. */
 .importer-in,
 .importer-failed {
-    transition-delay: var(--wait), 420ms;
+    transition-delay: var(--wait), 420ms, 420ms;
 }
 
 .importer-in svg:first-child,
@@ -4154,7 +4171,7 @@ html:not(.js) .demo-controls {
         calc((var(--from-col) - var(--col)) * (100% + var(--importer-gap))),
         calc(var(--from-row) * var(--importer-row) - var(--row) * 22px - var(--importer-zone))
     );
-    transition: transform 560ms var(--demo-ease), opacity 300ms, background-color 260ms;
+    transition: transform 560ms var(--demo-ease), opacity 300ms, background-color 260ms, color 260ms;
 }
 
 .importer-cache .importer-on {
@@ -4164,6 +4181,7 @@ html:not(.js) .demo-controls {
 
 .importer-cache .importer-matched {
     background: color-mix(in srgb, var(--text-primary) 30%, var(--bg-primary));
+    color: var(--importer-ink);
 }
 
 .importer-back * {
@@ -4190,6 +4208,7 @@ html:not(.js) .demo-controls {
 
     .demo-stage:has(> .importer) .code-block {
         flex: 1;
+        margin-top: 0.35rem;
     }
 
     .demo .importer .demo-says {
