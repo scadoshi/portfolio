@@ -24,6 +24,31 @@ const DOWN: u32 = 200;
 /// How long the desk stays unlocked for the visitor, in milliseconds.
 const UNLOCKED: u32 = 2600;
 
+/// Hands the desk each key typed elsewhere in the demo or on the bare page while it is the
+/// visitor's turn, ahead of the site's own shortcuts: "test" starts with the t that opens Themes.
+/// A desk that is off the screen, an open sheet and a control outside the demo leave the key where
+/// it was, and space still presses the button that has the focus.
+const TYPED_JS: &str = r#"
+if (!window.__gotchaTyped) {
+    window.__gotchaTyped = true;
+    window.addEventListener('keydown', (e) => {
+        const desk = document.querySelector('.gotcha-yours .gotcha-desk');
+        if (!desk || desk.contains(e.target) || e.key.length !== 1) return;
+        if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+        if (document.querySelector('.bottom-sheet.show, .alert-dialog[data-state="open"]')) return;
+        const on = document.activeElement;
+        if (on && on !== document.body && !on.closest('.demo')) return;
+        if (e.key === ' ' && on && on.closest('button')) return;
+        const { top, bottom } = desk.getBoundingClientRect();
+        if (bottom <= 0 || top >= innerHeight) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const { key, code, shiftKey, repeat } = e;
+        desk.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey, repeat, bubbles: true, cancelable: true }));
+    }, true);
+}
+"#;
+
 /// The visitor's turn at the desk.
 #[derive(Clone, Debug, PartialEq)]
 struct Turn {
@@ -398,6 +423,9 @@ fn Stage(place: Place<Gotcha>, visit: u32) -> Element {
 /// The desk Gotcha locks: a touch, a burst of keys and the secret, then the visitor's turn.
 #[component]
 pub(crate) fn GotchaDemo() -> Element {
+    use_effect(|| {
+        document::eval(TYPED_JS);
+    });
     let state = use_callback(move |(place, visit): (Place<Gotcha>, u32)| {
         rsx! {
             Stage { place, visit }

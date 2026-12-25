@@ -3125,8 +3125,9 @@ html:not(.js) .demo-controls {
     background-color: var(--key-fill);
 }
 
-/* Each key is pressed to the middle of the gap around it, so none reaches over the next. */
-.gotcha .gotcha-key::after {
+/* Each key is pressed to the middle of the gap around it, so none reaches over the next. The row
+   in the selector puts it above the touch rule's 44px box. */
+.gotcha .gotcha-row .gotcha-key::after {
     content: "";
     position: absolute;
     inset: calc(var(--key-gap) / -2);
