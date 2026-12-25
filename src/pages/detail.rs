@@ -16,6 +16,7 @@ use crate::components::heron_demo::HeronDemo;
 use crate::components::linked_text::LinkedText;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
+use crate::components::upsee_demo::UpseeDemo;
 use crate::data::{self, Project};
 use crate::pages::moved::Moved;
 
@@ -40,6 +41,7 @@ fn demo(project: &Project) -> Element {
         "rustmas" => rsx! { AdventDemo { lead: Lead::Rust } },
         "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },
         "steller" => rsx! { StellerDemo {} },
+        "upsee" => rsx! { UpseeDemo {} },
         _ => rsx! {},
     }
 }

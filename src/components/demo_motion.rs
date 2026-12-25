@@ -451,6 +451,16 @@ pub(crate) struct Moment {
     pub turn: f64,
 }
 
+/// How a demo that draws itself from a timeline catches up with it, after a step by hand or a press
+/// of play that cuts one short.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Glide {
+    /// In about a second, however far it is.
+    Brisk,
+    /// Not much faster than it plays, for a body that goes back and forth on the way.
+    Gentle,
+}
+
 /// The part of a demo's timeline that one step plays, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Stretch {
@@ -473,15 +483,39 @@ impl Stretch {
     /// before; `None` once it is at the end. A start elsewhere closes in on it over the first
     /// moments, so nothing jumps.
     fn play(self, start: f64, played: f64) -> Option<f64> {
+        self.play_from(start, played, CLOSE_IN)
+    }
+
+    /// The same, but the further off the start is the longer it takes to close in, up to the whole
+    /// stretch.
+    fn play_gently(self, start: f64, played: f64) -> Option<f64> {
         let (from, to) = self.seconds();
-        let off = (start - from) * (1.0 - smooth(played / CLOSE_IN));
+        let close_in = (start - from).abs().min(to - from).max(CLOSE_IN);
+        self.play_from(start, played, close_in)
+    }
+
+    fn play_from(self, start: f64, played: f64, close_in: f64) -> Option<f64> {
+        let (from, to) = self.seconds();
+        let off = (start - from) * (1.0 - smooth(played / close_in));
         (from + played < to).then_some(from + played + off)
     }
 
     /// The same for a step by hand, which eases from `start` straight to the end in about a second.
     fn ease(self, start: f64, played: f64) -> Option<f64> {
         let (_, to) = self.seconds();
-        let time = ((to - start).abs() / 4.0).clamp(0.5, 1.1);
+        self.ease_over(start, played, ((to - start).abs() / 4.0).clamp(0.5, 1.1))
+    }
+
+    /// The same at about the pace it plays at, and a little faster on the way back.
+    fn ease_gently(self, start: f64, played: f64) -> Option<f64> {
+        let (_, to) = self.seconds();
+        let share = if to < start { 0.55 } else { 0.85 };
+        let time = ((to - start).abs() * share).clamp(0.35, 2.2);
+        self.ease_over(start, played, time)
+    }
+
+    fn ease_over(self, start: f64, played: f64, time: f64) -> Option<f64> {
+        let (_, to) = self.seconds();
         (played < time).then(|| (to - start).mul_add(smooth(played / time), start))
     }
 
@@ -543,6 +577,7 @@ struct Course {
     is_playing: bool,
     /// Whether it opens on a picture of its own, with nothing drawn from the time in between.
     is_jump: bool,
+    glide: Glide,
     /// Where it starts out.
     start: Moment,
 }
@@ -569,6 +604,7 @@ impl Course {
             stretch,
             is_playing,
             is_jump,
+            glide: Glide::Brisk,
             start: Moment { time, ..shown },
         }
     }
@@ -576,16 +612,16 @@ impl Course {
     /// Where the demo is after `played` seconds; `None` once it is at the stretch's end.
     fn moment(self, played: f64, at: fn(f64) -> Moment) -> Option<Moment> {
         let Self { stretch, start, .. } = self;
-        let (time, turn) = if self.is_playing {
-            (
-                stretch.play(start.time, played),
-                stretch.play_turn(start, played, at),
-            )
+        let time = match (self.is_playing, self.glide) {
+            (true, Glide::Brisk) => stretch.play(start.time, played),
+            (true, Glide::Gentle) => stretch.play_gently(start.time, played),
+            (false, Glide::Brisk) => stretch.ease(start.time, played),
+            (false, Glide::Gentle) => stretch.ease_gently(start.time, played),
+        };
+        let turn = if self.is_playing {
+            stretch.play_turn(start, played, at)
         } else {
-            (
-                stretch.ease(start.time, played),
-                stretch.ease_turn(start, played, at),
-            )
+            stretch.ease_turn(start, played, at)
         };
         time.map(|time| Moment { time, turn })
     }
@@ -644,12 +680,28 @@ pub(crate) fn use_timeline(stretch: Stretch, visit: u32) -> Vec<Layer<Picture>> 
     use_moment(stretch, visit, |time| Moment { time, turn: 0.0 }).1
 }
 
+/// The same for a body in motion: a step by hand keeps near the pace the timeline plays at, so what
+/// goes back and forth on the way doesn't flail.
+pub(crate) fn use_gentle_timeline(stretch: Stretch, visit: u32) -> Vec<Layer<Picture>> {
+    let still = |time| Moment { time, turn: 0.0 };
+    follow(stretch, visit, still, Glide::Gentle).1
+}
+
 /// The same for a demo whose page turns on the way, with how far it has. `at` says how far that is
 /// at a time.
 pub(crate) fn use_moment(
     stretch: Stretch,
     visit: u32,
     at: fn(f64) -> Moment,
+) -> (f64, Vec<Layer<Picture>>) {
+    follow(stretch, visit, at, Glide::Brisk)
+}
+
+fn follow(
+    stretch: Stretch,
+    visit: u32,
+    at: fn(f64) -> Moment,
+    glide: Glide,
 ) -> (f64, Vec<Layer<Picture>>) {
     let motion = use_context::<Motion>();
     let (_, end) = stretch.seconds();
@@ -676,7 +728,10 @@ pub(crate) fn use_moment(
             time,
             turn: *turn.peek(),
         };
-        let course = Course::new(before, (stretch, visit), *motion.playing.peek(), now);
+        let course = Course {
+            glide,
+            ..Course::new(before, (stretch, visit), *motion.playing.peek(), now)
+        };
         if course.is_jump {
             pictures.push(Picture {
                 time: course.start.time,
@@ -776,6 +831,33 @@ mod tests {
         }
         assert_eq!(stretch.play(3.0, 1.5), Some(4.5));
         assert_eq!(stretch.play(47.5, 1.5), Some(4.5));
+    }
+
+    #[test]
+    fn a_gentle_glide_never_runs_much_faster_than_the_timeline_plays() {
+        let stretch = Stretch {
+            from: 11_100,
+            to: 14_900,
+        };
+        for step in [Stretch::play_gently, Stretch::ease_gently] {
+            assert_eq!(step(stretch, 11.1, 0.0), Some(11.1));
+            assert_eq!(step(stretch, 11.1, 3.9), None);
+        }
+        for (is_playing, start) in [(true, 8.6), (false, 11.1), (false, 17.1)] {
+            let step = |played| {
+                if is_playing {
+                    stretch.play_gently(start, played)
+                } else {
+                    stretch.ease_gently(start, played)
+                }
+            };
+            let times = (0..400).map_while(|tick| step(f64::from(tick) / 100.0));
+            let times: Vec<f64> = times.collect();
+            let fastest = times
+                .windows(2)
+                .map(|pair| (pair[1] - pair[0]).abs() * 100.0);
+            assert!(fastest.fold(0.0, f64::max) < 2.8, "from {start}");
+        }
     }
 
     /// Three scenes of two steps each: the stretches, end to end, with the scene as the visit.

@@ -49,6 +49,9 @@ pub(crate) struct Cue {
 pub(crate) trait Script: Copy + PartialEq + 'static {
     /// Whether the demo's own state places the code, with [`Panel`], and not the player.
     const PLACES_CODE: bool = false;
+    /// Whether play goes on through the rest of a step that a pause stopped. Otherwise the step's
+    /// motion goes on and its time to be read starts over.
+    const RESUMES: bool = false;
 
     /// The scene at `index`; `None` past the last one.
     fn scene(index: usize) -> Option<Heading>;
@@ -415,8 +418,10 @@ impl<S: Script> Controls<S> {
     /// Plays, or pauses and holds every motion where it is.
     fn play(mut self) {
         if (self.motion.playing)() {
+            let played = self.played();
             self.stop();
             self.motion.held.set(true);
+            self.since.set((played, demo_motion::clock()));
             return;
         }
         let is_first = (self.turn)() == 0;
@@ -430,19 +435,31 @@ impl<S: Script> Controls<S> {
         } else if !is_resuming {
             self.go((self.place)().next().unwrap_or(Place::START));
         }
-        self.run(0);
+        let paused_at = (self.since)().0;
+        let played = if is_resuming && S::RESUMES {
+            paused_at
+        } else {
+            0
+        };
+        self.run(played);
+    }
+
+    /// How much of the step has played, in milliseconds.
+    fn played(self) -> u32 {
+        let (before, at) = (self.since)();
+        let elapsed = demo_motion::clock().saturating_sub(at);
+        before.saturating_add((self.motion.speed)().played(elapsed))
     }
 
     /// Changes the speed. A step that is playing goes on from where it is.
     fn change_speed(mut self) {
+        let played = self.played();
         let speed = (self.motion.speed)();
         self.motion.speed.set(speed.toggled());
         if (self.motion.playing)() {
-            let (before, at) = (self.since)();
-            let elapsed = demo_motion::clock().saturating_sub(at);
             // The timer that runs is for the old speed, so what is left gets a new one.
             self.next_turn();
-            self.run(before.saturating_add(speed.played(elapsed)));
+            self.run(played);
         }
     }
 
