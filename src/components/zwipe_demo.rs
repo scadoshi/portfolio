@@ -12,7 +12,7 @@ use crate::components::demo_motion::{self, Picture};
 use crate::components::demo_player::{Panel, Place, Player};
 use crate::components::layers::{Fading, Layer};
 use crate::zwipe::flight::{Pose, Room};
-use crate::zwipe::swipe_stack::Swipe;
+use crate::zwipe::hand::{self, Swipe};
 use crate::zwipe_demo::{self, CODE, Card, Reading, Sight, Stage, Turn, YOURS, Zwipe};
 
 /// How often a card on the move is drawn, in milliseconds.
@@ -666,6 +666,8 @@ pub(crate) fn ZwipeDemo() -> Element {
         }
     });
     rsx! {
+        // The app's swipe. Only this page loads it.
+        document::Script { src: hand::SCRIPT }
         Player::<Zwipe> { title: "What counts as a swipe", state }
     }
 }

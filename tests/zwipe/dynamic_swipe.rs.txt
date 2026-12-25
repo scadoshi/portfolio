@@ -4,10 +4,8 @@
 //!
 //! The gesture runs in [`SWIPE_JS`], on a stack whose root has the `dynamic-swipe` class and the
 //! `data-dynamic-host` and `data-allowed` attributes from [`DynamicSwipe`]. It takes the top
-//! card's pointer from the stack, so the stack's own drag never starts, and moves the held card.
-//! What a release comes to is decided here ([`Release::outcome`]): the script sends the release,
-//! holds the card where it was let go, and plays the [`Outcome`] it is answered with. It then
-//! reports what the gesture came to ([`Gesture`]): a throw, which the stack plays as a swipe whose exiting
+//! card's pointer from the stack, so the stack's own drag never starts, and reports to Rust only
+//! what the gesture came to ([`Gesture`]): a throw, which the stack plays as a swipe whose exiting
 //! card carries the [`Throw`], or a tap, which the stack reads for its double tap. A release reads
 //! as a direction by its angle, within [`SECTOR_DEG`] of an axis; between two is a dead zone,
 //! which springs the card back, as does a direction the stack does not allow or a release that is
@@ -30,7 +28,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use dioxus::prelude::*;
 use zwipe_ui::stack::Direction;
 
-use crate::card_motion::{self, TrailPoint, Velocity};
 use crate::swipe_stack::Swipe;
 
 /// A release this far from where it started, in pixels, throws the card even when it is not a
@@ -39,12 +36,6 @@ pub(crate) const COMMIT_PX: f64 = crate::swipe_stack::COMMIT_PX;
 
 /// How close to an axis, in degrees, a release must point to count as that direction.
 pub(crate) const SECTOR_DEG: f64 = 35.0;
-
-/// A release nearer than this to its press, in pixels, is a tap.
-const TAP_PX: f64 = 10.0;
-
-/// How fast a release that is not a flick throws the card, in pixels per second.
-const SLOW_THROW: f64 = 1400.0;
 
 /// How fast a key or a dock button throws the card, in pixels per second.
 const KEY_THROW: f64 = 1800.0;
@@ -55,28 +46,23 @@ const KEY_THROW: f64 = 1800.0;
 /// order of left, right, up, down), `[1, touch, x0, y0, x1, y1, 0, 0]` for a tap and
 /// `[2, direction, share, 0, 0, 0, 0, 0]` for a drag's lean as it changes (direction 4 once it
 /// ends), the share in twentieths of `COMMIT_PX` as [`Lean::of_drag`](crate::Lean::of_drag) has it.
-/// A release goes the same way as a [`Released`], and its [`Answer`] comes back to `S.answer`.
 const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   const M = window.__zwipeMotion, S = window.__zwipeDynamic = { hosts: {} };
   // A drag turns the card TURN_PER_WIDTH degrees for each card width it goes, one way when it was
-  // grabbed above its middle and the other below. Its flight lasts FLY_MS, drawn from STEPS points
-  // on its path. A touch that starts within EDGE px of the left edge is the system's back swipe,
-  // never a drag.
-  const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, FLY_MS = 420, STEPS = 24, EDGE = 24;
+  // grabbed above its middle and the other below. A slow release past COMMIT_PX throws it at
+  // THROW px/s. Its flight lasts FLY_MS, drawn from STEPS points on its path. A touch that
+  // starts within EDGE px of the left edge is the system's back swipe, never a drag.
+  const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, SECTOR = __SECTOR__, THROW = 1400, FLY_MS = 420, TAP = 10, STEPS = 24, EDGE = 24;
   const DIRS = ['left', 'right', 'up', 'down'];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const topOf = (t) => (t instanceof Element && !t.closest('button') ? t.closest('.dynamic-swipe > .swipe-stack-card.top') : null);
-  let drag = null, raf = 0, edge = false;
-  // The release waiting for its answer: its host and what to do with the answer. No press starts
-  // a drag before it comes.
-  let asked = null;
-  const waiting = () => asked && S.hosts[asked.host];
-  S.answer = (host, answer) => {
-    if (!asked || asked.host !== host) return;
-    const { then } = asked;
-    asked = null;
-    then(answer);
+  // The direction a release points, or null in the dead zone between two.
+  const sector = (x, y) => {
+    const a = (Math.atan2(-y, x) * 180) / Math.PI;
+    const near = (c) => Math.abs(((a - c + 540) % 360) - 180) <= SECTOR;
+    return near(0) ? 'right' : near(90) ? 'up' : near(180) ? 'left' : near(-90) ? 'down' : null;
   };
+  let drag = null, raf = 0, edge = false;
   const place = (root, x, y, rot) => {
     root.style.setProperty('--dyn-x', x.toFixed(1) + 'px');
     root.style.setProperty('--dyn-y', y.toFixed(1) + 'px');
@@ -114,7 +100,6 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const el = topOf(e.target);
     if (!el || e.button !== 0 || still() || drag || e.clientX < EDGE) return;
     e.stopPropagation();
-    if (waiting()) return;
     el.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect(), root = el.parentElement;
     root.classList.remove('dyn-spring');
@@ -140,33 +125,29 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const d = drag, up = e.type === 'pointerup';
     drag = null;
     lean(d, 0, 0);
-    if (up) {
-      d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
-      M.letGo(d, e);
-      place(d.root, d.x, d.y, d.rot);
+    // A cancelled press was never let go: the card springs back and nothing is thrown or tapped.
+    if (!up) { spring(d.root); return; }
+    d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
+    const dist = Math.hypot(d.x, d.y);
+    if (up && dist < TAP) { delete d.el.dataset.held; place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
+    const f = up ? M.flickOf(d, e) : null;
+    const v = f ? [f.vx, f.vy] : dist >= COMMIT_PX ? [d.x, d.y] : null;
+    const dir = v && sector(v[0], v[1]);
+    if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
+    if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
+    const vx = f ? f.vx : (d.x / dist) * THROW, vy = f ? f.vy : (d.y / dist) * THROW;
+    // The thrown card flies at once, from where it was let go, still the top layer
+    // (`data-flung`); the stack's exiting card takes the flight over at the same moment of it.
+    // The next card comes up at rest.
+    d.el.dataset.flung = '';
+    d.el.style.translate = d.x.toFixed(1) + 'px ' + d.y.toFixed(1) + 'px';
+    d.el.style.rotate = d.rot.toFixed(2) + 'deg';
+    if (!still()) {
+      const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
+      flight = { frames, start, anim: play(d.el, frames, start) };
     }
-    const id = d.root.dataset.dynamicHost, host = S.hosts[id];
-    if (!host) { spring(d.root); return; }
-    // The card stays where it was let go until the answer.
-    asked = { host: id, then: ([what, dir, vx, vy]) => {
-      if (what === 'tap') { delete d.el.dataset.held; place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
-      if (what !== 'throw') spring(d.root);
-      if (what === 'undo') tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]);
-      if (what !== 'throw') return;
-      // The thrown card flies at once, from where it was let go, still the top layer
-      // (`data-flung`); the stack's exiting card takes the flight over at the same moment of it.
-      // The next card comes up at rest.
-      d.el.dataset.flung = '';
-      d.el.style.translate = d.x.toFixed(1) + 'px ' + d.y.toFixed(1) + 'px';
-      d.el.style.rotate = d.rot.toFixed(2) + 'deg';
-      if (!still()) {
-        const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
-        flight = { frames, start, anim: play(d.el, frames, start) };
-      }
-      place(d.root, 0, 0, 0);
-      tell(d.root, [0, DIRS.indexOf(dir), d.x, d.y, d.rot, vx, vy, d.turn]);
-    } };
-    host(null, [up, [d.px, d.py], [e.clientX, e.clientY], e.timeStamp, d.trail, d.root.dataset.allowed || '']);
+    place(d.root, 0, 0, 0);
+    tell(d.root, [0, DIRS.indexOf(dir), d.x, d.y, d.rot, vx, vy, d.turn]);
   };
   addEventListener('pointerup', release, true);
   addEventListener('pointercancel', release, true);
@@ -237,8 +218,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   document.addEventListener('pointerdown', unhover, true);
   document.documentElement.addEventListener('pointerleave', unhover);
 }
-window.__zwipeDynamic.hosts['__HOST__'] = (report, released) => dioxus.send([report || null, released || null]);
-while (true) window.__zwipeDynamic.answer('__HOST__', await dioxus.recv());";
+window.__zwipeDynamic.hosts[__HOST__] = (report) => dioxus.send(report);";
 
 /// Where a thrown card was let go and how fast it was going: its offset and in-plane turn from
 /// rest, its velocity in pixels per second, and the degrees it turns for each pixel it moves
@@ -337,156 +317,6 @@ impl ExitLook {
     }
 }
 
-/// How a press on the top card ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Ending {
-    /// The pointer let go.
-    LetGo,
-    /// Something took the pointer away: a system gesture, an alert.
-    Cancelled,
-}
-
-/// The end of a press on the top card, and all that decides what it comes to.
-#[derive(Debug, Clone, PartialEq)]
-struct Release {
-    /// How it ended.
-    ending: Ending,
-    /// Where it pressed, client px.
-    from: (f64, f64),
-    /// Where it let go, client px.
-    to: (f64, f64),
-    /// When it let go, in the page's milliseconds.
-    at_ms: f64,
-    /// The pointer's last moves, the release among them.
-    trail: Vec<TrailPoint>,
-    /// The directions the stack allows.
-    allowed: Vec<Swipe>,
-}
-
-/// What the script does with the card a press let go.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Outcome {
-    /// A tap: the card is at rest again.
-    Tap,
-    /// The card springs home.
-    Spring,
-    /// The card springs home and the host undoes its last swipe.
-    Undo,
-    /// The card flies off this way at this velocity.
-    Throw(Swipe, Velocity),
-}
-
-/// The script's release: whether it was let go, where it pressed, where it ended, when, its trail
-/// of time, x and y, and the root's `data-allowed`.
-type Released = (
-    bool,
-    (f64, f64),
-    (f64, f64),
-    f64,
-    Vec<(f64, f64, f64)>,
-    String,
-);
-
-/// The script's message: a report, or a release to answer.
-type Message = (Option<Report>, Option<Released>);
-
-/// An [`Outcome`] as the script reads it: its name, a throw's direction as `data-allowed` names
-/// it, and a throw's velocity across and down.
-type Answer = (&'static str, &'static str, f64, f64);
-
-impl Release {
-    /// Reads the script's release.
-    fn read((let_go, from, to, at_ms, trail, allowed): Released) -> Self {
-        Self {
-            ending: if let_go {
-                Ending::LetGo
-            } else {
-                Ending::Cancelled
-            },
-            from,
-            to,
-            at_ms,
-            trail: trail
-                .into_iter()
-                .map(|(at_ms, x, y)| TrailPoint { at_ms, x, y })
-                .collect(),
-            allowed: [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down]
-                .into_iter()
-                .filter(|swipe| allowed.split(' ').any(|name| name == swipe_name(*swipe)))
-                .collect(),
-        }
-    }
-
-    /// What the release comes to. A cancelled press was never let go, so it only springs back.
-    fn outcome(&self) -> Outcome {
-        if self.ending == Ending::Cancelled {
-            return Outcome::Spring;
-        }
-        let (x, y) = (self.to.0 - self.from.0, self.to.1 - self.from.1);
-        let far = x.hypot(y);
-        if far < TAP_PX {
-            return Outcome::Tap;
-        }
-        let slow = || {
-            (far >= COMMIT_PX).then(|| Velocity {
-                x: x / far * SLOW_THROW,
-                y: y / far * SLOW_THROW,
-            })
-        };
-        let Some(velocity) = card_motion::flick(&self.trail, self.at_ms).or_else(slow) else {
-            return Outcome::Spring;
-        };
-        match direction(velocity).filter(|swipe| self.allowed.contains(swipe)) {
-            Some(Swipe::Down) => Outcome::Undo,
-            Some(swipe @ (Swipe::Left | Swipe::Right | Swipe::Up)) => {
-                Outcome::Throw(swipe, velocity)
-            }
-            None => Outcome::Spring,
-        }
-    }
-}
-
-impl Outcome {
-    /// The outcome as the script reads it.
-    fn answer(self) -> Answer {
-        match self {
-            Self::Tap => ("tap", "", 0.0, 0.0),
-            Self::Spring => ("spring", "", 0.0, 0.0),
-            Self::Undo => ("undo", "", 0.0, 0.0),
-            Self::Throw(swipe, v) => ("throw", swipe_name(swipe), v.x, v.y),
-        }
-    }
-}
-
-/// The direction a velocity points, by its angle up from the right: within [`SECTOR_DEG`] of an
-/// axis, or `None` in the dead zone between two.
-fn direction(velocity: Velocity) -> Option<Swipe> {
-    const RIGHT_LOW: f64 = -SECTOR_DEG;
-    const UP_LOW: f64 = 90.0 - SECTOR_DEG;
-    const UP_HIGH: f64 = 90.0 + SECTOR_DEG;
-    const LEFT_LOW: f64 = 180.0 - SECTOR_DEG;
-    const LEFT_HIGH: f64 = SECTOR_DEG - 180.0;
-    const DOWN_LOW: f64 = -90.0 - SECTOR_DEG;
-    const DOWN_HIGH: f64 = SECTOR_DEG - 90.0;
-    match (-velocity.y).atan2(velocity.x).to_degrees() {
-        RIGHT_LOW..=SECTOR_DEG => Some(Swipe::Right),
-        UP_LOW..=UP_HIGH => Some(Swipe::Up),
-        LEFT_LOW.. | ..=LEFT_HIGH => Some(Swipe::Left),
-        DOWN_LOW..=DOWN_HIGH => Some(Swipe::Down),
-        _ => None,
-    }
-}
-
-/// The name `data-allowed` gives a direction.
-fn swipe_name(swipe: Swipe) -> &'static str {
-    match swipe {
-        Swipe::Left => "left",
-        Swipe::Right => "right",
-        Swipe::Up => "up",
-        Swipe::Down => "down",
-    }
-}
-
 /// What a dynamic gesture on the top card came to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Gesture {
@@ -563,7 +393,12 @@ impl DynamicSwipe {
     pub fn allowed(allowed: &[Swipe]) -> String {
         allowed
             .iter()
-            .map(|s| swipe_name(*s))
+            .map(|s| match s {
+                Swipe::Left => "left",
+                Swipe::Right => "right",
+                Swipe::Up => "up",
+                Swipe::Down => "down",
+            })
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -581,17 +416,12 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
     use_hook(move || {
         let script = SWIPE_JS
             .replace("__COMMIT__", &COMMIT_PX.to_string())
+            .replace("__SECTOR__", &SECTOR_DEG.to_string())
             .replace("__HOST__", &host.to_string());
         spawn(async move {
             let mut eval = document::eval(&script);
-            while let Ok((report, released)) = eval.recv::<Message>().await {
-                if let Some(released) = released {
-                    let answer = Release::read(released).outcome().answer();
-                    if eval.send(answer).is_err() {
-                        break;
-                    }
-                }
-                if let Some(gesture) = report.and_then(Gesture::read) {
+            while let Ok(report) = eval.recv::<Report>().await {
+                if let Some(gesture) = Gesture::read(report) {
                     on_gesture.call(gesture);
                 }
             }
@@ -716,127 +546,5 @@ mod tests {
             !SWIPE_JS.contains("M.run("),
             "no flight drawn frame by frame"
         );
-    }
-
-    /// A slow drag (its trail long still) from (200, 400), let go this far away.
-    fn drag(x: f64, y: f64) -> Release {
-        let to = (200.0 + x, 400.0 + y);
-        Release {
-            ending: Ending::LetGo,
-            from: (200.0, 400.0),
-            to,
-            at_ms: 2000.0,
-            trail: vec![TrailPoint {
-                at_ms: 1500.0,
-                x: to.0,
-                y: to.1,
-            }],
-            allowed: vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
-        }
-    }
-
-    /// A flick from (200, 400) over 50 ms, let go this far away.
-    fn flicked(x: f64, y: f64) -> Release {
-        let release = drag(x, y);
-        let point = |at_ms, x, y| TrailPoint { at_ms, x, y };
-        Release {
-            trail: vec![
-                point(1950.0, 200.0, 400.0),
-                point(2000.0, release.to.0, release.to.1),
-            ],
-            ..release
-        }
-    }
-
-    /// The direction at an angle in degrees, up from the right.
-    fn at(degrees: f64) -> Option<Swipe> {
-        let (sin, cos) = degrees.to_radians().sin_cos();
-        direction(Velocity {
-            x: cos * 1000.0,
-            y: -sin * 1000.0,
-        })
-    }
-
-    #[test]
-    fn each_direction_reaches_to_its_sector_s_edge() {
-        for (center, swipe) in [
-            (0.0, Swipe::Right),
-            (90.0, Swipe::Up),
-            (180.0, Swipe::Left),
-            (-90.0, Swipe::Down),
-        ] {
-            for off in [0.0, SECTOR_DEG - 0.01, 0.01 - SECTOR_DEG] {
-                assert_eq!(at(center + off), Some(swipe), "{center} and {off}");
-            }
-        }
-    }
-
-    #[test]
-    fn between_two_directions_is_a_dead_zone() {
-        for corner in [45.0, 135.0, -45.0, -135.0] {
-            for off in [0.0, 9.99, -9.99] {
-                assert_eq!(at(corner + off), None, "{corner} and {off}");
-            }
-        }
-        assert_eq!(flicked(80.0, 80.0).outcome(), Outcome::Spring);
-    }
-
-    #[test]
-    fn a_flick_throws_at_its_own_velocity_and_a_long_drag_at_the_set_one() {
-        assert_eq!(
-            flicked(-50.0, 0.0).outcome(),
-            Outcome::Throw(Swipe::Left, Velocity { x: -1000.0, y: 0.0 })
-        );
-        assert_eq!(
-            drag(0.0, -COMMIT_PX).outcome(),
-            Outcome::Throw(
-                Swipe::Up,
-                Velocity {
-                    x: 0.0,
-                    y: -SLOW_THROW
-                }
-            )
-        );
-        assert_eq!(drag(0.0, 0.1 - COMMIT_PX).outcome(), Outcome::Spring);
-    }
-
-    #[test]
-    fn a_release_by_its_press_is_a_tap() {
-        assert_eq!(drag(9.9, 0.0).outcome(), Outcome::Tap);
-        assert_eq!(drag(TAP_PX, 0.0).outcome(), Outcome::Spring);
-    }
-
-    #[test]
-    fn a_throw_down_is_the_undo() {
-        assert_eq!(flicked(0.0, 60.0).outcome(), Outcome::Undo);
-        assert_eq!(drag(0.0, COMMIT_PX).outcome(), Outcome::Undo);
-    }
-
-    #[test]
-    fn a_cancelled_press_only_springs_back() {
-        for release in [flicked(-50.0, 0.0), drag(300.0, 0.0), drag(0.0, 0.0)] {
-            let cancelled = Release {
-                ending: Ending::Cancelled,
-                ..release
-            };
-            assert_eq!(cancelled.outcome(), Outcome::Spring);
-        }
-    }
-
-    #[test]
-    fn a_direction_the_stack_does_not_allow_springs_back() {
-        let read = |allowed: &[Swipe]| {
-            let trail = vec![(1500.0, 500.0, 400.0)];
-            let allowed = DynamicSwipe::allowed(allowed);
-            Release::read((true, (200.0, 400.0), (500.0, 400.0), 2000.0, trail, allowed))
-                .outcome()
-                .answer()
-        };
-        assert_eq!(
-            read(&[Swipe::Left, Swipe::Right]),
-            ("throw", "right", SLOW_THROW, 0.0)
-        );
-        assert_eq!(read(&[Swipe::Left, Swipe::Up]), ("spring", "", 0.0, 0.0));
-        assert_eq!(read(&[]), ("spring", "", 0.0, 0.0));
     }
 }

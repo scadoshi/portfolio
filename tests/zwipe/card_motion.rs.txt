@@ -2,96 +2,19 @@
 //! path a thrown card flies off the screen on.
 //!
 //! [`MOTION_JS`] installs it once per page as `window.__zwipeMotion`. A gesture keeps a trail of
-//! its pointer's recent moves with `note` and closes it at the release with `letGo`. [`flick`]
-//! reads a dynamic swipe's trail as a flick or not; `flickOf` is the same reading for the lift,
-//! whose release is decided on the page. Both take their limits from the constants here. `throwPath` gives where a thrown card is at each moment of its flight, and `run` plays a
+//! its pointer's recent moves with `note`; `flickOf` reads the trail at the release as a flick or
+//! not. `throwPath` gives where a thrown card is at each moment of its flight, and `run` plays a
 //! flight frame by frame.
 
 use dioxus::prelude::*;
 
-/// The slowest flick, in pixels per second.
-const FLICK_SPEED: f64 = 800.0;
-
-/// The shortest flick, in pixels.
-const FLICK_PX: f64 = 36.0;
-
-/// How much of a trail's end a flick is read over, in milliseconds.
-const WINDOW_MS: f64 = 80.0;
-
-/// The shortest stretch of trail that has a speed, in seconds.
-const MIN_SPAN_S: f64 = 0.012;
-
-/// How much of the way it went a flick must cover in a straight line, as a share.
-const STRAIGHT: f64 = 0.85;
-
-/// A place a held pointer was, in client pixels, and when, in the page's milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct TrailPoint {
-    /// When the pointer was here, ms.
-    pub(crate) at_ms: f64,
-    /// Client x, px.
-    pub(crate) x: f64,
-    /// Client y, px.
-    pub(crate) y: f64,
-}
-
-impl TrailPoint {
-    /// How far away `other` is, in pixels.
-    fn distance(self, other: Self) -> f64 {
-        (other.x - self.x).hypot(other.y - self.y)
-    }
-}
-
-/// A velocity in pixels per second, y growing down the screen.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Velocity {
-    /// Across, px/s.
-    pub(crate) x: f64,
-    /// Down, px/s.
-    pub(crate) y: f64,
-}
-
-/// Reads a trail let go at `released_ms` as a flick, giving its velocity: at least
-/// [`FLICK_SPEED`] over the last [`WINDOW_MS`] of moves (from the one at or before that span
-/// starts, so a steady stroke reads steady), at least [`FLICK_PX`] far, on a near-straight path,
-/// and still moving as it was let go. `None` when it is not one.
-#[must_use]
-pub(crate) fn flick(trail: &[TrailPoint], released_ms: f64) -> Option<Velocity> {
-    let last = *trail.last()?;
-    if released_ms - last.at_ms > WINDOW_MS / 2.0 {
-        return None;
-    }
-    let start = trail
-        .iter()
-        .rposition(|p| last.at_ms - p.at_ms >= WINDOW_MS)
-        .unwrap_or(0);
-    let stroke = trail.get(start..)?;
-    let first = *stroke.first()?;
-    let span_s = (last.at_ms - first.at_ms) / 1000.0;
-    if span_s < MIN_SPAN_S {
-        return None;
-    }
-    let far = first.distance(last);
-    let path: f64 = stroke
-        .iter()
-        .zip(stroke.iter().skip(1))
-        .map(|(a, b)| a.distance(*b))
-        .sum();
-    if far / span_s < FLICK_SPEED || far < FLICK_PX || far < STRAIGHT * path {
-        return None;
-    }
-    Some(Velocity {
-        x: (last.x - first.x) / span_s,
-        y: (last.y - first.y) / span_s,
-    })
-}
-
-/// Installs `window.__zwipeMotion`, once per page. [`use_card_motion`] fills in the limits.
+/// Installs `window.__zwipeMotion`, once per page.
 ///
 /// - `note(d, e)` adds a pointer event to `d.trail`, keeping twice `WINDOW` ms of it.
-/// - `letGo(d, e)` adds the release `e` to the trail when it is not where the last move was.
-/// - `flickOf(d, e)` closes the trail with the release `e` and reads it as [`flick`] does, giving
-///   `{ vx, vy, speed }` or null.
+/// - `flickOf(d, e)` reads the release `e` as a flick: moving at least `FLICK` px/s over the last
+///   `WINDOW` ms of moves (from the one at or before that span starts, so a steady stroke reads
+///   steady), at least `FLICK_PX` far, on a near-straight path, and still moving as it lets go.
+///   It gives `{ vx, vy, speed }` or null.
 /// - `throwPath(box, from, f, T)` gives `s => [x, y]`, where a card thrown at `f`'s velocity from
 ///   offset `from` is `s` seconds in, arcing down under `GRAVITY` px/s². `box` is the card's resting
 ///   center (`cx`, `cy`) and `half` its half diagonal. A push along the throw, growing from nothing,
@@ -103,15 +26,11 @@ pub(crate) fn flick(trail: &[TrailPoint], released_ms: f64) -> Option<Velocity> 
 /// - `run(T, step, done)` calls `step(s)` each frame for `T` seconds, the first at once, then
 ///   `done()`; it returns a stop. A frame timestamp before the start counts as the start.
 pub const MOTION_JS: &str = r"if (!window.__zwipeMotion) {
-  const FLICK = __FLICK_SPEED__, FLICK_PX = __FLICK_PX__, WINDOW = __WINDOW_MS__, MIN_SPAN = __MIN_SPAN_S__, STRAIGHT = __STRAIGHT__, GRAVITY = 3000;
+  const FLICK = 800, FLICK_PX = 36, WINDOW = 80, STRAIGHT = 0.85, GRAVITY = 3000;
   const M = window.__zwipeMotion = { WINDOW };
   M.note = (d, e) => {
     d.trail.push([e.timeStamp, e.clientX, e.clientY]);
     while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > WINDOW * 2) d.trail.shift();
-  };
-  M.letGo = (d, e) => {
-    const [, x, y] = d.trail[d.trail.length - 1];
-    if (e.clientX !== x || e.clientY !== y) M.note(d, e);
   };
   M.lean = (r, x, y, most) => {
     const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
@@ -121,13 +40,14 @@ pub const MOTION_JS: &str = r"if (!window.__zwipeMotion) {
     };
   };
   M.flickOf = (d, e) => {
-    M.letGo(d, e);
-    const tr = d.trail, [t1, x1, y1] = tr[tr.length - 1];
+    const tr = d.trail, [, lx, ly] = tr[tr.length - 1];
+    if (e.clientX !== lx || e.clientY !== ly) M.note(d, e);
+    const [t1, x1, y1] = tr[tr.length - 1];
     if (e.timeStamp - t1 > WINDOW / 2) return null;
     let i = tr.length - 1;
     while (i > 0 && t1 - tr[i][0] < WINDOW) i--;
     const s = tr.slice(i), [t0, x0, y0] = s[0], dt = (t1 - t0) / 1000;
-    if (dt < MIN_SPAN) return null;
+    if (dt < 0.012) return null;
     const dx = x1 - x0, dy = y1 - y0, dist = Math.hypot(dx, dy);
     let path = 0;
     for (let i = 1; i < s.length; i++) path += Math.hypot(s[i][1] - s[i - 1][1], s[i][2] - s[i - 1][2]);
@@ -163,91 +83,6 @@ pub const MOTION_JS: &str = r"if (!window.__zwipeMotion) {
 /// Installs [`MOTION_JS`] on the page, before anything that uses it.
 pub fn use_card_motion() {
     use_hook(|| {
-        document::eval(
-            &MOTION_JS
-                .replace("__FLICK_SPEED__", &FLICK_SPEED.to_string())
-                .replace("__FLICK_PX__", &FLICK_PX.to_string())
-                .replace("__WINDOW_MS__", &WINDOW_MS.to_string())
-                .replace("__MIN_SPAN_S__", &MIN_SPAN_S.to_string())
-                .replace("__STRAIGHT__", &STRAIGHT.to_string()),
-        );
+        document::eval(MOTION_JS);
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A steady stroke to the right, `px` long over `ms`, in ten moves.
-    fn stroke(px: f64, ms: f64) -> Vec<TrailPoint> {
-        (0..=10)
-            .map(|i| f64::from(i) / 10.0)
-            .map(|share| TrailPoint {
-                at_ms: 1000.0 + ms * share,
-                x: 100.0 + px * share,
-                y: 300.0,
-            })
-            .collect()
-    }
-
-    #[test]
-    fn a_fast_straight_stroke_is_a_flick_at_its_own_speed() {
-        assert_eq!(
-            flick(&stroke(60.0, 60.0), 1060.0),
-            Some(Velocity { x: 1000.0, y: 0.0 })
-        );
-    }
-
-    #[test]
-    fn a_flick_has_a_slowest_speed_and_a_shortest_length() {
-        // 800 px/s, then just under it.
-        assert!(flick(&stroke(64.0, 80.0), 1080.0).is_some());
-        assert_eq!(flick(&stroke(63.9, 80.0), 1080.0), None);
-        // 36 px, then just under it, both fast.
-        assert!(flick(&stroke(36.0, 20.0), 1020.0).is_some());
-        assert_eq!(flick(&stroke(35.9, 20.0), 1020.0), None);
-    }
-
-    #[test]
-    fn a_pointer_that_stopped_before_it_let_go_is_no_flick() {
-        let trail = stroke(60.0, 60.0);
-        assert!(flick(&trail, 1100.0).is_some(), "40 ms after its last move");
-        assert_eq!(flick(&trail, 1100.1), None);
-    }
-
-    #[test]
-    fn a_stroke_that_doubles_back_is_no_flick() {
-        let mut trail = stroke(120.0, 40.0);
-        trail.push(TrailPoint {
-            at_ms: 1060.0,
-            x: 160.0,
-            y: 300.0,
-        });
-        assert_eq!(flick(&trail, 1060.0), None);
-    }
-
-    #[test]
-    fn a_trail_too_short_to_have_a_speed_is_no_flick() {
-        assert_eq!(flick(&[], 1000.0), None);
-        assert_eq!(flick(&stroke(100.0, 0.0), 1000.0), None);
-        assert_eq!(flick(&stroke(100.0, 11.9), 1011.9), None);
-        assert!(flick(&stroke(100.0, 12.5), 1012.5).is_some());
-    }
-
-    #[test]
-    fn the_page_takes_every_limit_from_here() {
-        for name in [
-            "FLICK_SPEED",
-            "FLICK_PX",
-            "WINDOW_MS",
-            "MIN_SPAN_S",
-            "STRAIGHT",
-        ] {
-            assert_eq!(
-                MOTION_JS.matches(&format!("__{name}__")).count(),
-                1,
-                "{name}"
-            );
-        }
-    }
 }

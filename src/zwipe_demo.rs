@@ -1,50 +1,46 @@
 //! The scenes of the Zwipe page's demo: a throw, a flick, a corner and an undo, played by the same
-//! rule that answers the visitor's own drag. The rule is Zwipe's Rust, in [`crate::zwipe`].
+//! rule that answers the visitor's own drag. The rule is Zwipe's JavaScript, which
+//! [`crate::zwipe::hand`] asks.
 
 use crate::components::demo_motion::Stretch;
 use crate::components::demo_player::{Cue, EASE, Heading, Script};
 use crate::demo::Excerpt;
-use crate::zwipe::card_motion::{self, TrailPoint, Velocity};
-use crate::zwipe::dynamic_swipe::{self, COMMIT_PX, Ending, Outcome, Release, TAP_PX};
 use crate::zwipe::flight::{self, FLY_MS, Flight, Pose, Room, SPRING_MS};
-use crate::zwipe::swipe_stack::Swipe;
+use crate::zwipe::hand::{Answer, Hand, Step, Swipe};
 
-/// What decides a release: whether it is a flick, what it comes to and which way it points.
+/// What runs while a card is held and when it is let go, in the app's own lines.
 pub(crate) static CODE: Excerpt = Excerpt {
     file: "card_motion.rs and dynamic_swipe.rs",
-    lang: "rust",
-    code: "fn flick(trail: &[TrailPoint], released_ms: f64) -> Option<Velocity> {
-    // ...
-    if far / span_s < FLICK_SPEED || far < FLICK_PX || far < STRAIGHT * path {
-        return None;
-    }
-    // ...
-}
+    lang: "javascript",
+    code: "addEventListener('pointermove', (e) => {
+  // ...
+  drag.x = e.clientX - drag.px; drag.y = e.clientY - drag.py; drag.rot = drag.x * drag.turn;
+  M.note(drag, e);
+  lean(drag, drag.x, drag.y);
+  // ...
+}, true);
 
-fn outcome(&self) -> Outcome {
-    // ...
-    let Some(velocity) = card_motion::flick(&self.trail, self.at_ms).or_else(slow) else {
-        return Outcome::Spring;
-    };
-    match direction(velocity).filter(|swipe| self.allowed.contains(swipe)) {
-        Some(Swipe::Down) => Outcome::Undo,
-        Some(swipe @ (Swipe::Left | Swipe::Right | Swipe::Up)) => {
-            Outcome::Throw(swipe, velocity)
-        }
-        None => Outcome::Spring,
-    }
-}
+const release = (e) => {
+  // ...
+  d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
+  const dist = Math.hypot(d.x, d.y);
+  // ...
+  const f = up ? M.flickOf(d, e) : null;
+  const v = f ? [f.vx, f.vy] : dist >= COMMIT_PX ? [d.x, d.y] : null;
+  const dir = v && sector(v[0], v[1]);
+  if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
+  if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
+  // ...
+  const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
+  // ...
+  tell(d.root, [0, DIRS.indexOf(dir), d.x, d.y, d.rot, vx, vy, d.turn]);
+};
 
-fn direction(velocity: Velocity) -> Option<Swipe> {
-    // ...
-    match (-velocity.y).atan2(velocity.x).to_degrees() {
-        RIGHT_LOW..=SECTOR_DEG => Some(Swipe::Right),
-        UP_LOW..=UP_HIGH => Some(Swipe::Up),
-        LEFT_LOW.. | ..=LEFT_HIGH => Some(Swipe::Left),
-        DOWN_LOW..=DOWN_HIGH => Some(Swipe::Down),
-        _ => None,
-    }
-}",
+const sector = (x, y) => {
+  const a = (Math.atan2(-y, x) * 180) / Math.PI;
+  const near = (c) => Math.abs(((a - c + 540) % 360) - 180) <= SECTOR;
+  return near(0) ? 'right' : near(90) ? 'up' : near(180) ? 'left' : near(-90) ? 'down' : null;
+};",
 };
 
 /// How long the cards behind take to move up or back, in milliseconds.
@@ -76,7 +72,7 @@ pub(crate) struct Card {
 }
 
 /// A card on its way off the screen.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Flying {
     number: usize,
     flight: Flight,
@@ -109,15 +105,6 @@ pub(crate) struct Stage {
 /// How much of a motion that began at `since` and takes `length` is over.
 fn part(now: f64, since: f64, length: f64) -> f64 {
     ((now - since) / length).clamp(0.0, 1.0)
-}
-
-/// A pose moved by another.
-fn moved_by(pose: Pose, by: Pose) -> Pose {
-    Pose {
-        x: pose.x + by.x,
-        y: pose.y + by.y,
-        turn: pose.turn + by.turn,
-    }
 }
 
 impl Desk {
@@ -180,11 +167,12 @@ impl Desk {
         Some((Pose { x, y, turn }.scaled(1.0 - come), come))
     }
 
-    /// The top card, let go at `pose`, does what `outcome` says. Gives the swipe that counts.
+    /// The top card, let go at `pose`, does what the app's `answer` says, or springs home without
+    /// one. Gives the swipe that counts.
     fn play(
         &mut self,
-        outcome: Outcome,
-        (pose, turn_per_px): (Pose, f64),
+        answer: Option<&Answer>,
+        pose: Pose,
         (now, slow): (f64, f64),
         stage: Stage,
     ) -> Option<Swipe> {
@@ -194,33 +182,35 @@ impl Desk {
         self.springing.retain(|(.., at)| now - at < SPRING_MS);
         let pose = self
             .coming(top, now, stage.room)
-            .map_or(pose, |(left, _)| moved_by(pose, left));
+            .map_or(pose, |(left, _)| pose.moved_by(left));
         self.returning = None;
-        let springs = !stage.is_still && !pose.is_rest();
-        match outcome {
-            Outcome::Tap | Outcome::Spring => {
+        let is_moving = !stage.is_still;
+        let springs = is_moving && !pose.is_rest();
+        let thrown = answer.and_then(|answer| Some((answer.swipe()?, answer)));
+        match thrown {
+            None => {
                 self.springing.extend(springs.then_some((top, pose, now)));
                 None
             }
-            Outcome::Undo => {
+            Some((Swipe::Down, _)) => {
                 self.springing.extend(springs.then_some((top, pose, now)));
                 let way = self.thrown.pop()?;
                 let back = self.top();
                 self.flying.retain(|flying| flying.number != back);
-                self.returning = (!stage.is_still).then_some((back, way, now));
-                self.moved = (!stage.is_still).then_some((Swipe::Down, now));
+                self.returning = is_moving.then_some((back, way, now));
+                self.moved = is_moving.then_some((Swipe::Down, now));
                 Some(Swipe::Down)
             }
-            Outcome::Throw(way, velocity) => {
-                if !stage.is_still {
+            Some((way @ (Swipe::Left | Swipe::Right | Swipe::Up), answer)) => {
+                if is_moving {
                     self.flying.push(Flying {
                         number: top,
-                        flight: Flight::new(stage.room, pose, velocity, turn_per_px),
+                        flight: Flight::new(answer.path(), pose),
                         since: now,
                         slow,
                     });
                 }
-                self.moved = (!stage.is_still).then_some((way, now));
+                self.moved = is_moving.then_some((way, now));
                 self.thrown.push(way);
                 Some(way)
             }
@@ -263,7 +253,7 @@ impl Desk {
                 card.is_up = true;
             }
             if let Some(pose) = held.filter(|_| back == 0) {
-                card.pose = moved_by(pose, card.pose);
+                card.pose = pose.moved_by(card.pose);
                 card.is_up = true;
             }
             // A card stays over the ones behind it, so it is up for as long as one of them is.
@@ -300,30 +290,32 @@ pub(crate) struct Reading {
     pub is_flick: bool,
     /// Whether it is far or fast enough.
     is_enough: bool,
+    /// The step the app's release ended on.
+    last: Option<Step>,
 }
 
 impl Reading {
-    fn new(release: &Release) -> Self {
-        let (x, y) = (release.to.0 - release.from.0, release.to.1 - release.from.1);
-        let distance = x.hypot(y);
-        let is_tap = distance < TAP_PX;
-        let flick = card_motion::flick(&release.trail, release.at_ms).filter(|_| !is_tap);
-        let far = (distance >= COMMIT_PX).then_some(Velocity { x, y });
-        let read = flick.or(far);
-        let aim = read.unwrap_or(Velocity { x, y });
+    /// The app's `answer` for a card that went `x` and `y` from its press.
+    fn new(answer: &Answer, (x, y): (f64, f64)) -> Self {
+        let values = answer.values;
+        // The app reads an angle only once a card went far or fast enough. The ring turns before.
+        let degrees = values.angle.unwrap_or_else(|| (-y).atan2(x).to_degrees());
         Self {
-            distance,
-            speed: flight::speed(&release.trail, release.at_ms),
-            degrees: (!is_tap).then(|| (-aim.y).atan2(aim.x).to_degrees()),
-            way: read.and_then(dynamic_swipe::direction),
-            is_flick: flick.is_some(),
-            is_enough: read.is_some(),
+            distance: values.dist.unwrap_or_default(),
+            speed: values.speed.unwrap_or_default(),
+            degrees: (!answer.is_tap()).then_some(degrees),
+            way: values.way,
+            is_flick: values.flick.is_some(),
+            is_enough: values.aim.is_some(),
+            last: answer.lines.last().copied(),
         }
     }
 
     /// Whether the card went far enough to count without a flick.
     pub(crate) fn is_far(&self) -> bool {
-        self.distance >= COMMIT_PX
+        /// The app's `COMMIT_PX`, which it keeps to itself.
+        const FAR: f64 = 90.0;
+        self.distance >= FAR
     }
 
     /// The angle as the page writes it, in whole degrees.
@@ -333,18 +325,10 @@ impl Reading {
         Some(format!("{whole:.0}°"))
     }
 
-    /// The line of [`CODE`] that decides it; `None` for a tap.
+    /// The line of [`CODE`] the app's release ended on; `None` for a tap.
     fn line(&self) -> Option<usize> {
         self.degrees?;
-        let text = match self.way {
-            _ if !self.is_enough => "return Outcome::Spring;",
-            Some(Swipe::Right) => "RIGHT_LOW",
-            Some(Swipe::Up) => "UP_LOW",
-            Some(Swipe::Left) => "LEFT_LOW",
-            Some(Swipe::Down) => "DOWN_LOW",
-            None => "_ => None",
-        };
-        CODE.line(text, 0)
+        CODE.line(shown(self.last?), 0)
     }
 
     /// The two directions it is between: "right and up".
@@ -398,6 +382,24 @@ impl Reading {
     }
 }
 
+/// How the line of [`CODE`] that a step ran begins.
+fn shown(step: Step) -> &'static str {
+    match step {
+        Step::Moved => "d.x = e.clientX",
+        Step::Dist => "const dist",
+        Step::Speed | Step::Flick => "const f =",
+        Step::Aim => "const v =",
+        Step::Angle => "const a =",
+        Step::Near => "const near",
+        Step::Nearest => "return near",
+        Step::Way => "const dir =",
+        Step::Unread => "if (!dir",
+        Step::Undo => "if (dir === 'down')",
+        Step::Path => "const frames",
+        Step::Told => "tell(d.root, [0, DIRS",
+    }
+}
+
 /// A direction in a sentence.
 pub(crate) fn name(way: Swipe) -> &'static str {
     match way {
@@ -408,56 +410,55 @@ pub(crate) fn name(way: Swipe) -> &'static str {
     }
 }
 
-/// A finger on the top card.
-#[derive(Clone, Debug, PartialEq)]
+/// A finger on the top card, in the app's hand.
+#[derive(Debug)]
 struct Press {
+    hand: Hand,
     from: (f64, f64),
     to: (f64, f64),
-    trail: Vec<TrailPoint>,
     /// Where the card was when it was taken.
     start: Pose,
-    turn_per_px: f64,
 }
 
 impl Press {
-    fn new((x, y): (f64, f64), at_ms: f64, start: Pose, turn_per_px: f64) -> Self {
-        Self {
-            from: (x, y),
-            to: (x, y),
-            trail: vec![TrailPoint { at_ms, x, y }],
+    /// `None` when the app would not take the card, or its script has yet to load.
+    fn new(at: (f64, f64), at_ms: f64, start: Pose, room: Room) -> Option<Self> {
+        Some(Self {
+            hand: Hand::take(at, at_ms, room)?,
+            from: at,
+            to: at,
             start,
-            turn_per_px,
-        }
+        })
     }
 
-    fn moved(&mut self, (x, y): (f64, f64), at_ms: f64) {
-        self.to = (x, y);
-        flight::note(&mut self.trail, TrailPoint { at_ms, x, y });
+    fn moved(&mut self, to: (f64, f64), at_ms: f64) {
+        self.to = to;
+        self.hand.drag(to, at_ms);
+    }
+
+    /// How far the finger is from its press.
+    fn gone(&self) -> (f64, f64) {
+        (self.to.0 - self.from.0, self.to.1 - self.from.1)
     }
 
     fn pose(&self) -> Pose {
-        let x = self.to.0 - self.from.0;
-        Pose {
-            x: self.start.x + x,
-            y: self.start.y + self.to.1 - self.from.1,
-            turn: self.start.turn + x * self.turn_per_px,
-        }
+        let (x, y) = self.gone();
+        let turn = x * self.hand.turn_per_px;
+        self.start.moved_by(Pose { x, y, turn })
     }
 
-    /// The release this comes to when it ends at `at_ms`.
-    fn release(&self, ending: Ending, at_ms: f64) -> Release {
-        Release {
-            ending,
-            from: self.from,
-            to: self.to,
-            at_ms,
-            trail: self.trail.clone(),
-            allowed: vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
-        }
+    /// Lets go where the finger is, and gives what the app says it came to.
+    fn let_go(&mut self, at_ms: f64) -> (Option<Answer>, Option<Reading>) {
+        let answer = self.hand.release(self.to, at_ms);
+        let gone = self.gone();
+        let reading = answer.as_ref().map(|answer| Reading::new(answer, gone));
+        (answer, reading)
     }
 
-    fn reading(&self, at_ms: f64) -> Reading {
-        Reading::new(&self.release(Ending::LetGo, at_ms))
+    /// What letting go at `at_ms` would come to.
+    fn reading(&self, at_ms: f64) -> Option<Reading> {
+        let answer = self.hand.would(self.to, at_ms)?;
+        Some(Reading::new(&answer, self.gone()))
     }
 }
 
@@ -570,12 +571,19 @@ impl Scene {
     }
 
     /// The finger `ms` into its drag, a point every 8 milliseconds as a screen reports them, and
-    /// the time of its last one.
-    fn finger(&self, ms: f64, stage: Stage) -> (Press, f64) {
+    /// the time of its last one. `None` while the app's script has yet to load.
+    fn finger(&self, ms: f64, stage: Stage) -> Option<(Press, f64)> {
         /// How long passes from one move to the next, in milliseconds.
         const MOVE_MS: usize = 8;
-        let turn_per_px = stage.room.turn_per_px(self.grab < 0.5);
-        let mut press = Press::new((0.0, 0.0), 0.0, Pose::default(), turn_per_px);
+        let Room {
+            left,
+            top,
+            width,
+            height,
+            ..
+        } = stage.room;
+        let from = (left + width / 2.0, top + height * self.grab);
+        let mut press = Press::new(from, 0.0, Pose::default(), stage.room)?;
         let mut last = 0.0;
         let end = f64::from(self.ms);
         for at in (MOVE_MS..).step_by(MOVE_MS) {
@@ -590,10 +598,10 @@ impl Scene {
             } else {
                 part * part * (3.0 - 2.0 * part)
             };
-            press.moved((self.to.0 * share, self.to.1 * share), at);
+            press.moved((from.0 + self.to.0 * share, from.1 + self.to.1 * share), at);
             last = at;
         }
-        (press, last)
+        Some((press, last))
     }
 
     /// The scene `ms` after its start, with the desk as it stands and the finger that holds a card.
@@ -602,10 +610,18 @@ impl Scene {
         let slow = f64::from(self.slow);
         let mut desk = Desk::after(self.thrown);
         let mut log = self.log.to_vec();
-        let Room { width, height, .. } = stage.room;
-        let finger_at = |press: &Press| (width / 2.0 + press.to.0, height * self.grab + press.to.1);
+        let Room { left, top, .. } = stage.room;
+        let finger_at = |press: &Press| (press.to.0 - left, press.to.1 - top);
         let look = |desk: &Desk, held: Option<Pose>| (desk.cards(ms, held, stage.room), desk.top());
-        if ms <= rest {
+        let dragged = ms - rest;
+        let is_let_go = dragged > drag;
+        let until = if is_let_go {
+            f64::INFINITY
+        } else {
+            dragged / slow
+        };
+        let hand = (ms > rest).then(|| self.finger(until, stage)).flatten();
+        let Some((mut press, now)) = hand else {
             let (cards, top) = look(&desk, None);
             let sight = Sight {
                 cards,
@@ -617,31 +633,23 @@ impl Scene {
                 log,
             };
             return (sight, desk);
-        }
-        let dragged = ms - rest;
-        if dragged <= drag {
-            let (press, now) = self.finger(dragged / slow, stage);
+        };
+        if !is_let_go {
             let reading = press.reading(now);
             let (cards, top) = look(&desk, Some(press.pose()));
             let sight = Sight {
                 cards,
                 top,
                 finger: Some((finger_at(&press), part(dragged, 0.0, FINGER_MS))),
-                reading: Some(reading),
-                words: reading.soon(),
+                reading,
+                words: reading.map_or_else(String::new, |reading| reading.soon()),
                 line: None,
                 log,
             };
             return (sight, desk);
         }
-        let (press, now) = self.finger(f64::INFINITY, stage);
-        let reading = press.reading(now);
-        let did = desk.play(
-            press.release(Ending::LetGo, now).outcome(),
-            (press.pose(), press.turn_per_px),
-            (rest + drag, slow),
-            stage,
-        );
+        let (answer, reading) = press.let_go(now);
+        let did = desk.play(answer.as_ref(), press.pose(), (rest + drag, slow), stage);
         log.extend(did);
         let (cards, top) = look(&desk, None);
         let gone = part(dragged, drag, FINGER_MS);
@@ -649,9 +657,9 @@ impl Scene {
             cards,
             top,
             finger: (gone < 1.0).then(|| (finger_at(&press), 1.0 - gone)),
-            reading: Some(reading),
-            words: reading.done(did),
-            line: reading.line(),
+            reading,
+            words: reading.map_or_else(String::new, |reading| reading.done(did)),
+            line: reading.and_then(|reading| reading.line()),
             log,
         };
         (sight, desk)
@@ -696,7 +704,7 @@ pub(crate) fn sight(time: f64, stage: Stage, turn: &Turn, now: f64) -> Sight {
 }
 
 /// The visitor's turn. Its times are on the page's clock, in milliseconds.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug)]
 pub(crate) struct Turn {
     desk: Desk,
     log: Vec<Swipe>,
@@ -744,14 +752,13 @@ impl Turn {
 
     /// A finger takes the top card at `at`, a client point, from where it stands, `start`.
     pub(crate) fn take(&mut self, at: (f64, f64), now: f64, start: Pose, room: Room) {
-        let is_above = at.1 < room.top + room.height / 2.0;
         self.desk.hold();
         // What is left of a way back is the desk's to add.
         let start = self
             .desk
             .coming(self.desk.top(), now, room)
-            .map_or(start, |(left, _)| moved_by(start, left.scaled(-1.0)));
-        self.press = Some(Press::new(at, now, start, room.turn_per_px(is_above)));
+            .map_or(start, |(left, _)| start.moved_by(left.scaled(-1.0)));
+        self.press = Press::new(at, now, start, room);
         self.reading = None;
         self.done = None;
         self.line = None;
@@ -764,16 +771,17 @@ impl Turn {
         }
     }
 
-    /// The finger lets go at `at`, and the rule decides.
-    pub(crate) fn let_go(&mut self, (x, y): (f64, f64), now: f64, stage: Stage) {
+    /// The finger lets go at `at`, and the app decides.
+    pub(crate) fn let_go(&mut self, at: (f64, f64), now: f64, stage: Stage) {
         let Some(mut press) = self.press.take() else {
             return;
         };
-        press.to = (x, y);
-        flight::let_go(&mut press.trail, TrailPoint { at_ms: now, x, y });
-        let reading = press.reading(now);
-        let did = self.end(&press, Ending::LetGo, now, stage);
-        if reading.degrees.is_some() {
+        press.to = at;
+        let (answer, reading) = press.let_go(now);
+        let did = self
+            .desk
+            .play(answer.as_ref(), press.pose(), (now, 1.0), stage);
+        if let Some(reading) = reading.filter(|reading| reading.degrees.is_some()) {
             self.reading = Some(reading);
             self.done = Some(reading.done(did));
             self.line = reading.line();
@@ -784,14 +792,8 @@ impl Turn {
     /// Something took the finger away, so the card springs home.
     pub(crate) fn cancel(&mut self, now: f64, stage: Stage) {
         if let Some(press) = self.press.take() {
-            self.end(&press, Ending::Cancelled, now, stage);
+            self.desk.play(None, press.pose(), (now, 1.0), stage);
         }
-    }
-
-    fn end(&mut self, press: &Press, ending: Ending, now: f64, stage: Stage) -> Option<Swipe> {
-        let outcome = press.release(ending, now).outcome();
-        let let_go = (press.pose(), press.turn_per_px);
-        self.desk.play(outcome, let_go, (now, 1.0), stage)
     }
 
     /// What the visitor's turn shows at `now`.
@@ -799,7 +801,7 @@ impl Turn {
         let held = self.press.as_ref();
         // A press that has yet to leave the tap's reach reads as none.
         let live = held
-            .map(|press| press.reading(now))
+            .and_then(|press| press.reading(now))
             .filter(|reading| reading.degrees.is_some());
         let words = live
             .map(|reading| reading.soon())

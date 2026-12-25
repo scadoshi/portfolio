@@ -1,23 +1,10 @@
-//! The parts of a swipe that Zwipe still runs in JavaScript, in Rust: the trail a held card keeps,
-//! the way a thrown one flies off and the spring that brings one home. The tests hold them to
-//! numbers from Zwipe's own script.
-
-use super::card_motion::{TrailPoint, Velocity};
+//! How this page draws what the app's swipe came to: a thrown card on the path the app's JavaScript
+//! gave, and the spring that brings one home, which in the app is its style sheet's.
 
 /// How long a thrown card flies, in milliseconds.
 pub(crate) const FLY_MS: f64 = 420.0;
 /// How long a card takes to spring home, in milliseconds.
 pub(crate) const SPRING_MS: f64 = 300.0;
-/// How far a card turns when it is dragged its own width across, in degrees.
-const TURN_PER_WIDTH: f64 = 24.0;
-/// How much of a trail's end a speed is read over, in milliseconds.
-const WINDOW_MS: f64 = 80.0;
-/// The shortest stretch of trail that has a speed, in seconds.
-const MIN_SPAN_S: f64 = 0.012;
-/// How fast a thrown card falls, in pixels per second squared.
-const GRAVITY: f64 = 3000.0;
-/// How far past the edge a card has to be to be gone, in pixels.
-const MARGIN: f64 = 8.0;
 
 /// Where a card is, in pixels and degrees off its rest.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -41,6 +28,15 @@ impl Pose {
     pub(crate) fn is_rest(self) -> bool {
         self.x.abs() < 0.05 && self.y.abs() < 0.05 && self.turn.abs() < 0.05
     }
+
+    /// This pose moved by another.
+    pub(crate) fn moved_by(self, by: Self) -> Self {
+        Self {
+            x: self.x + by.x,
+            y: self.y + by.y,
+            turn: self.turn + by.turn,
+        }
+    }
 }
 
 /// Where the top card rests in the window, in client pixels.
@@ -53,131 +49,39 @@ pub(crate) struct Room {
     pub window: (f64, f64),
 }
 
-impl Room {
-    /// How many degrees a card turns for each pixel it moves across, held `above` its middle or
-    /// below it.
-    pub(crate) fn turn_per_px(self, above: bool) -> f64 {
-        let turn = TURN_PER_WIDTH / self.width.max(1.0);
-        if above { turn } else { -turn }
-    }
-}
-
-/// Adds a move to a trail, which keeps twice [`WINDOW_MS`] of them.
-pub(crate) fn note(trail: &mut Vec<TrailPoint>, point: TrailPoint) {
-    trail.push(point);
-    while trail.len() > 2
-        && trail
-            .first()
-            .is_some_and(|first| point.at_ms - first.at_ms > WINDOW_MS * 2.0)
-    {
-        trail.remove(0);
-    }
-}
-
-/// Closes a trail with the release, when it is not where the last move was.
-pub(crate) fn let_go(trail: &mut Vec<TrailPoint>, point: TrailPoint) {
-    let is_there = |last: &TrailPoint| {
-        last.x.to_bits() == point.x.to_bits() && last.y.to_bits() == point.y.to_bits()
-    };
-    if !trail.last().is_some_and(is_there) {
-        note(trail, point);
-    }
-}
-
-/// How fast a trail moves at `now_ms`, in pixels per second, read as a flick's speed is but for
-/// any stroke, so the page can show one that is too slow.
-pub(crate) fn speed(trail: &[TrailPoint], now_ms: f64) -> f64 {
-    let Some(last) = trail.last() else {
-        return 0.0;
-    };
-    let first = trail
-        .iter()
-        .rfind(|p| last.at_ms - p.at_ms >= WINDOW_MS)
-        .or_else(|| trail.first());
-    let Some(first) = first else {
-        return 0.0;
-    };
-    let span_s = (last.at_ms - first.at_ms) / 1000.0;
-    if now_ms - last.at_ms > WINDOW_MS / 2.0 || span_s < MIN_SPAN_S {
-        return 0.0;
-    }
-    (last.x - first.x).hypot(last.y - first.y) / span_s
-}
-
-/// The way a thrown card flies: at the throw's velocity, arcing down, turning on as it goes. A push
-/// along the throw carries it out through the edge it was thrown at by the end.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A thrown card's way off the screen.
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Flight {
-    from: Pose,
-    velocity: Velocity,
-    turn_per_px: f64,
-    push: Velocity,
+    /// The points of the app's path, evenly apart in time.
+    path: Vec<Pose>,
+    /// How far the card stood from where its drag has it when it was let go. Gone by the end.
+    off: Pose,
 }
 
 impl Flight {
-    /// The flight of a card let go at `from`, resting in `room`.
-    pub(crate) fn new(room: Room, from: Pose, velocity: Velocity, turn_per_px: f64) -> Self {
-        /// How often the push grows at most.
-        const TRIES: u32 = 16;
-        let speed = velocity.x.hypot(velocity.y);
-        let along = Velocity {
-            x: velocity.x / speed,
-            y: velocity.y / speed,
-        };
-        let half = room.width.hypot(room.height) / 2.0 + MARGIN;
-        let center = (room.left + room.width / 2.0, room.top + room.height / 2.0);
-        let out = |at: f64, along: f64, size: f64| {
-            if along > 0.0 {
-                (size + half - at) / along
-            } else if along < 0.0 {
-                (-half - at) / along
-            } else {
-                f64::INFINITY
-            }
-        };
-        let goes_across = out(center.0 + from.x, along.x, room.window.0)
-            <= out(center.1 + from.y, along.y, room.window.1);
-        let is_past = |pose: Pose| {
-            let (at, along, size) = if goes_across {
-                (center.0 + pose.x, along.x, room.window.0)
-            } else {
-                (center.1 + pose.y, along.y, room.window.1)
-            };
-            if along > 0.0 {
-                at > size + half
-            } else {
-                at < -half
-            }
-        };
-        let mut push = 0.0;
-        let pushed = |push: f64| Self {
-            from,
-            velocity,
-            turn_per_px,
-            push: Velocity {
-                x: push * along.x,
-                y: push * along.y,
-            },
-        };
-        for _ in 0..TRIES {
-            if is_past(pushed(push).at(FLY_MS)) {
-                break;
-            }
-            push = push * 1.5 + 1000.0;
-        }
-        pushed(push)
+    /// The flight along `path` of a card let go at `from`.
+    pub(crate) fn new(path: Vec<Pose>, from: Pose) -> Self {
+        let start = path.first().copied().unwrap_or(from);
+        let off = from.moved_by(start.scaled(-1.0));
+        Self { path, off }
     }
 
-    /// Where the card is `ms` into its flight.
-    pub(crate) fn at(self, ms: f64) -> Pose {
-        let s = ms / 1000.0;
-        let x = self.velocity.x * s + self.push.x * s * s / 2.0;
-        let y = self.velocity.y * s + (GRAVITY + self.push.y) * s * s / 2.0;
-        Pose {
-            x: self.from.x + x,
-            y: self.from.y + y,
-            turn: self.from.turn + x * self.turn_per_px,
+    /// Where the card is `ms` into its flight, which a browser draws straight from point to point.
+    pub(crate) fn at(&self, ms: f64) -> Pose {
+        let mut left = (ms / FLY_MS).clamp(0.0, 1.0);
+        let off = self.off.scaled(1.0 - left);
+        let last = u32::try_from(self.path.len().saturating_sub(1)).unwrap_or_default();
+        left *= f64::from(last);
+        for pair in self.path.windows(2) {
+            if let [from, to] = pair {
+                if left <= 1.0 {
+                    let at = from.scaled(1.0 - left).moved_by(to.scaled(left));
+                    return at.moved_by(off);
+                }
+                left -= 1.0;
+            }
         }
+        self.path.last().copied().unwrap_or_default().moved_by(off)
     }
 }
 

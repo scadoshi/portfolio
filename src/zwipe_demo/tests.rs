@@ -1,11 +1,12 @@
-//! The rule holds to Zwipe's files, the flight to numbers from its script, and the scenes to both.
+//! The JavaScript holds to Zwipe's files, and the scenes run on it.
 
 use super::*;
 use crate::components::demo_player::Place;
-use crate::zwipe::dynamic_swipe::direction;
 
 const CARD_MOTION: &str = include_str!("../../tests/zwipe/card_motion.rs.txt");
 const DYNAMIC_SWIPE: &str = include_str!("../../tests/zwipe/dynamic_swipe.rs.txt");
+/// The page's script.
+const SCRIPT: &str = include_str!("../../assets/zwipe_swipe.js");
 const MOTION: &str = include_str!("../../tests/zwipe/motion.txt");
 
 const STAGE: Stage = Stage {
@@ -19,15 +20,15 @@ const STAGE: Stage = Stage {
     is_still: false,
 };
 
-/// Each copy with its git blob id in Zwipe's repository at 6100bdcee.
+/// Each copy with its git blob id in Zwipe's repository at 330c820f.
 const SOURCES: [(&str, &str); 2] = [
     (
         "card_motion.rs.txt",
-        "00635b813c37b82912c2c58c74d2a50ba4998dba",
+        "943ec6850edf509862bf8ae2904a933d5661e867",
     ),
     (
         "dynamic_swipe.rs.txt",
-        "e07fbebb16ca913539d05eb316fd5021b405adfe",
+        "db2d5b0d01fe928524cc4c780a50310be9b134bb",
     ),
 ];
 
@@ -42,155 +43,165 @@ fn the_copies_are_zwipes_files_whole() {
     }
 }
 
-/// The code without what only says who may see it and where a module is.
-fn bare(code: &str) -> String {
-    code.replace("pub(crate) ", "")
-        .replace("super::", "crate::")
+/// The app's two scripts, with the numbers its Rust puts in.
+fn theirs() -> String {
+    [CARD_MOTION, DYNAMIC_SWIPE]
+        .concat()
+        .replace("__COMMIT__", "90")
+        .replace("__SECTOR__", "35")
+}
+
+/// The app's part of the page's script.
+fn ours() -> &'static str {
+    let (_, code) = SCRIPT.split_once("  // Zwipe's own code.\n\n").unwrap();
+    code.split_once("\n\n  // This page's side again.")
+        .unwrap()
+        .0
+}
+
+/// Whether a line is one of the page's own, which hand out what the line before worked out.
+fn is_added(line: &str) -> bool {
+    line.trim_start().starts_with("ran(")
 }
 
 #[test]
-fn the_rule_is_zwipes_own_rust() {
-    for (ours, theirs, least) in [
-        (include_str!("../zwipe/card_motion.rs"), CARD_MOTION, 9),
-        (include_str!("../zwipe/dynamic_swipe.rs"), DYNAMIC_SWIPE, 9),
+fn the_script_is_zwipes_own_word_for_word() {
+    let theirs = theirs();
+    let pieces: Vec<&str> = ours().split("\n\n").collect();
+    for piece in &pieces {
+        let bare: Vec<&str> = piece.lines().filter(|line| !is_added(line)).collect();
+        let bare = format!("{}\n", bare.join("\n"));
+        assert!(theirs.contains(&bare), "not in Zwipe: {bare}");
+    }
+    for start in [
+        "const FLICK = 800",
+        "M.note = ",
+        "M.flickOf = ",
+        "M.throwPath = ",
+        "const TURN_PER_WIDTH = ",
+        "const DIRS = ",
+        "const sector = ",
+        "const lean = ",
+        "addEventListener('pointerdown', ",
+        "addEventListener('pointermove', ",
+        "const release = ",
+        "const path = ",
     ] {
-        let theirs = bare(theirs);
-        let mut held = 0;
-        // Only some of the `impl` is here, so its first line is held apart.
-        let ours = bare(ours).replace("impl Release {\n", "impl Release {\n\n");
-        for piece in ours.split("\n\n") {
-            if piece.starts_with("//!") || piece.starts_with("use ") {
-                continue;
-            }
-            assert!(theirs.contains(piece.trim_end()), "not in Zwipe: {piece}");
-            held += 1;
-        }
-        assert!(held >= least, "only {held} pieces held");
+        let is_here = |piece: &&&str| piece.lines().any(|line| line.trim().starts_with(start));
+        assert_eq!(pieces.iter().filter(is_here).count(), 1, "{start}");
+    }
+}
+
+/// A line added to the app's code only reads what it hands out.
+#[test]
+fn the_added_lines_change_nothing() {
+    let added: Vec<&str> = ours().lines().filter(|line| is_added(line)).collect();
+    assert_eq!(added.len(), 13);
+    for line in added {
+        let line = line.trim();
+        assert!(line.starts_with("ran('") && line.ends_with(");"), "{line}");
+        assert!(!line.contains('=') && !line.contains("++"), "{line}");
     }
 }
 
 #[test]
-fn every_line_on_show_is_in_the_file_in_order() {
-    let files = [CARD_MOTION, DYNAMIC_SWIPE].map(bare);
+fn every_line_on_show_runs_on_the_page_in_order() {
+    let running: Vec<&str> = ours()
+        .lines()
+        .filter(|line| !is_added(line))
+        .map(|line| line.strip_prefix("  ").unwrap_or(line))
+        .collect();
     let shown: Vec<&str> = CODE.code.split("\n\n").collect();
     assert_eq!(shown.len(), 3);
-    // main.css opens a phone's code on its last nine lines, 23 down.
-    assert_eq!(CODE.code.lines().count(), 32);
-    for (function, (file, indent)) in
-        shown
-            .into_iter()
-            .zip([(&files[0], ""), (&files[1], "    "), (&files[1], "")])
-    {
-        let mut lines = file.lines();
+    for function in shown {
+        let mut lines = running.iter().copied();
         let mut is_next = false;
         for line in function.lines() {
             if line.trim() == "// ..." {
                 is_next = false;
-                continue;
-            }
-            let line = format!("{indent}{line}");
-            if is_next {
-                assert_eq!(lines.next(), Some(line.as_str()), "a line left out unsaid");
+            } else if is_next {
+                assert_eq!(lines.next(), Some(line), "a line left out unsaid");
             } else {
-                assert!(lines.any(|real| real == line), "not in Zwipe: {line}");
+                // A line after a gap may have lost the block it is in.
+                let is_it = |real: &str| real.trim() == line.trim();
+                assert!(lines.any(is_it), "not on the page: {line}");
+                is_next = true;
             }
-            is_next = true;
         }
     }
 }
 
-/// A slow drag by `(x, y)` that stands still before it lets go.
-fn dragged(x: f64, y: f64) -> Release {
-    let mut press = Press::new((400.0, 400.0), 1000.0, Pose::default(), 0.0);
-    for i in 1..=20 {
-        let share = f64::from(i) / 20.0;
-        press.moved(
-            (400.0 + x * share, 400.0 + y * share),
-            1000.0 + 40.0 * f64::from(i),
-        );
-    }
-    press.release(Ending::LetGo, 1900.0)
+/// What the app says to a card dragged by `x` and `y` in half a second, then held and let go.
+fn dragged(x: f64, y: f64) -> Answer {
+    let from = (1185.0, 500.0);
+    let hand = Hand::take(from, 0.0, STAGE.room).unwrap();
+    let to = (from.0 + x, from.1 + y);
+    hand.drag(to, 500.0);
+    let would = hand.would(to, 900.0).unwrap();
+    let answer = hand.release(to, 900.0).unwrap();
+    assert_eq!(would, answer, "asking first changes the answer");
+    answer
 }
 
 #[test]
-fn each_direction_the_dead_zone_and_the_edges() {
-    let at = |degrees: f64| {
-        let (sin, cos) = degrees.to_radians().sin_cos();
-        direction(Velocity {
-            x: cos * 1000.0,
-            y: -sin * 1000.0,
-        })
-    };
-    for (center, way) in [
-        (0.0, Swipe::Right),
-        (90.0, Swipe::Up),
-        (180.0, Swipe::Left),
-        (-90.0, Swipe::Down),
+fn the_steps_run_in_the_order_the_app_has_them() {
+    use Step::{Aim, Angle, Dist, Flick, Moved, Near, Nearest, Path, Told, Undo, Unread, Way};
+    let read = [
+        Moved, Dist, Flick, Aim, Angle, Near, Nearest, Way, Unread, Undo, Path, Told,
+    ];
+    for (x, y, lines, way) in [
+        (3.0, 3.0, &read[..2], None),
+        (40.0, 0.0, &[Moved, Dist, Flick, Aim, Way, Unread][..], None),
+        (70.0, -70.0, &read[..9], None),
+        (0.0, 100.0, &read[..10], Some(Swipe::Down)),
+        (100.0, 0.0, &read[..], Some(Swipe::Right)),
+        (-100.0, 0.0, &read[..], Some(Swipe::Left)),
+        (0.0, -100.0, &read[..], Some(Swipe::Up)),
     ] {
-        for off in [-34.99, 0.0, 34.99] {
-            assert_eq!(at(center + off), Some(way), "{center} {off}");
-        }
-        for off in [-45.0, -35.01, 35.01, 45.0] {
-            assert_eq!(at(center + off), None, "{center} {off}");
+        let answer = dragged(x, y);
+        assert_eq!(answer.lines, lines, "{x}, {y}");
+        assert_eq!(answer.swipe(), way, "{x}, {y}");
+        assert_eq!(answer.is_tap(), x < 10.0 && y > 0.0 && y < 10.0);
+        let is_thrown = matches!(way, Some(Swipe::Left | Swipe::Right | Swipe::Up));
+        assert_eq!(answer.path().len(), if is_thrown { 25 } else { 0 });
+        // Every step has a line of its own on the panel.
+        for step in answer.lines {
+            assert!(CODE.line(shown(step), 0).is_some(), "{step:?}");
+            assert_eq!(CODE.line(shown(step), 1), None, "{step:?}");
         }
     }
-    assert_eq!(
-        dragged(90.0, 0.0).outcome(),
-        Outcome::Throw(Swipe::Right, Velocity { x: 1400.0, y: 0.0 })
-    );
-    assert_eq!(dragged(89.9, 0.0).outcome(), Outcome::Spring);
-    assert_eq!(dragged(0.0, 120.0).outcome(), Outcome::Undo);
-    assert_eq!(dragged(80.0, -80.0).outcome(), Outcome::Spring);
-    assert_eq!(dragged(9.9, 0.0).outcome(), Outcome::Tap);
-    assert_eq!(dragged(10.0, 0.0).outcome(), Outcome::Spring);
 }
 
 #[test]
-fn a_cancelled_press_only_springs_back() {
-    let release = Release {
-        ending: Ending::Cancelled,
-        ..dragged(200.0, 0.0)
+fn a_flick_counts_before_90_pixels() {
+    let hand = Hand::take((1185.0, 500.0), 0.0, STAGE.room).unwrap();
+    for i in 1..=8 {
+        let i = f64::from(i);
+        hand.drag((1185.0 - i * 8.0, 500.0), i * 8.0);
+    }
+    let answer = hand.release((1121.0, 500.0), 64.0).unwrap();
+    assert_eq!(answer.values.flick, Some(1000.0));
+    assert_eq!(answer.swipe(), Some(Swipe::Left));
+    let Some(Pose { x, .. }) = answer.path().last().copied() else {
+        panic!("it flies");
     };
-    assert_eq!(release.outcome(), Outcome::Spring);
-    let mut turn = Turn::default();
-    turn.take((1185.0, 500.0), 0.0, Pose::default(), STAGE.room);
-    turn.drag((1385.0, 500.0), 60.0);
-    turn.cancel(70.0, STAGE);
-    let sight = turn.sight(5000.0, STAGE);
-    assert_eq!((sight.top, sight.log.len(), sight.line), (1, 0, None));
-    assert!(!turn.is_moving(5000.0));
+    assert!(x < -1185.0 - 95.0, "still on the page at {x}");
 }
 
+#[test]
+fn a_press_the_app_would_leave_takes_nothing() {
+    let room = Room {
+        left: 0.0,
+        ..STAGE.room
+    };
+    assert!(Hand::take((20.0, 300.0), 0.0, room).is_none());
+}
+
+/// The rows of `motion.txt` that start with `kind`.
 fn numbers(kind: &str) -> Vec<Vec<f64>> {
     let rows = MOTION.lines().filter_map(|line| line.strip_prefix(kind));
-    rows.map(|row| row.split_whitespace().map(|n| n.parse().unwrap()).collect())
+    rows.map(|row| row.split(' ').map(|n| n.parse().unwrap()).collect())
         .collect()
-}
-
-#[test]
-fn a_thrown_card_flies_as_zwipes_script_throws_it() {
-    let rows = numbers("throw ");
-    assert_eq!(rows.len(), 72);
-    for row in rows {
-        let [w, h, left, top, width, height, x, y, vx, vy, ref at @ ..] = row[..] else {
-            panic!("a short row");
-        };
-        let room = Room {
-            left,
-            top,
-            width,
-            height,
-            window: (w, h),
-        };
-        let from = Pose { x, y, turn: 3.0 };
-        let flight = Flight::new(room, from, Velocity { x: vx, y: vy }, 0.1);
-        for (ms, there) in [100.0, 210.0, 420.0].into_iter().zip(at.chunks(2)) {
-            let pose = flight.at(ms);
-            assert!((pose.x - there[0]).abs() < 1e-6, "{row:?} {pose:?}");
-            assert!((pose.y - there[1]).abs() < 1e-6, "{row:?} {pose:?}");
-            assert!((pose.turn - 3.0 - (pose.x - x) * 0.1).abs() < 1e-6);
-        }
-    }
 }
 
 #[test]
@@ -204,17 +215,6 @@ fn a_card_springs_home_on_the_curve_the_browser_draws() {
             assert!((curve(row[0]) - row[1]).abs() < 1e-4, "{kind} {row:?}");
         }
     }
-}
-
-#[test]
-fn a_speed_reads_as_the_flick_it_is_and_falls_away_when_the_finger_stops() {
-    let mut press = Press::new((0.0, 0.0), 0.0, Pose::default(), 0.0);
-    for i in 1..=10 {
-        press.moved((f64::from(i) * 10.0, 0.0), f64::from(i) * 8.0);
-    }
-    let flick = card_motion::flick(&press.trail, 80.0).unwrap();
-    assert!((flight::speed(&press.trail, 80.0) - flick.x).abs() < 1e-9);
-    assert!(flight::speed(&press.trail, 121.0) < f64::EPSILON);
 }
 
 /// What a scene shows at the end of a step.
@@ -231,28 +231,34 @@ fn end_of(scene: usize, step: usize) -> Sight {
 fn the_scenes_end_as_they_say() {
     use Swipe::{Down, Left, Right};
     for (scene, log, line, words) in [
-        (0, vec![Right], "RIGHT_LOW", "Swiped right. 134px"),
+        (
+            0,
+            vec![Right],
+            "tell(d.root, [0, DIRS",
+            "Swiped right. 134px",
+        ),
         (
             1,
             vec![Right, Left],
-            "LEFT_LOW",
+            "tell(d.root, [0, DIRS",
             "Swiped left. A flick, at 10",
         ),
         (
             2,
             vec![Right, Left],
-            "_ => None",
+            "if (!dir",
             "Sprang back. 44° is between right and up.",
         ),
         (
             3,
             vec![Right, Left, Down],
-            "DOWN_LOW",
+            "if (dir === 'down')",
             "Undo. The last card",
         ),
     ] {
         let end = end_of(scene, 2);
         assert_eq!(end.log, log);
+        assert!(end.line.is_some(), "scene {scene}");
         assert_eq!(end.line, CODE.line(line, 0), "scene {scene}");
         assert!(end.words.starts_with(words), "{}", end.words);
         assert!(end.cards.iter().all(|card| !card.is_up), "{:?}", end.cards);
