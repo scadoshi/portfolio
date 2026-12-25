@@ -2447,18 +2447,10 @@ html:not(.js) .demo-controls {
 :is(.demo-crash, .demo-lookup) {
     --under: var(--space-2);
     --between: var(--space-4);
-    --label-lines: 3;
     min-height: calc(
-        var(--label-lines) * 1.125rem + 3 * var(--under) + var(--space-4) + var(--between)
+        3 * 1.125rem + 3 * var(--under) + var(--space-4) + var(--between)
         + 2 * var(--demo-entry) + 2.5rem + 4 * var(--demo-entry) + 5 * 0.125rem
     );
-}
-
-/* Here a label over the files takes a second line. */
-@container (max-width: 18.5rem) {
-    :is(.demo-crash, .demo-lookup) {
-        --label-lines: 4;
-    }
 }
 
 .demo-log {
