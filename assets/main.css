@@ -2127,7 +2127,18 @@ html:not(.js) .demo-controls {
     grid-column: 2 / -1;
 }
 
+/* The first place is never narrower than its label, so the arrow and the word share a line. What
+   the row under them holds has no say in it. */
+.demo-store dl:not(.demo-lookup) .demo-pair {
+    grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, 1fr));
+}
+
+.demo-store dl:not(.demo-lookup) .demo-pair dt {
+    white-space: nowrap;
+}
+
 .demo-store .demo-pair dd {
+    contain: inline-size;
     grid-column: 1 / -1;
     margin-bottom: var(--space-4);
 }
