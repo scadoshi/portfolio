@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow};
 
 use crate::components::demo_motion::{
-    Change, Characters, Entrance, Flight, Nudge, byte_count, use_count, use_moves,
+    Arrow, Change, Characters, Entrance, Flight, byte_count, use_count, use_moves,
 };
 use crate::components::demo_player::{
     self, CHEVRON_RIGHT, Cue, EASE, Heading, Label, Player, Script,
@@ -399,17 +399,6 @@ fn Packet(size: usize) -> Element {
     }
 }
 
-/// The arrow from the reads down into the buffer. It nudges down while a read's bytes pour;
-/// `arrival` is that read, and its visit.
-#[component]
-fn IntoBuffer(arrival: (u32, usize)) -> Element {
-    rsx! {
-        for (visit, read) in [arrival] {
-            Nudge { key: "{visit}-{read}", path: ARROW_DOWN }
-        }
-    }
-}
-
 /// A part the parser has finished.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Part {
@@ -594,7 +583,7 @@ fn State(
                 },
             }
             dt {
-                IntoBuffer { arrival: (visit, step.read) }
+                Arrow { path: ARROW_DOWN }
                 Count { change: Change { from, to, id } }
             }
             dd {

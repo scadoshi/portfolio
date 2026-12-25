@@ -610,12 +610,11 @@ pub(crate) fn use_moment(
     (turn, pictures)
 }
 
-/// An arrow beside a label, which nudges the way it points once when it comes onto the page.
+/// An arrow beside a label.
 #[component]
-pub(crate) fn Nudge(path: &'static str) -> Element {
-    let moves = use_moves();
+pub(crate) fn Arrow(path: &'static str) -> Element {
     rsx! {
-        span { class: "demo-into", class: if moves { "demo-nudge" },
+        span { class: "demo-into",
             DockIcon { path }
         }
     }

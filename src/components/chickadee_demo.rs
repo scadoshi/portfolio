@@ -3,9 +3,9 @@ use std::collections::BTreeSet;
 use dioxus::prelude::*;
 use orangui::icons::{ARROW_DOWN, ARROW_UP, CHEVRON_LEFT, ExternalArrow};
 
-use crate::chickadee_demo::{Act, SCENES, Step, Stored, Tile};
+use crate::chickadee_demo::{Act, Command, SCENES, Step, Stored, Tile};
 use crate::components::demo_motion::{
-    Change, Characters, Entrance, Nudge, aim, byte_count, use_count, use_moves,
+    Arrow, Change, Characters, Entrance, aim, byte_count, use_count, use_moves,
 };
 use crate::components::demo_player::{Cue, Heading, Place, Player, Script};
 use crate::components::layers::{Laid, use_layers};
@@ -56,7 +56,7 @@ enum Look {
     Plain,
     /// It was just taken off the heap.
     Picked,
-    /// It was read or ruled out, and only its text is left.
+    /// It was read or ruled out, and its text is muted.
     Spent,
     /// It is struck out and falls away.
     Dropped,
@@ -73,11 +73,13 @@ enum From {
     Right(u32),
     /// The element with this `data-place`, after that many milliseconds.
     Place(String, u32),
+    /// The same, for an entry in a file. It has no fill there and gets one on the way.
+    File(String, u32),
 }
 
 /// An entry in the place it has now. Where it came from only counts when it joins the page.
 #[component]
-fn Entry(text: String, look: Look, from: From) -> Element {
+fn Entry(tile: Tile, look: Look, from: From) -> Element {
     let moves = use_moves();
     let from = use_hook(|| if moves { from } else { From::Nowhere });
     let (class, style) = match &from {
@@ -85,6 +87,7 @@ fn Entry(text: String, look: Look, from: From) -> Element {
         From::Right(wait) => ("demo-enter", format!("--demo-wait: {wait}ms")),
         // The flight sets its own style once it knows how far it goes.
         From::Place(..) => ("demo-flight", String::new()),
+        From::File(..) => ("demo-flight demo-fills", String::new()),
     };
     let look_class = match look {
         Look::Plain => "",
@@ -94,30 +97,49 @@ fn Entry(text: String, look: Look, from: From) -> Element {
         Look::Leaving => "demo-leaving",
     };
     let is_out = matches!(look, Look::Dropped | Look::Leaving);
-    let total = text.chars().count();
+    let entrance = if look == Look::Dropped {
+        Entrance::Fall
+    } else {
+        Entrance::Still
+    };
+    let Tile { command, text, .. } = tile;
+    let word = command.map(Command::word);
+    let label = word.map_or_else(|| text.clone(), |word| format!("{word} {text}"));
     rsx! {
         div {
             class,
             style: (!style.is_empty()).then_some(style),
             onmounted: move |event| {
-                if let From::Place(place, wait) = &from {
+                if let From::Place(place, wait) | From::File(place, wait) = &from {
                     aim(&event, &format!("[data-place='{place}']"), *wait);
                 }
             },
             div {
                 class: "demo-entry {look_class}",
                 role: "img",
-                aria_label: "{text}",
+                aria_label: "{label}",
                 aria_hidden: is_out.then_some("true"),
-                Characters {
-                    text: text.clone(),
-                    first: 0,
-                    total,
-                    entrance: if look == Look::Dropped { Entrance::Fall } else { Entrance::Still },
-                    bad: None,
+                if let Some(word) = word {
+                    span {
+                        class: "demo-command",
+                        class: if command == Some(Command::Delete) { "demo-error" },
+                        Letters { text: word, entrance }
+                    }
+                }
+                span {
+                    Letters { text, entrance }
                 }
             }
         }
+    }
+}
+
+/// A line of an entry, each letter in a box of its own so it can fall.
+#[component]
+fn Letters(text: String, entrance: Entrance) -> Element {
+    let total = text.chars().count();
+    rsx! {
+        Characters { text, first: 0, total, entrance, bad: None }
     }
 }
 
@@ -143,15 +165,15 @@ fn Seats(name: &'static str, seats: Vec<Seat>) -> Element {
                     key: "{tile.file:?}-{tile.text}",
                     class: "demo-seat",
                     style: "--demo-at: {at}",
-                    Entry { text: tile.text, look, from }
+                    Entry { tile, look, from }
                 }
             }
         }
     }
 }
 
-/// A file: its number, its size, and a block as tall as its bytes with the entries in it. The
-/// block of a new one grows while its entries fly down from the table.
+/// A file: its number, its size, and a block as tall as the entries in it. The block of a new one
+/// grows while its entries fly down from the table.
 #[component]
 fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Element {
     let grows = use_moves() && use_hook(|| is_new);
@@ -162,7 +184,7 @@ fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Ele
             class: "demo-seat demo-stored",
             class: if file.is_gone { "demo-toppled" },
             class: if is_ruled_out { "demo-refuses" },
-            style: "--demo-at: {number}; --demo-size: {size}",
+            style: "--demo-at: {number}",
             aria_hidden: file.is_gone.then_some("true"),
             div { class: "demo-stored-name", class: if grows { "demo-appear" },
                 "File {number}"
@@ -176,7 +198,7 @@ fn FileBlock(file: Stored, is_on: bool, is_ruled_out: bool, is_new: bool) -> Ele
                 for (i, tile) in file.tiles.into_iter().enumerate() {
                     div { key: "{i}", "data-place": "file-{number}-{i}",
                         Entry {
-                            text: tile.text,
+                            tile,
                             look: if i < file.read { Look::Spent } else { Look::Plain },
                             from: if grows {
                                 From::Place(format!("table-{i}"), stagger(i))
@@ -221,7 +243,7 @@ fn origin(step: &Step, tile: &Tile, wait: u32) -> From {
         let i = file.tiles.iter().position(|other| other.key == tile.key)?;
         Some(format!("file-{number}-{i}"))
     });
-    place.map_or(From::Nowhere, |place| From::Place(place, wait))
+    place.map_or(From::Nowhere, |place| From::File(place, wait))
 }
 
 /// The entry being dealt with and the ones behind it, in one row so one can slide to the other.
@@ -343,19 +365,9 @@ fn State(view: View) -> Element {
     }
 }
 
-/// An arrow that nudges each time `moved` is a new number.
-#[component]
-fn Arrow(path: &'static str, moved: usize) -> Element {
-    rsx! {
-        for moved in [moved] {
-            Nudge { key: "{moved}", path }
-        }
-    }
-}
-
 /// A label over the row of entries, laid over the others that come in its place.
 #[component]
-fn Labels(all: [Label; 3], now: usize, moved: usize) -> Element {
+fn Labels(all: [Label; 3], now: usize) -> Element {
     rsx! {
         dt { class: "demo-laid",
             for (i, (text, path)) in all.into_iter().enumerate() {
@@ -364,7 +376,7 @@ fn Labels(all: [Label; 3], now: usize, moved: usize) -> Element {
                     class: (i != now).then_some("demo-unsaid"),
                     aria_hidden: (i != now).then_some("true"),
                     if let Some(path) = path {
-                        Arrow { path, moved }
+                        Arrow { path }
                     }
                     "{text}"
                 }
@@ -385,20 +397,6 @@ fn Entries(view: View) -> Element {
     let now = labels(step.act);
     let steps = SCENES.iter().flat_map(|scene| &scene.steps);
     let says: BTreeSet<_> = steps.map(|step| step.says.clone()).collect();
-    // The step each arrow last had something to point out at.
-    let mut arrows = use_hook(|| CopyValue::new([0_usize; 4]));
-    let moving = [
-        step.act == Act::Pop,
-        matches!(step.act, Act::Fill | Act::Refill | Act::Found),
-        matches!(step.act, Act::Write | Act::Keep),
-        matches!(step.act, Act::Flush | Act::Save | Act::RuledOut),
-    ];
-    for (arrow, moves) in arrows.write().iter_mut().zip(moving) {
-        if moves {
-            *arrow = index;
-        }
-    }
-    let [popped, raised, tabled, stored] = *arrows.read();
     let to = on_disk(step);
     let change = Change {
         from: last.map_or(to, on_disk),
@@ -420,17 +418,17 @@ fn Entries(view: View) -> Element {
         }
         dl {
             div { class: "demo-pair",
-                Labels { all: CURRENT, now, moved: popped }
-                Labels { all: WAITING, now, moved: raised }
+                Labels { all: CURRENT, now }
+                Labels { all: WAITING, now }
                 Seats { name: "queue", seats: queue(step, last) }
             }
             dt {
-                Arrow { path: ARROW_DOWN, moved: tabled }
+                Arrow { path: ARROW_DOWN }
                 "Table in memory"
             }
             Seats { name: "table", seats: table.collect::<Vec<_>>() }
             dt {
-                Arrow { path: ARROW_DOWN, moved: stored }
+                Arrow { path: ARROW_DOWN }
                 OnDisk { change }
             }
             dd { class: "demo-disk",

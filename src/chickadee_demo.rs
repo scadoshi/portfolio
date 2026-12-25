@@ -186,9 +186,28 @@ impl Act {
     }
 }
 
+/// What an entry does to its key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Command {
+    Set,
+    Delete,
+}
+
+impl Command {
+    /// The word over the entry's own.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Self::Set => "set",
+            Self::Delete => "del",
+        }
+    }
+}
+
 /// An entry on its way through the demo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Tile {
+    /// What it does. None for a key a read wants, which is no entry.
+    pub command: Option<Command>,
     pub key: String,
     /// What it shows: "and then", "car gone", or a key alone when a read wants it.
     pub text: String,
@@ -199,7 +218,9 @@ pub(crate) struct Tile {
 impl Tile {
     fn new(entry: &Entry, file: Option<usize>) -> Self {
         let key = entry.key();
+        let command = entry.value().map_or(Command::Delete, |_| Command::Set);
         Self {
+            command: Some(command),
             key: key.to_string(),
             text: format!("{key} {}", entry.value().unwrap_or("gone")),
             file,
@@ -510,6 +531,7 @@ fn run() -> Option<Vec<Scene>> {
 
     let mut stage = Stage {
         current: Some(Tile {
+            command: None,
             key: WANTED.to_string(),
             text: WANTED.to_string(),
             file: None,
