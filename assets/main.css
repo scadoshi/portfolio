@@ -2680,7 +2680,7 @@ html:not(.js) .demo-controls {
     height: 100%;
     overflow: auto hidden;
     font-size: 0.875rem;
-    line-height: 21px;
+    line-height: 1.5;
     scrollbar-width: none;
 }
 
@@ -2692,15 +2692,14 @@ html:not(.js) .demo-controls {
 .advent-code .demo-line.demo-tall {
     box-sizing: border-box;
     width: 64ch;
-    height: 42px;
+    height: 3em;
     padding-left: 4ch;
     text-indent: -4ch;
     white-space: pre-wrap;
 }
 
-.advent-code .demo-band.demo-tall,
-.advent-bridge.demo-tall {
-    height: 42px;
+.advent-code .demo-band.demo-tall {
+    height: 3em;
 }
 
 /* The running line's band, on over the gap between the panels. */
@@ -2713,6 +2712,10 @@ html:not(.js) .demo-controls {
     background: var(--demo-lit);
     transform: translateY(calc(var(--line) * 21px));
     transition: transform var(--demo-in);
+}
+
+.advent-bridge.demo-tall {
+    height: 42px;
 }
 
 /* One over the other, each scrolled to its running line. */
@@ -2742,8 +2745,15 @@ html:not(.js) .demo-controls {
     }
 
     .advent-code .demo-code .code-content code {
-        transform: translateY(calc(var(--demo-above) * -21px));
+        transform: translateY(calc(var(--demo-above) * -1.5em));
         transition: transform var(--demo-in);
+    }
+}
+
+/* A phone's code is as small here as in the other demos. */
+@media (max-width: 40rem) {
+    .advent-code .demo-code .code-content {
+        font-size: 0.75rem;
     }
 }
 

@@ -159,6 +159,8 @@ struct Picture {
 struct Sizes {
     /// An input number's width, height and the gap between two.
     number: (f64, f64, f64),
+    /// Where the input stands.
+    input: f64,
     /// Where the lanes' copies of the input stand.
     lane: f64,
     /// Where the two parts stand.
@@ -173,6 +175,7 @@ struct Sizes {
 
 const WIDE: Sizes = Sizes {
     number: (44.0, 34.0, 8.0),
+    input: TOP,
     lane: 92.0,
     rows: [158.0, 212.0],
     answer: (60.0, 38.0),
@@ -184,6 +187,7 @@ const WIDE: Sizes = Sizes {
 
 const NARROW: Sizes = Sizes {
     number: (24.0, 26.0, 4.0),
+    input: 16.0,
     lane: 84.0,
     rows: [178.0, 246.0],
     answer: (42.0, 32.0),
@@ -193,7 +197,7 @@ const NARROW: Sizes = Sizes {
     door: (128.0, 34.0),
 };
 
-/// The input and Advent of Code stand on this line.
+/// Advent of Code stands on this line, and so do a wide page's input and the last scene's names.
 const TOP: f64 = 20.0;
 
 impl Picture {
@@ -337,7 +341,7 @@ impl Picture {
         };
         let left = self.number_x(0, middle) - self.number_size().0 / 2.0 - 10.0;
         let ink = (Size::Body, Tone::Muted);
-        self.text((left, TOP), "Input", ink, Anchor::End, label);
+        self.text((left, self.sizes().input), "Input", ink, Anchor::End, label);
         for (i, value) in (0u32..).zip(NUMBERS) {
             let late = f64::from(i) * 0.08;
             let into = self.span(16.0 + late, 17.0 + late);
@@ -347,7 +351,7 @@ impl Picture {
                     (f64::from(i) - 2.5).mul_add(12.0, middle),
                     into,
                 ),
-                mix(TOP, self.sizes().solver.0, into),
+                mix(self.sizes().input, self.sizes().solver.0, into),
             );
             self.number(at, value, 0.0, 1.0 - over(into, 0.55, 0.95));
         }
@@ -382,7 +386,7 @@ impl Picture {
             let middle = self.width / 2.0;
             let at = (
                 mix(self.number_x(i, middle), self.number_x(i, lane), gone),
-                mix(TOP, self.sizes().lane, gone) - lift,
+                mix(self.sizes().input, self.sizes().lane, gone) - lift,
             );
             let shown = kept * 0.6f64.mul_add(-hushed, 1.0) * (gone * 8.0).min(1.0);
             self.number(at, value, added.max(picked), shown);
