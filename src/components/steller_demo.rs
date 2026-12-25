@@ -461,7 +461,7 @@ fn Parts(parts: Vec<Part>, before: usize) -> Element {
     }
 }
 
-/// The parser's answer, colored by [`tone`].
+/// The parser's answer in a tile, colored by [`tone`].
 #[component]
 fn Answer(answer: Option<String>) -> Element {
     rsx! {
@@ -469,7 +469,7 @@ fn Answer(answer: Option<String>) -> Element {
             for layer in use_layers(answer, |old, new| old.is_none() && new.is_some()) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
                     if let Some(answer) = &layer.value {
-                        div { class: "{tone(answer)} demo-arrive", "{answer}" }
+                        div { class: "demo-answer {tone(answer)} demo-arrive", "{answer}" }
                     }
                 }
             }
@@ -486,7 +486,7 @@ struct Sent {
     value: Option<String>,
 }
 
-/// What the client gets, a line each. An error drops in from above. The OK is the last part's
+/// What the client gets, a tile each. An error drops in from above. The OK is the last part's
 /// chip, come all the way through.
 #[component]
 fn Replies(sent: Sent) -> Element {
@@ -496,8 +496,8 @@ fn Replies(sent: Sent) -> Element {
             for layer in use_layers(sent, continues) {
                 div { key: "{layer.id}", class: layer.class(), aria_hidden: layer.hidden(),
                     for (i, reply) in layer.value.replies.iter().enumerate() {
-                        div { key: "{i}", class: tone(reply),
-                            if let Some(value) = layer.value.value.clone().filter(|_| tone(reply) == "demo-ok") {
+                        if let Some(value) = layer.value.value.clone().filter(|_| tone(reply) == "demo-ok") {
+                            div { key: "{i}", class: "demo-answer {tone(reply)}",
                                 Flight {
                                     class: "",
                                     face_class: "tag tag-fact",
@@ -505,9 +505,9 @@ fn Replies(sent: Sent) -> Element {
                                     face: value,
                                     label: reply.clone(),
                                 }
-                            } else {
-                                Landing { reply: reply.clone() }
                             }
+                        } else {
+                            Landing { key: "{i}", reply: reply.clone() }
                         }
                     }
                 }
@@ -521,7 +521,7 @@ fn Replies(sent: Sent) -> Element {
 fn Landing(reply: String) -> Element {
     let moves = use_moves();
     rsx! {
-        div { class: if moves { "demo-land" }, "{reply}" }
+        div { class: "demo-answer {tone(&reply)}", class: if moves { "demo-land" }, "{reply}" }
     }
 }
 

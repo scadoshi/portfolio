@@ -1872,12 +1872,65 @@ html:not(.js) .demo-controls {
     min-height: var(--chip-h);
 }
 
+/* An answer's tile is as wide as its words. */
+.demo-answer {
+    padding: var(--answer-pad) 0.7rem;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
+    color: color-mix(in srgb, var(--text-primary) var(--text-keep, 100%), var(--answer-end));
+}
+
+.demo-answer.demo-ok {
+    color: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep), var(--answer-end));
+}
+
+.demo-answer.demo-error {
+    background: color-mix(in srgb, var(--ink-color-error, var(--color-error)) 18%, var(--bg-primary));
+    color: color-mix(in srgb, var(--ink-color-error, var(--color-error)) var(--error-keep), var(--answer-end));
+}
+
+/* An answer reads at 4.5:1 or more on its tile. Each theme moves its text, green and red toward
+   white or black, by the share each can keep. Each row keeps the room its tiles take when full. */
 .demo-text {
-    min-height: 1.5em;
+    --answer-pad: 0.3rem;
+    --answer-gap: var(--space-2);
+    min-height: calc(1.5em + 2 * var(--answer-pad));
+    --answer-end: white;
+    --ok-keep: 95%;
+    --error-keep: 91%;
+}
+
+:where(.theme-wrapper[class$="-light"]) .demo-text {
+    --answer-end: black;
+    --ok-keep: 98%;
+    --error-keep: 97%;
+}
+
+.theme-ayu-light .demo-text { --ok-keep: 62%; --error-keep: 76%; }
+.theme-catppuccin-light .demo-text { --ok-keep: 67%; --error-keep: 85%; }
+.theme-everforest-light .demo-text { --text-keep: 90%; --ok-keep: 62%; --error-keep: 65%; }
+.theme-rose-pine-light .demo-text { --ok-keep: 69%; --error-keep: 79%; }
+.theme-solarized-light .demo-text { --text-keep: 85%; --ok-keep: 70%; --error-keep: 82%; }
+.theme-tokyo-night-light .demo-text { --text-keep: 88%; --ok-keep: 82%; --error-keep: 67%; }
+
+/* The OK's tile comes with its words, once the chip it was has gone. */
+.demo-answer:has(> .demo-flight:not(.demo-landed)) {
+    animation: demo-tile-late 560ms linear backwards;
+}
+
+@keyframes demo-tile-late {
+    from, 80% { background-color: transparent; }
+}
+
+.demo-text > .layer {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--answer-gap);
 }
 
 .demo-replies {
-    min-height: 3em;
+    min-height: calc(var(--reply-lines, 2) * 1.5em + 4 * var(--answer-pad) + var(--answer-gap));
 }
 
 .demo .demo-note {
@@ -1905,7 +1958,7 @@ html:not(.js) .demo-controls {
     }
 
     .demo-replies {
-        min-height: 4.5em;
+        --reply-lines: 3;
     }
 
     .demo-code .code-content {
@@ -1986,7 +2039,7 @@ html:not(.js) .demo-controls {
     }
 
     .demo-replies {
-        min-height: 4.5em;
+        --reply-lines: 3;
     }
 }
 
