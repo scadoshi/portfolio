@@ -1,14 +1,12 @@
 use std::ops::Range;
 
 use dioxus::prelude::*;
-use orangui::icons::{ARROW_DOWN, DockIcon, ExternalArrow};
+use orangui::icons::{ARROW_DOWN, ARROW_RIGHT, DockIcon, ExternalArrow};
 
 use crate::components::demo_motion::{
     Arrow, Change, Characters, Entrance, Flight, byte_count, use_count, use_moves,
 };
-use crate::components::demo_player::{
-    self, CHEVRON_RIGHT, Cue, EASE, Heading, Label, Player, Script,
-};
+use crate::components::demo_player::{self, Cue, EASE, Heading, Label, Player, Script};
 #[cfg(test)]
 use crate::components::demo_player::{WINDOW, window_start};
 use crate::components::layers::use_layers;
@@ -382,14 +380,14 @@ fn Reads(arrivals: Arrivals) -> Element {
     }
 }
 
-/// One read: its size, on a fill once it has arrived, after the chevron from the read before it.
+/// One read: its size, on a fill once it has arrived, after the arrow from the read before it.
 /// `place` counts the reads before it.
 #[component]
 fn ReadSize(size: usize, is_arrived: bool, place: usize) -> Element {
     rsx! {
         if place > 0 {
             span { class: "demo-then", class: if !is_arrived { "demo-ahead" },
-                DockIcon { path: CHEVRON_RIGHT }
+                DockIcon { path: ARROW_RIGHT }
             }
         }
         div {

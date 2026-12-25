@@ -21,7 +21,7 @@ pub(crate) const EASE: u32 = 240;
 /// The pause icon, two bars drawn as the kit's icons are.
 const PAUSE: &str = "M8 5v14M16 5v14";
 /// A chevron pointing right, the kit's `CHEVRON_LEFT` turned around.
-pub(crate) const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
+const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
 
 /// What the controls say about a scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
