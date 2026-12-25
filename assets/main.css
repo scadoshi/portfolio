@@ -3569,12 +3569,11 @@ html:not(.js) .demo-controls {
 
 .upsee-limit {
     position: absolute;
-    right: -2.25rem;
-    left: 0;
-    padding-left: calc(100% - 1.75rem);
+    inset-inline: 0 -2.375rem;
     color: var(--desk-muted);
     font-size: 0.75rem;
     line-height: 1rem;
+    text-align: right;
     transform: translateY(-50%);
 }
 
@@ -3582,8 +3581,7 @@ html:not(.js) .demo-controls {
     content: "";
     position: absolute;
     top: 50%;
-    right: 2.25rem;
-    left: 0;
+    inset-inline: 0 2.375rem;
     border-top: 1px dashed color-mix(in srgb, var(--text-primary) 40%, var(--bg-primary));
 }
 
@@ -3605,7 +3603,7 @@ html:not(.js) .demo-controls {
    picture between them. */
 @media (min-width: 56rem) {
     .demo-stage:has(> .upsee) {
-        grid-template: "says says" auto "code see" auto "past past" auto / minmax(0, 1fr) minmax(0, 33.75rem);
+        grid-template: "says says" auto "code see" auto "past past" auto / minmax(0, 1fr) minmax(0, 34.25rem);
         row-gap: var(--space-3);
     }
 
