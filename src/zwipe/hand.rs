@@ -31,6 +31,8 @@ pub(crate) enum Step {
     Speed,
     Flick,
     Aim,
+    /// The way is asked for. [`Step::Way`] is the answer.
+    Asked,
     Angle,
     Near,
     Nearest,
@@ -45,6 +47,8 @@ pub(crate) enum Step {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub(crate) struct Values {
+    /// Where the card is from its press, across and down, in pixels.
+    pub moved: Option<(f64, f64)>,
     /// How far the card is from its press, in pixels.
     pub dist: Option<f64>,
     /// How fast it went, in pixels per second, flick or not.
@@ -56,6 +60,8 @@ pub(crate) struct Values {
     /// The angle, in degrees up from the right.
     pub angle: Option<f64>,
     pub way: Option<Swipe>,
+    /// How many frames the flight is drawn from.
+    pub path: Option<u32>,
 }
 
 /// What a release came to, or would come to.
@@ -68,6 +74,9 @@ pub(crate) struct Answer {
     told: Option<Vec<f64>>,
     /// The points of a thrown card's path: across, down and the turn.
     flown: Option<Vec<(f64, f64, f64)>>,
+    /// What the held card last told the dock: the way it leans, by the app's number for it, and how
+    /// much of the way it has gone.
+    lean: (u8, f64),
 }
 
 impl Answer {
@@ -75,6 +84,19 @@ impl Answer {
     pub(crate) fn swipe(&self) -> Option<Swipe> {
         let is_swipe = self.told.as_ref()?.first().is_some_and(|kind| *kind < 0.5);
         self.values.way.filter(|_| is_swipe)
+    }
+
+    /// The way the held card leaned, if any, and its share of the way, from 0 to 1.
+    pub(crate) fn lean(&self) -> (Option<Swipe>, f64) {
+        let (way, share) = self.lean;
+        let way = match way {
+            0 => Some(Swipe::Left),
+            1 => Some(Swipe::Right),
+            2 => Some(Swipe::Up),
+            3 => Some(Swipe::Down),
+            _ => None,
+        };
+        (way, share)
     }
 
     /// Whether the app took it for a tap.

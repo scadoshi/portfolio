@@ -1,5 +1,5 @@
 //! The Zwipe page's demo: a pile of cards that a played finger or the visitor's own throws, the
-//! numbers the app's rule reads off the drag, and the rule.
+//! numbers the app's rule reads off the drag, and the rule as it runs.
 
 use std::rc::Rc;
 
@@ -8,12 +8,13 @@ use dioxus::html::input_data::MouseButton;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
-use crate::components::demo_motion::{self, Picture};
-use crate::components::demo_player::{Panel, Place, Player};
+use crate::components::code_block;
+use crate::components::demo_motion::{self, Motion, Picture};
+use crate::components::demo_player::{self, Place, Player};
 use crate::components::layers::{Fading, Layer};
 use crate::zwipe::flight::{Pose, Room};
 use crate::zwipe::hand::{self, Swipe};
-use crate::zwipe_demo::{self, CODE, Card, Reading, Sight, Stage, Turn, YOURS, Zwipe};
+use crate::zwipe_demo::{self, CODE, Card, Ran, Reading, Run, Sight, Stage, Turn, YOURS, Zwipe};
 
 /// How often a card on the move is drawn, in milliseconds.
 const FRAME: u32 = 16;
@@ -361,6 +362,126 @@ fn Counts(log: Vec<Swipe>) -> Element {
     }
 }
 
+/// What a line holds as it runs. It keeps its last words while it fades out.
+#[component]
+fn Value(text: Option<String>) -> Element {
+    let mut last = use_hook(|| CopyValue::new(String::new()));
+    let is_on = text.is_some();
+    if let Some(text) = text {
+        last.set(text);
+    }
+    let words = last.read().clone();
+    rsx! {
+        if !words.is_empty() {
+            b { class: "zwipe-value", class: if is_on { "zwipe-on" }, aria_hidden: !is_on, "{words}" }
+        }
+    }
+}
+
+/// The app's lines, with the running one lit and what each has worked out beside it. A release
+/// lights its lines one after the other when the page has just shown its card held, in the same
+/// `picture`. One that is shown outright has them all.
+#[component]
+fn Rule(run: Run, picture: u32) -> Element {
+    /// How long a line stays lit before the next one that ran, in milliseconds.
+    const LINE_MS: u32 = 170;
+    let motion = use_context::<Motion>();
+    // The picture a card is held in, or was let go in, and how many lines have lit since.
+    let mut walk = use_signal(|| None::<(u32, usize)>);
+    let mut walking = use_signal(|| None::<Task>);
+    let (is_held, count) = match &run {
+        Run::Idle => (false, 0),
+        Run::Held(_) => (true, 0),
+        Run::Released(lines) => (false, lines.len()),
+    };
+    use_effect(use_reactive!(|(is_held, count, picture)| {
+        if let Some(task) = walking.take() {
+            task.cancel();
+        }
+        if is_held {
+            walk.set(Some((picture, 1)));
+            return;
+        }
+        let is_walk = walk.peek().is_some_and(|(held, _)| held == picture);
+        if count == 0 || !is_walk || demo_motion::is_reduced() {
+            walk.set(None);
+            return;
+        }
+        walking.set(Some(spawn(async move {
+            for lit in 2..=count {
+                let speed = *motion.speed.peek();
+                TimeoutFuture::new(speed.wait(LINE_MS)).await;
+                while *motion.held.peek() {
+                    TimeoutFuture::new(FRAME).await;
+                }
+                walk.set(Some((picture, lit)));
+            }
+        })));
+    }));
+    let ran: &[Ran] = match &run {
+        Run::Idle => &[],
+        Run::Held(lines) => lines,
+        Run::Released(lines) => {
+            let lit = walk()
+                .filter(|(held, _)| *held == picture && !demo_motion::is_reduced())
+                .map_or(lines.len(), |(_, lit)| lit);
+            lines.get(..lit).unwrap_or(lines)
+        }
+    };
+    let lit = if is_held { ran.first() } else { ran.last() };
+    let line = lit.map(|ran| ran.line);
+    // A line can run twice: the last time counts.
+    let value = |line: usize| {
+        let ran = ran.iter().rev().find(|ran| ran.line == line)?;
+        ran.value.clone()
+    };
+    let html = code_block::highlighted(CODE.code);
+    let mut marked = html.map(|html| html.split('\n'));
+    let mut lines = Vec::new();
+    for (i, plain) in CODE.code.lines().enumerate() {
+        lines.push((i, marked.as_mut().and_then(Iterator::next), plain, value(i)));
+    }
+    let rows = lines.len();
+    let at = line.unwrap_or_default();
+    let above = demo_player::window_start(at, rows);
+    let below = rows.saturating_sub(above.saturating_add(demo_player::WINDOW));
+    rsx! {
+        div { class: "demo-code", style: "--demo-lines: {rows}",
+            div { class: "demo-file", {CODE.file} }
+            div { class: "code-block",
+                div {
+                    class: "demo-function",
+                    style: "--demo-line: {at}; --demo-above: {above}; --demo-below: {below}",
+                    pre {
+                        class: "code-content scroll-fade-x",
+                        // It only takes focus where it scrolls, and there the arrow keys scroll it.
+                        onkeydown: |event| event.stop_propagation(),
+                        code { class: "language-{CODE.lang}",
+                            if line.is_some() {
+                                span { class: "demo-band" }
+                            }
+                            for (i, html, plain, value) in lines {
+                                span {
+                                    key: "{i}",
+                                    class: "demo-line",
+                                    class: if line == Some(i) { "demo-lit" },
+                                    if let Some(html) = html {
+                                        span { dangerous_inner_html: html }
+                                    } else {
+                                        span { "{plain}" }
+                                    }
+                                    Value { text: value }
+                                    "\n"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The rule, the pile and the numbers, at a place. A press on the top card is the visitor's at any
 /// time, a played scene's included.
 #[component]
@@ -547,12 +668,14 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
             clock.set(now());
         }
     };
-    let last = shown.last().map(|shown| shown.sight.clone());
-    let (words, line) = last.map_or((String::new(), None), |sight| (sight.words, sight.line));
+    let (words, run, picture) = shown.last().map_or_else(
+        || (String::new(), Run::Idle, 0),
+        |shown| (shown.sight.words.clone(), shown.sight.run.clone(), shown.id),
+    );
     let lean = over().map(|(x, y)| format!("--zwipe-x: {x:.3}; --zwipe-y: {y:.3}"));
 
     rsx! {
-        Panel { code: &CODE, line, lines: CODE.code.lines().count(), tall: None }
+        Rule { run, picture }
         div { class: "demo-state zwipe",
             div { class: "demo-says zwipe-says", Fading { text: words } }
             div { class: "zwipe-area",

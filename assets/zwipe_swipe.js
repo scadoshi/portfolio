@@ -1,7 +1,7 @@
 // Zwipe's swipe, as the app runs it. Everything under "Zwipe's own code" is cut from the app
 // (330c820f, components/src/card_motion.rs and dynamic_swipe.rs) and a test holds it there word for
-// word. The lines that start with `ran(` are this page's: each hands out what the app's code has
-// just worked out, and leaves it as it was.
+// word. The lines that start with `ran(` are this page's: each says that a line of the app's has run
+// and hands out what it has just worked out, and leaves it as it was.
 //
 // `zwipeSwipe()` gives a hand that drags one card. Points are in the window's pixels, times in
 // milliseconds. `would` and `release` give JSON: the lines that ran, in order, with their values,
@@ -78,6 +78,7 @@ window.zwipeSwipe = () => {
 
   // The direction a release points, or null in the dead zone between two.
   const sector = (x, y) => {
+    ran('asked');
     const a = (Math.atan2(-y, x) * 180) / Math.PI;
     ran('angle', a);
     const near = (c) => Math.abs(((a - c + 540) % 360) - 180) <= SECTOR;

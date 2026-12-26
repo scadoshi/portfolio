@@ -10,7 +10,7 @@ use crate::zwipe::hand::{Answer, Hand, Step, Swipe};
 
 /// What runs while a card is held and when it is let go, in the app's own lines.
 pub(crate) static CODE: Excerpt = Excerpt {
-    file: "card_motion.rs and dynamic_swipe.rs",
+    file: "The JavaScript in dynamic_swipe.rs",
     lang: "javascript",
     code: "addEventListener('pointermove', (e) => {
   // ...
@@ -290,8 +290,6 @@ pub(crate) struct Reading {
     pub is_flick: bool,
     /// Whether it is far or fast enough.
     is_enough: bool,
-    /// The step the app's release ended on.
-    last: Option<Step>,
 }
 
 impl Reading {
@@ -307,7 +305,6 @@ impl Reading {
             way: values.way,
             is_flick: values.flick.is_some(),
             is_enough: values.aim.is_some(),
-            last: answer.lines.last().copied(),
         }
     }
 
@@ -320,15 +317,7 @@ impl Reading {
 
     /// The angle as the page writes it, in whole degrees.
     pub(crate) fn angle(&self) -> Option<String> {
-        let whole = self.degrees?.round();
-        let whole = if whole <= -180.0 { 180.0 } else { whole + 0.0 };
-        Some(format!("{whole:.0}°"))
-    }
-
-    /// The line of [`CODE`] the app's release ended on; `None` for a tap.
-    fn line(&self) -> Option<usize> {
-        self.degrees?;
-        CODE.line(shown(self.last?), 0)
+        self.degrees.map(whole_degrees)
     }
 
     /// The two directions it is between: "right and up".
@@ -382,6 +371,102 @@ impl Reading {
     }
 }
 
+/// A line of [`CODE`] that ran, and what it worked out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Ran {
+    pub line: usize,
+    pub value: Option<String>,
+}
+
+/// What runs in [`CODE`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Run {
+    /// Nothing, or a tap, whose lines are left out.
+    #[default]
+    Idle,
+    /// The move handler, over and over, while a card is held. The first line is the lit one.
+    Held(Vec<Ran>),
+    /// The release, once, in the order its lines ran.
+    Released(Vec<Ran>),
+}
+
+impl Run {
+    /// The move handler's lines, with where the card is and how it leans.
+    fn held(answer: &Answer) -> Self {
+        let (way, share) = answer.lean();
+        let share = format!("{:.0}%", share * 100.0);
+        let lean = way.map_or_else(|| share.clone(), |way| format!("{} {share}", name(way)));
+        let lines = [
+            ("drag.x = e.clientX", answer.values.moved.map(pair)),
+            ("lean(drag", Some(lean)),
+        ];
+        Self::Held(
+            lines
+                .into_iter()
+                .filter_map(|(text, value)| {
+                    let line = CODE.line(text, 0)?;
+                    Some(Ran { line, value })
+                })
+                .collect(),
+        )
+    }
+
+    /// The release that gave `answer`.
+    fn released(answer: &Answer) -> Self {
+        if answer.is_tap() {
+            return Self::Idle;
+        }
+        let mut lines: Vec<Ran> = Vec::new();
+        for step in &answer.lines {
+            let Some(line) = CODE.line(shown(*step), 0) else {
+                continue;
+            };
+            let value = value(*step, answer);
+            match lines.last_mut() {
+                // The speed is worked out on the way to the flick, on the same line.
+                Some(last) if last.line == line => last.value = value,
+                Some(_) | None => lines.push(Ran { line, value }),
+            }
+        }
+        Self::Released(lines)
+    }
+}
+
+/// Two whole numbers, as the panel writes a point.
+fn pair((x, y): (f64, f64)) -> String {
+    // Adding zero turns -0 into 0.
+    format!("{:.0}, {:.0}", x.round() + 0.0, y.round() + 0.0)
+}
+
+/// What `step` came to in the app's `answer`, as the panel writes it. A line that only asks has
+/// nothing to say.
+fn value(step: Step, answer: &Answer) -> Option<String> {
+    let values = &answer.values;
+    let or_null = |value: Option<String>| Some(value.unwrap_or_else(|| "null".to_string()));
+    let quoted = || values.way.map(|way| format!("'{}'", name(way)));
+    // A test that ends the release is the last line to run.
+    let ends = || Some((answer.lines.last() == Some(&step)).to_string());
+    match step {
+        Step::Moved => values.moved.map(pair),
+        Step::Dist => values.dist.map(|dist| dist.floor().to_string()),
+        Step::Speed | Step::Asked | Step::Near => None,
+        Step::Flick => or_null(values.flick.map(|speed| format!("{}px/s", speed.floor()))),
+        Step::Aim => or_null(values.aim.map(pair)),
+        Step::Angle => values.angle.map(whole_degrees),
+        Step::Nearest | Step::Way => or_null(quoted()),
+        Step::Unread | Step::Undo => ends(),
+        Step::Path => values.path.map(|frames| format!("{frames} frames")),
+        Step::Told => quoted(),
+    }
+}
+
+/// An angle in whole degrees, from -179 to 180.
+fn whole_degrees(degrees: f64) -> String {
+    let whole = degrees.round();
+    let whole = if whole <= -180.0 { 180.0 } else { whole + 0.0 };
+    format!("{whole:.0}°")
+}
+
 /// How the line of [`CODE`] that a step ran begins.
 fn shown(step: Step) -> &'static str {
     match step {
@@ -392,7 +477,7 @@ fn shown(step: Step) -> &'static str {
         Step::Angle => "const a =",
         Step::Near => "const near",
         Step::Nearest => "return near",
-        Step::Way => "const dir =",
+        Step::Asked | Step::Way => "const dir =",
         Step::Unread => "if (!dir",
         Step::Undo => "if (dir === 'down')",
         Step::Path => "const frames",
@@ -455,10 +540,10 @@ impl Press {
         (answer, reading)
     }
 
-    /// What letting go at `at_ms` would come to.
-    fn reading(&self, at_ms: f64) -> Option<Reading> {
+    /// What letting go at `at_ms` would come to, and what runs while the card is held.
+    fn reading(&self, at_ms: f64) -> Option<(Reading, Run)> {
         let answer = self.hand.would(self.to, at_ms)?;
-        Some(Reading::new(&answer, self.gone()))
+        Some((Reading::new(&answer, self.gone()), Run::held(&answer)))
     }
 }
 
@@ -472,8 +557,8 @@ pub(crate) struct Sight {
     pub finger: Option<((f64, f64), f64)>,
     pub reading: Option<Reading>,
     pub words: String,
-    /// The line of [`CODE`] that decided the last release.
-    pub line: Option<usize>,
+    /// What runs in [`CODE`], or ran at the last release.
+    pub run: Run,
     /// The swipes that counted, undos among them.
     pub log: Vec<Swipe>,
 }
@@ -629,13 +714,13 @@ impl Scene {
                 finger: None,
                 reading: None,
                 words: self.rest.to_string(),
-                line: None,
+                run: Run::Idle,
                 log,
             };
             return (sight, desk);
         };
         if !is_let_go {
-            let reading = press.reading(now);
+            let (reading, run) = press.reading(now).unzip();
             let (cards, top) = look(&desk, Some(press.pose()));
             let sight = Sight {
                 cards,
@@ -643,7 +728,7 @@ impl Scene {
                 finger: Some((finger_at(&press), part(dragged, 0.0, FINGER_MS))),
                 reading,
                 words: reading.map_or_else(String::new, |reading| reading.soon()),
-                line: None,
+                run: run.unwrap_or_default(),
                 log,
             };
             return (sight, desk);
@@ -659,7 +744,7 @@ impl Scene {
             finger: (gone < 1.0).then(|| (finger_at(&press), 1.0 - gone)),
             reading,
             words: reading.map_or_else(String::new, |reading| reading.done(did)),
-            line: reading.and_then(|reading| reading.line()),
+            run: answer.as_ref().map_or_default(Run::released),
             log,
         };
         (sight, desk)
@@ -712,7 +797,7 @@ pub(crate) struct Turn {
     reading: Option<Reading>,
     /// What the last release did.
     done: Option<String>,
-    line: Option<usize>,
+    run: Run,
 }
 
 impl Default for Turn {
@@ -729,7 +814,7 @@ impl Turn {
             press: None,
             reading: None,
             done: None,
-            line: None,
+            run: Run::Idle,
         }
     }
 
@@ -761,7 +846,7 @@ impl Turn {
         self.press = Press::new(at, now, start, room);
         self.reading = None;
         self.done = None;
-        self.line = None;
+        self.run = Run::Idle;
     }
 
     /// The finger is at `at` now.
@@ -784,7 +869,7 @@ impl Turn {
         if let Some(reading) = reading.filter(|reading| reading.degrees.is_some()) {
             self.reading = Some(reading);
             self.done = Some(reading.done(did));
-            self.line = reading.line();
+            self.run = answer.as_ref().map_or_default(Run::released);
         }
         self.log.extend(did);
     }
@@ -800,9 +885,8 @@ impl Turn {
     pub(crate) fn sight(&self, now: f64, stage: Stage) -> Sight {
         let held = self.press.as_ref();
         // A press that has yet to leave the tap's reach reads as none.
-        let live = held
-            .and_then(|press| press.reading(now))
-            .filter(|reading| reading.degrees.is_some());
+        let (live, run) = held.and_then(|press| press.reading(now)).unzip();
+        let live = live.filter(|reading| reading.degrees.is_some());
         let words = live
             .map(|reading| reading.soon())
             .or_else(|| self.done.clone())
@@ -813,7 +897,7 @@ impl Turn {
             finger: None,
             reading: live.or(self.reading),
             words,
-            line: self.line,
+            run: run.unwrap_or_else(|| self.run.clone()),
             log: self.log.clone(),
         }
     }
@@ -839,13 +923,15 @@ impl Script for Zwipe {
     }
 
     fn cue(scene: usize, step: usize) -> Option<Cue> {
+        /// How long a release stays up: its lines light one after the other, then time to read.
+        const RELEASE_MS: u32 = 3700;
         let steps = if scene == YOURS { 1 } else { 3 };
         Self::scene(scene).filter(|_| step < steps)?;
         let moving = stretch(scene, step).length();
         let hold = match (SCENES.get(scene), step) {
             (Some(_), 0) => 1300,
             (Some(played), 1) => played.hold,
-            (Some(_), _) => 1700,
+            (Some(_), _) => RELEASE_MS.saturating_sub(moving),
             (None, _) => EASE,
         };
         Some(Cue {

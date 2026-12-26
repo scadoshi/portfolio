@@ -96,7 +96,7 @@ fn the_script_is_zwipes_own_word_for_word() {
 #[test]
 fn the_added_lines_change_nothing() {
     let added: Vec<&str> = ours().lines().filter(|line| is_added(line)).collect();
-    assert_eq!(added.len(), 13);
+    assert_eq!(added.len(), 14);
     for line in added {
         let line = line.trim();
         assert!(line.starts_with("ran('") && line.ends_with(");"), "{line}");
@@ -145,15 +145,17 @@ fn dragged(x: f64, y: f64) -> Answer {
 
 #[test]
 fn the_steps_run_in_the_order_the_app_has_them() {
-    use Step::{Aim, Angle, Dist, Flick, Moved, Near, Nearest, Path, Told, Undo, Unread, Way};
+    use Step::{
+        Aim, Angle, Asked, Dist, Flick, Moved, Near, Nearest, Path, Told, Undo, Unread, Way,
+    };
     let read = [
-        Moved, Dist, Flick, Aim, Angle, Near, Nearest, Way, Unread, Undo, Path, Told,
+        Moved, Dist, Flick, Aim, Asked, Angle, Near, Nearest, Way, Unread, Undo, Path, Told,
     ];
     for (x, y, lines, way) in [
         (3.0, 3.0, &read[..2], None),
         (40.0, 0.0, &[Moved, Dist, Flick, Aim, Way, Unread][..], None),
-        (70.0, -70.0, &read[..9], None),
-        (0.0, 100.0, &read[..10], Some(Swipe::Down)),
+        (70.0, -70.0, &read[..10], None),
+        (0.0, 100.0, &read[..11], Some(Swipe::Down)),
         (100.0, 0.0, &read[..], Some(Swipe::Right)),
         (-100.0, 0.0, &read[..], Some(Swipe::Left)),
         (0.0, -100.0, &read[..], Some(Swipe::Up)),
@@ -169,6 +171,73 @@ fn the_steps_run_in_the_order_the_app_has_them() {
             assert!(CODE.line(shown(step), 0).is_some(), "{step:?}");
             assert_eq!(CODE.line(shown(step), 1), None, "{step:?}");
         }
+    }
+}
+
+/// The panel's lines that `ran`, each by how it begins, with what it says.
+fn told(ran: &[Ran]) -> Vec<(&str, &str)> {
+    let lines: Vec<&str> = CODE.code.lines().collect();
+    ran.iter()
+        .map(|ran| {
+            let line = lines[ran.line].trim_start();
+            let end = line.char_indices().nth(10).map_or(line.len(), |(at, _)| at);
+            (&line[..end], ran.value.as_deref().unwrap_or_default())
+        })
+        .collect()
+}
+
+#[test]
+fn a_release_says_what_each_line_came_to() {
+    let start = [("d.x = e.cl", "100, 0"), ("const dist", "100")];
+    let slow = [("const f = ", "null"), ("const v = ", "100, 0")];
+    let read = [
+        ("const dir ", ""),
+        ("const a = ", "0°"),
+        ("const near", ""),
+        ("return nea", "'right'"),
+        ("const dir ", "'right'"),
+        ("if (!dir |", "false"),
+        ("if (dir ==", "false"),
+        ("const fram", "25 frames"),
+        ("tell(d.roo", "'right'"),
+    ];
+    let Run::Released(ran) = Run::released(&dragged(100.0, 0.0)) else {
+        panic!("nothing ran");
+    };
+    assert_eq!(told(&ran), [&start[..], &slow, &read].concat());
+    for (x, y, last) in [
+        (40.0, 0.0, ("if (!dir |", "true")),
+        (70.0, -70.0, ("if (!dir |", "true")),
+        (0.0, 100.0, ("if (dir ==", "true")),
+    ] {
+        let Run::Released(ran) = Run::released(&dragged(x, y)) else {
+            panic!("nothing ran for {x}, {y}");
+        };
+        assert_eq!(told(&ran).last(), Some(&last), "{x}, {y}");
+    }
+    assert_eq!(Run::released(&dragged(3.0, 3.0)), Run::Idle, "a tap");
+}
+
+#[test]
+fn a_held_card_runs_the_move_handler() {
+    let held = |x, y| {
+        let Run::Held(ran) = Run::held(&dragged(x, y)) else {
+            panic!("no card is held");
+        };
+        let [place, lean] = told(&ran)[..] else {
+            panic!("{ran:?}");
+        };
+        assert_eq!((place.0, lean.0), ("drag.x = e", "lean(drag,"));
+        (place.1.to_string(), lean.1.to_string())
+    };
+    for (x, y, place, lean) in [
+        (0.0, 0.0, "0, 0", "0%"),
+        (45.0, -10.0, "45, -10", "right 50%"),
+        (-120.0, 10.0, "-120, 10", "left 100%"),
+        (0.0, -88.0, "0, -88", "up 95%"),
+        (0.0, 45.0, "0, 45", "down 50%"),
+    ] {
+        assert_eq!(held(x, y), (place.to_string(), lean.to_string()));
     }
 }
 
@@ -258,8 +327,12 @@ fn the_scenes_end_as_they_say() {
     ] {
         let end = end_of(scene, 2);
         assert_eq!(end.log, log);
-        assert!(end.line.is_some(), "scene {scene}");
-        assert_eq!(end.line, CODE.line(line, 0), "scene {scene}");
+        let Run::Released(ran) = end.run else {
+            panic!("scene {scene} shows {:?}", end.run);
+        };
+        let last = ran.last().map(|ran| ran.line);
+        assert!(last.is_some(), "scene {scene}");
+        assert_eq!(last, CODE.line(line, 0), "scene {scene}");
         assert!(end.words.starts_with(words), "{}", end.words);
         assert!(end.cards.iter().all(|card| !card.is_up), "{:?}", end.cards);
         if scene + 1 < YOURS {
@@ -313,6 +386,7 @@ fn a_card_taken_mid_scene_stays_where_it_stands() {
     let mut turn = Turn::taken(time, STAGE, 9000.0).unwrap();
     turn.take((1200.0, 300.0), 9000.0, pose, STAGE.room);
     let after = turn.sight(9000.0, STAGE);
+    assert!(matches!(after.run, Run::Held(_)), "{:?}", after.run);
     let card = after.cards.iter().find(|card| card.number == after.top);
     let there = card.unwrap().pose;
     assert!((there.x - pose.x).hypot(there.y - pose.y) < 1e-6);
