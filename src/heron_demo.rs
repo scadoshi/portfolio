@@ -94,7 +94,7 @@ const fn step(code: &'static Excerpt, line: Option<&'static str>, from: u32, to:
 pub(crate) static SCENES: [Scene; 3] = [
     Scene {
         heading: Heading {
-            name: "Six days",
+            name: "The crashes",
             summary: "The kernel killed Heron several times a day for six days. It was back in five seconds each time, so UptimeRobot nearly always saw a healthy server.",
         },
         steps: &[
@@ -107,7 +107,7 @@ pub(crate) static SCENES: [Scene; 3] = [
     },
     Scene {
         heading: Heading {
-            name: "One count",
+            name: "The cause",
             summary: "Counting the lines in one repo pushed it over. The tarball sat in memory twice, and `/tmp` here is RAM.",
         },
         steps: &[
