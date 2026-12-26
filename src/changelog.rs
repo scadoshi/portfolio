@@ -120,6 +120,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
         "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",
         "A counter opens from the arrow button beside its name",
+        "On Home, a counter's edit button sits beside its open button",
         "Delete sits in the dots menu beside a counter's name",
         "Settings has a Font option, JetBrains Mono or Iosevka Aile",
         "Cairn opens straight to Home, with no splash screen",
