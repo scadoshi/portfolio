@@ -4704,13 +4704,49 @@ html:not(.js) .demo-controls {
     color: var(--zwipe-met);
 }
 
-/* On a phone the pile comes before the code, whose last lines hold the directions. With none lit
-   the code shows those. */
-@media (max-width: 55.99rem) {
-    .demo-stage:has(> .zwipe) .demo-function:not(:has(.demo-band)) {
-        --demo-above: 23 !important;
-        --demo-below: 0 !important;
-    }
+/* What a line holds as it runs: after its code, or at the panel's edge when the line runs on past
+   it, where it covers the code behind it. */
+.zwipe-value {
+    --zwipe-back: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+    position: sticky;
+    right: 0;
+    z-index: 0;
+    display: inline-block;
+    margin-left: 1.5em;
+    padding: 0 0.6em;
+    font-weight: 700;
+    color: var(--text-primary);
+    opacity: 0;
+    transition: opacity var(--demo-in);
+}
+
+.zwipe-value::before,
+.zwipe-value::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.zwipe-value::before {
+    left: -2em;
+    right: calc(-1 * var(--space-4));
+    background: linear-gradient(90deg, transparent, var(--zwipe-back) 1.6em);
+}
+
+.zwipe-value::after {
+    --chip-radius: calc(1.5em * 14 / 36 * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 26%, var(--bg-primary));
+}
+
+.zwipe-value.zwipe-on {
+    opacity: 1;
+}
+
+.demo-lit .zwipe-value {
+    --zwipe-back: color-mix(in srgb, var(--text-primary) 16%, var(--bg-primary));
+    -webkit-text-fill-color: currentColor;
 }
 
 @media (min-width: 56rem) {
