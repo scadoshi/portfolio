@@ -2621,7 +2621,7 @@ checksum = "42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d"
 [[package]]
 name = "orangui"
 version = "0.0.0"
-source = "git+https://github.com/scadoshi/orangui#928a20d319a78b345a60c3ac4c50f186f131a160"
+source = "git+https://github.com/scadoshi/orangui#1e0f3b73678ecf52fff87d7e867d96508f5a56a2"
 dependencies = [
  "dioxus",
  "gloo-timers 0.4.0",
@@ -2638,7 +2638,7 @@ dependencies = [
 [[package]]
 name = "orangui-core"
 version = "0.0.0"
-source = "git+https://github.com/scadoshi/orangui#928a20d319a78b345a60c3ac4c50f186f131a160"
+source = "git+https://github.com/scadoshi/orangui#1e0f3b73678ecf52fff87d7e867d96508f5a56a2"
 dependencies = [
  "serde",
 ]
