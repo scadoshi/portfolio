@@ -27,13 +27,11 @@ chickadee = { git = "https://github.com/scadoshi/chickadee", rev = "2cf6928a011e
 # build.rs highlights the code snippets in src/data.rs with tree-sitter, and
 # tests/highlight.rs checks that output, so both take the same two crates.
 [build-dependencies]
-lumis = { version = "0.17.1", default-features = false, features = ["lang-rust", "lang-csharp", "lang-javascript"] }
+lumis = { version = "0.17.1", default-features = false, features = ["lang-rust", "lang-csharp"] }
 syn = { version = "2", features = ["full", "visit"] }
 
 [dev-dependencies]
-# Runs the Zwipe demo's JavaScript, the app's own, in the tests.
-rquickjs = "0.15"
-lumis = { version = "0.17.1", default-features = false, features = ["lang-rust", "lang-csharp", "lang-javascript"] }
+lumis = { version = "0.17.1", default-features = false, features = ["lang-rust", "lang-csharp"] }
 syn = { version = "2", features = ["full", "visit"] }
 
 [features]

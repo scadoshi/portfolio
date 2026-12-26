@@ -202,43 +202,11 @@ const ZWIPE: Project = Project {
     facts: &[
         "One Rust codebase builds the server, the iOS and Android apps, and the website.",
         "Search runs over 120,000+ card printings in Postgres.",
-        "The swipe gesture is 11 files of my own code, no gesture library.",
     ],
-    snippets: &[
-        Snippet {
-            title: "Swipe detection",
-            lang: "rust",
-            code: r"// A flick (speed path) only counts after this much travel; low values
-// let a millimeter twitch commit a swipe the user meant to abort.
-const DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID: f64 = 32.0;
-
-// ...
-if distance_from_start > config.distance_threshold
-    || (distance_from_start > DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID
-        && (speed > config.speed_threshold || self.is_down_flick()))
-{
-    let direction = match self.traversing_axis {
-        Some(Axis::X) if x < 0.0 => Some(Dir::Left),
-        Some(Axis::X) if x > 0.0 => Some(Dir::Right),
-        Some(Axis::Y) if y < 0.0 => Some(Dir::Up),
-        Some(Axis::Y) if y > 0.0 => Some(Dir::Down),
-        Some(Axis::X | Axis::Y) | None => None,
-    };
-    if let Some(direction) = direction.filter(|dir| config.allowed_directions.contains(dir))
-    {
-        self.latest_swipe = Some(direction);
-    }
-}",
-            description: "The plain swipe, for a phone that asks for less motion. It counts if you drag far enough, or flick fast after a short drag. The 32px floor stops a twitch from committing a card.",
-            source: Some(Link {
-                label: "state.rs, lines 197 to 228",
-                url: "https://github.com/scadoshi/zwipe/blob/330c820fa728f6eeda1891c804ecad095d5c9e35/zwiper/src/lib/inbound/components/interactions/swipe/state.rs#L197-L228",
-            }),
-        },
-        Snippet {
-            title: "Synergy ordering",
-            lang: "rust",
-            code: r"pub fn into_scores(self) -> HashMap<String, f64> {
+    snippets: &[Snippet {
+        title: "Synergy ordering",
+        lang: "rust",
+        code: r"pub fn into_scores(self) -> HashMap<String, f64> {
     const SCORELESS_FLOOR: f64 = -10.0;
     let mut scores: HashMap<String, f64> = HashMap::new();
     for card in self.lists.into_iter().flat_map(|l| l.cards) {
@@ -250,13 +218,12 @@ if distance_from_start > config.distance_threshold
     }
     scores
 }",
-            description: "Synergy scores arrive in several lists. I keep each card's best score, and a card with no score gets a floor that still ranks it above cards with no signal at all.",
-            source: Some(Link {
-                label: "synergy.rs, lines 78 to 89",
-                url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwipe-core/src/domain/card/models/synergy.rs#L78-L89",
-            }),
-        },
-    ],
+        description: "Synergy scores arrive in several lists. I keep each card's best score, and a card with no score gets a floor that still ranks it above cards with no signal at all.",
+        source: Some(Link {
+            label: "synergy.rs, lines 78 to 89",
+            url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwipe-core/src/domain/card/models/synergy.rs#L78-L89",
+        }),
+    }],
 };
 
 const HALO_ACTION_IMPORTER: Project = Project {

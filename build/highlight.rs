@@ -56,7 +56,6 @@ pub(crate) fn language(lang: &str) -> Option<Language> {
     match lang {
         "rust" => Some(Language::Rust),
         "csharp" => Some(Language::CSharp),
-        "javascript" => Some(Language::JavaScript),
         "text" => Some(Language::PlainText),
         _ => None,
     }
