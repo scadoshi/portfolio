@@ -6023,20 +6023,20 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 }
 
 /* Three across, each part on a shared row, so the proofs end on one line and
-   the names, lines and buttons start on one. */
+   the names and lines start on one. */
 @media (min-width: 1100px) {
     /* The chart's column is its natural 31.5rem, so its labels draw at
        full size; the hand needs less than the fix. */
     .splash-sections {
         grid-template-columns: minmax(0, 0.8fr) minmax(0, 31.5rem) minmax(0, 1fr);
-        grid-template-rows: repeat(5, auto);
+        grid-template-rows: repeat(4, auto);
         column-gap: var(--space-6);
         row-gap: 0;
     }
 
     .splash-section {
         display: grid;
-        grid-row: span 5;
+        grid-row: span 4;
         grid-template-rows: subgrid;
     }
 
@@ -6053,10 +6053,6 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     .splash-section .proof {
         align-self: end;
     }
-
-    .splash-section .link-btn {
-        align-self: start;
-    }
 }
 
 .home .splash-section h2 {
@@ -6065,14 +6061,22 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     line-height: 1.15;
 }
 
-.home p.splash-summary {
-    margin: 0 0 var(--space-4);
-    font-size: 1rem;
-    line-height: 1.55;
+/* The name is the link. Its box reaches 44px tall for a press, past the
+   letters and into the space around them, and moves nothing. */
+.splash-section h2 a {
+    position: relative;
 }
 
-.splash-section .link-btn {
-    justify-self: start;
+.splash-section h2 a::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 1.375rem)) 0;
+}
+
+.home .splash-section p.splash-summary {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.55;
 }
 
 .splash-sections {

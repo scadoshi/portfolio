@@ -97,7 +97,7 @@ fn Fix(caption: &'static str, function: &'static str, excerpt: &'static Excerpt)
 }
 
 /// The three projects under the intro: a number and a label, the proof, the
-/// name, its one line and a button to its page.
+/// name, which links to its page, and its one line.
 const SECTIONS: [(&str, &str); 3] = [
     ("01", "Product"),
     ("02", "Systems"),
@@ -143,13 +143,13 @@ pub fn Home() -> Element {
                                     section { key: "{row.slug}", class: "splash-section",
                                         p { class: "splash-label", "{number} / {label}" }
                                         div { class: "proof", {proof(&row.proof, raised)} }
-                                        h2 { "{project.name}" }
-                                        p { class: "splash-summary", "{project.summary}" }
-                                        Link {
-                                            to: Route::ProjectDetail { slug: project.slug.to_string() },
-                                            class: "link-btn",
-                                            "{project.name}"
+                                        h2 {
+                                            Link {
+                                                to: Route::ProjectDetail { slug: project.slug.to_string() },
+                                                "{project.name}"
+                                            }
                                         }
+                                        p { class: "splash-summary", "{project.summary}" }
                                     }
                                 }
                             }
