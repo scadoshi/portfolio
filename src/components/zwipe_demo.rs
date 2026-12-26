@@ -764,6 +764,11 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
                     },
                     onpointercancel: lose,
                     onlostpointercapture: lose,
+                    // The pile's `touch-action` alone doesn't keep a drag from the browser: a closed
+                    // sheet's unseen backdrop lies over the page, and the browser can go by the
+                    // backdrop's instead. Dioxus listens at the app's root, so the browser asks the
+                    // page about every touch, and here a touch that began on the pile is refused.
+                    ontouchmove: |event| event.prevent_default(),
                     for (key, card, fade, sight) in shown.iter().flat_map(|shown| {
                         let cards = shown.sight.cards.iter();
                         cards.map(|card| (
