@@ -14,7 +14,9 @@ use crate::components::demo_player::{self, Place, Player};
 use crate::components::layers::{Fading, Layer};
 use crate::zwipe::flight::{Pose, Room};
 use crate::zwipe::hand::{self, Swipe};
-use crate::zwipe_demo::{self, CODE, Card, Ran, Reading, Run, Sight, Stage, Turn, YOURS, Zwipe};
+use crate::zwipe_demo::{
+    self, CODE, Card, Moment, Ran, Reading, Run, Sight, Stage, Turn, YOURS, Zwipe,
+};
 
 /// How often a card on the move is drawn, in milliseconds.
 const FRAME: u32 = 16;
@@ -167,6 +169,29 @@ fn open_yours(_pile: &MountedData) {}
 /// The time on the page's clock, in milliseconds.
 fn now() -> f64 {
     demo_motion::clock().as_secs_f64() * 1000.0
+}
+
+/// When `event` happened and when the page got to it.
+fn moment(event: &PointerEvent) -> Moment {
+    let heard = now();
+    Moment {
+        happened: stamp(event).unwrap_or(heard),
+        heard,
+    }
+}
+
+/// The event's own time, which the browser gives on the page's clock.
+#[cfg(target_arch = "wasm32")]
+fn stamp(event: &PointerEvent) -> Option<f64> {
+    use dioxus::web::WebEventExt;
+
+    Some(event.try_as_web_event()?.time_stamp())
+}
+
+/// Without a browser an event has no time.
+#[cfg(not(target_arch = "wasm32"))]
+fn stamp(_event: &PointerEvent) -> Option<f64> {
+    None
 }
 
 /// A picture's time on the timeline, in milliseconds. The step a time ends falls on is told apart
@@ -639,7 +664,8 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
             room: measured,
             ..stage
         };
-        let now = now();
+        let when = moment(&event);
+        let now = when.heard;
         if !is_visitors && !zwipe_demo::is_yours(time) {
             if let Some(taken) = Turn::taken(time, stage, now) {
                 turn.set(taken);
@@ -657,7 +683,7 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
         let sight = if is_scene_held { sight } else { &fresh };
         let start = sight.cards.iter().find(|card| card.number == sight.top);
         let start = start.map_or_else(Pose::default, |card| card.pose);
-        turn.write().take((at.x, at.y), now, start, measured);
+        turn.write().take((at.x, at.y), when, start, measured);
         clock.set(now);
         over.set(None);
         finger.set(Some(Finger {
@@ -709,9 +735,9 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
                                 lose(event);
                                 return;
                             }
-                            let now = now();
-                            turn.write().drag((at.x, at.y), now);
-                            clock.set(now);
+                            let when = moment(&event);
+                            turn.write().drag((at.x, at.y), when);
+                            clock.set(when.heard);
                         } else if is_up && event.pointer_type() == "mouse" {
                             let Some(measured) = pile.peek().as_ref().and_then(|pile| measure(pile)) else {
                                 return;
@@ -732,9 +758,9 @@ fn Swiping(place: Place<Zwipe>, visit: u32) -> Element {
                         }
                         let at = event.client_coordinates();
                         finger.set(None);
-                        let now = now();
-                        turn.write().let_go((at.x, at.y), now, stage);
-                        clock.set(now);
+                        let when = moment(&event);
+                        turn.write().let_go((at.x, at.y), when, stage);
+                        clock.set(when.heard);
                     },
                     onpointercancel: lose,
                     onlostpointercapture: lose,

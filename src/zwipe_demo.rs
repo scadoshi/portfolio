@@ -495,6 +495,26 @@ pub(crate) fn name(way: Swipe) -> &'static str {
     }
 }
 
+/// When something was done to a card, in milliseconds on the page's clock. The app's rule goes by the
+/// finger, so a busy page never makes it slower. What is drawn goes by the page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Moment {
+    /// When the finger did it, by the event's own time stamp.
+    pub happened: f64,
+    /// When the page got to it.
+    pub heard: f64,
+}
+
+impl From<f64> for Moment {
+    /// Something the page heard as it happened.
+    fn from(now: f64) -> Self {
+        Self {
+            happened: now,
+            heard: now,
+        }
+    }
+}
+
 /// A finger on the top card, in the app's hand.
 #[derive(Debug)]
 struct Press {
@@ -503,6 +523,8 @@ struct Press {
     to: (f64, f64),
     /// Where the card was when it was taken.
     start: Pose,
+    /// How long after the finger's last move the page heard of it, in milliseconds.
+    late: f64,
 }
 
 impl Press {
@@ -513,6 +535,7 @@ impl Press {
             from: at,
             to: at,
             start,
+            late: 0.0,
         })
     }
 
@@ -836,36 +859,46 @@ impl Turn {
     }
 
     /// A finger takes the top card at `at`, a client point, from where it stands, `start`.
-    pub(crate) fn take(&mut self, at: (f64, f64), now: f64, start: Pose, room: Room) {
+    pub(crate) fn take(
+        &mut self,
+        at: (f64, f64),
+        when: impl Into<Moment>,
+        start: Pose,
+        room: Room,
+    ) {
+        let Moment { happened, heard } = when.into();
         self.desk.hold();
         // What is left of a way back is the desk's to add.
         let start = self
             .desk
-            .coming(self.desk.top(), now, room)
+            .coming(self.desk.top(), heard, room)
             .map_or(start, |(left, _)| start.moved_by(left.scaled(-1.0)));
-        self.press = Press::new(at, now, start, room);
+        self.press = Press::new(at, happened, start, room);
         self.reading = None;
         self.done = None;
         self.run = Run::Idle;
     }
 
-    /// The finger is at `at` now.
-    pub(crate) fn drag(&mut self, at: (f64, f64), now: f64) {
+    /// The finger moved to `at`.
+    pub(crate) fn drag(&mut self, at: (f64, f64), when: impl Into<Moment>) {
+        let Moment { happened, heard } = when.into();
         if let Some(press) = &mut self.press {
-            press.moved(at, now);
+            press.moved(at, happened);
+            press.late = heard - happened;
         }
     }
 
     /// The finger lets go at `at`, and the app decides.
-    pub(crate) fn let_go(&mut self, at: (f64, f64), now: f64, stage: Stage) {
+    pub(crate) fn let_go(&mut self, at: (f64, f64), when: impl Into<Moment>, stage: Stage) {
+        let Moment { happened, heard } = when.into();
         let Some(mut press) = self.press.take() else {
             return;
         };
         press.to = at;
-        let (answer, reading) = press.let_go(now);
+        let (answer, reading) = press.let_go(happened);
         let did = self
             .desk
-            .play(answer.as_ref(), press.pose(), (now, 1.0), stage);
+            .play(answer.as_ref(), press.pose(), (heard, 1.0), stage);
         if let Some(reading) = reading.filter(|reading| reading.degrees.is_some()) {
             self.reading = Some(reading);
             self.done = Some(reading.done(did));
@@ -884,8 +917,11 @@ impl Turn {
     /// What the visitor's turn shows at `now`.
     pub(crate) fn sight(&self, now: f64, stage: Stage) -> Sight {
         let held = self.press.as_ref();
-        // A press that has yet to leave the tap's reach reads as none.
-        let (live, run) = held.and_then(|press| press.reading(now)).unzip();
+        // A press that has yet to leave the tap's reach reads as none. The wait since the last move
+        // counts from when the page heard it, or a late move would read as a finger at rest.
+        let (live, run) = held
+            .and_then(|press| press.reading(now - press.late))
+            .unzip();
         let live = live.filter(|reading| reading.degrees.is_some());
         let words = live
             .map(|reading| reading.soon())

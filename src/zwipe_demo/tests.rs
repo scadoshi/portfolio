@@ -180,8 +180,10 @@ fn told(ran: &[Ran]) -> Vec<(&str, &str)> {
     ran.iter()
         .map(|ran| {
             let line = lines[ran.line].trim_start();
-            let end = line.char_indices().nth(10).map_or(line.len(), |(at, _)| at);
-            (&line[..end], ran.value.as_deref().unwrap_or_default())
+            let mut rest = line.chars();
+            let _ = rest.by_ref().take(10).count();
+            let start = line.strip_suffix(rest.as_str()).unwrap();
+            (start, ran.value.as_deref().unwrap_or_default())
         })
         .collect()
 }
@@ -415,6 +417,38 @@ fn without_motion_a_throw_is_over_at_once() {
             .iter()
             .all(|card| !card.is_up && card.opacity >= 1.0)
     );
+}
+
+/// A flick of 78 pixels left in 78 milliseconds, on a page that hears each part of it later than
+/// the last.
+#[test]
+fn a_flick_is_as_fast_as_the_finger_on_a_page_that_hears_it_late() {
+    let mut turn = Turn::default();
+    let heard = |happened: f64, late: f64| Moment {
+        happened,
+        heard: happened + late,
+    };
+    turn.take(
+        (1185.0, 500.0),
+        heard(0.0, 5.0),
+        Pose::default(),
+        STAGE.room,
+    );
+    for (gone, late) in [(26.0, 30.0), (52.0, 45.0), (78.0, 60.0)] {
+        let when = heard(gone, late);
+        turn.drag((1185.0 - gone, 500.0), when);
+        let live = turn.sight(when.heard, STAGE).reading.unwrap();
+        assert!((live.speed - 1000.0).abs() < 1e-6, "{}", live.speed);
+        // A finger at rest has no speed.
+        let rested = turn.sight(when.heard + 41.0, STAGE).reading.unwrap();
+        assert!(rested.speed < 1e-6, "{}", rested.speed);
+    }
+    let when = heard(86.0, 70.0);
+    turn.let_go((1107.0, 500.0), when, STAGE);
+    let sight = turn.sight(when.heard, STAGE);
+    assert_eq!(sight.words, "Swiped left. A flick, at 1000px/s.");
+    // The card flies from when the page let it go, so no part of its flight is skipped.
+    assert!(turn.is_moving(when.heard + FLY_MS - 1.0));
 }
 
 /// Drags the top card by `by` in 100 milliseconds from `now`, and lets it go 100 later.
