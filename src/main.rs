@@ -183,7 +183,8 @@ fn NavbarLayout() -> Element {
         orangui::PageKeys {
             themes: true,
             shortcuts: Some(shortcuts),
-            blocked_by: &[],
+            // An open card viewer covers the page, so the keys open nothing behind it.
+            blocked_by: &[".card-viewer:not([data-leaving])"],
             scroller: None,
         },
         steps.into(),
