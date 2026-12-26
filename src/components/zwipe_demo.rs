@@ -378,6 +378,27 @@ fn Value(text: Option<String>) -> Element {
     }
 }
 
+/// A line of the app's code and what it holds as it runs.
+#[component]
+fn Line(
+    html: Option<&'static str>,
+    plain: &'static str,
+    is_lit: bool,
+    value: Option<String>,
+) -> Element {
+    rsx! {
+        span { class: "demo-line", class: if is_lit { "demo-lit" },
+            if let Some(html) = html {
+                span { dangerous_inner_html: html }
+            } else {
+                span { "{plain}" }
+            }
+            Value { text: value }
+            "\n"
+        }
+    }
+}
+
 /// The app's lines, with the running one lit and what each has worked out beside it. A release
 /// lights its lines one after the other when the page has just shown its card held, in the same
 /// `picture`. One that is shown outright has them all.
@@ -461,18 +482,7 @@ fn Rule(run: Run, picture: u32) -> Element {
                                 span { class: "demo-band" }
                             }
                             for (i, html, plain, value) in lines {
-                                span {
-                                    key: "{i}",
-                                    class: "demo-line",
-                                    class: if line == Some(i) { "demo-lit" },
-                                    if let Some(html) = html {
-                                        span { dangerous_inner_html: html }
-                                    } else {
-                                        span { "{plain}" }
-                                    }
-                                    Value { text: value }
-                                    "\n"
-                                }
+                                Line { key: "{i}", html, plain, is_lit: line == Some(i), value }
                             }
                         }
                     }

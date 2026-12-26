@@ -4715,9 +4715,18 @@ html:not(.js) .demo-controls {
     margin-left: 1.5em;
     padding: 0 0.6em;
     font-weight: 700;
-    color: var(--text-primary);
+    color: color-mix(in srgb, var(--desk-text) var(--value-keep, 100%), black);
     opacity: 0;
     transition: opacity var(--demo-in);
+}
+
+/* The themes where that text falls under 4.5:1 on its fill. */
+:is(.theme-ayu-light, .theme-kanagawa-light, .theme-kanagawa-dragon-light) .zwipe-value {
+    --value-keep: 94%;
+}
+
+:is(.theme-everforest-dark, .theme-one-dark-dark) .zwipe-value {
+    color: color-mix(in srgb, var(--desk-text) 80%, white);
 }
 
 .zwipe-value::before,
