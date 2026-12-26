@@ -37,6 +37,7 @@ pub fn Navbar() -> Element {
     rsx! {
         NavBar {
             open,
+            hides_on_scroll: true,
             brand: rsx! {
                 Link {
                     to: Route::Home {},
