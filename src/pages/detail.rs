@@ -169,7 +169,9 @@ fn detail_view(project: &'static Project, path: String) -> Element {
 /// the redirect to its new one.
 #[component]
 pub fn ProjectDetail(slug: String) -> Element {
-    let raised = use_context_provider(|| Signal::new(Raised::default()));
+    let mut raised = use_context_provider(|| Signal::new(Raised::default()));
+    // One project's page becomes another's in place, so a card left up goes with its page.
+    use_effect(use_reactive(&slug, move |_| raised.set(Raised::default())));
     if let Some(to) = data::moved_to(&format!("/projects/{slug}")) {
         return rsx! { Moved { to } };
     }
