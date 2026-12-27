@@ -6067,7 +6067,7 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 
 @media (min-width: 56rem) {
     .demo-stage:has(> .zwipe-demo) {
-        grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+        grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
         column-gap: var(--space-6);
     }
 
@@ -6101,6 +6101,22 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
         --zwipe-pad: 0.5625rem 0.375rem;
         --zwipe-round: 12px;
         font-size: 0.75rem;
+    }
+}
+
+/* Beside the code, a narrow picture shows fewer cards, so no name breaks inside a word. */
+@media (min-width: 56rem) {
+    @container (max-width: 529px) {
+        .zwipe-draw {
+            --zwipe-fits: 4;
+            --zwipe-pad: 0.75rem 0.5rem;
+        }
+    }
+
+    @container (max-width: 404px) {
+        .zwipe-draw {
+            --zwipe-fits: 3;
+        }
     }
 }
 
