@@ -3034,26 +3034,26 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* The desk's, the chat's, the form's, the importer's and the pull-ups' text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
+/* The desk's, the chat's, the form's, the importer's, the pull-ups' and the deck's text reads at 4.5:1 or more on the page, a key and the full bar. The pale light themes
    move theirs toward black, by the share each can keep. */
-.demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
+.demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) {
     --desk-text: var(--text-primary);
     --desk-muted: color-mix(in srgb, var(--ink-text-muted, var(--text-muted)) var(--muted-keep, 100%), black);
     --desk-ok: color-mix(in srgb, var(--ink-color-success, var(--color-success)) var(--ok-keep, 100%), black);
 }
 
-.theme-ayu-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 73%; --ok-keep: 66%; }
-.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 75%; --ok-keep: 72%; }
-.theme-everforest-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 60%; --ok-keep: 65%; }
-.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 75%; }
-.theme-solarized-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 64%; --ok-keep: 74%; }
-.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) { --muted-keep: 62%; --ok-keep: 87%; }
+.theme-ayu-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 73%; --ok-keep: 66%; }
+.theme-catppuccin-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 75%; --ok-keep: 72%; }
+.theme-everforest-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 60%; --ok-keep: 65%; }
+.theme-rose-pine-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 64%; --ok-keep: 75%; }
+.theme-solarized-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 64%; --ok-keep: 74%; }
+.theme-tokyo-night-light .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) { --muted-keep: 62%; --ok-keep: 87%; }
 
-:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee)) {
+:is(.theme-everforest-light, .theme-solarized-light, .theme-tokyo-night-light) .demo:has(:is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) {
     --desk-text: color-mix(in srgb, var(--text-primary) 70%, black);
 }
 
-.demo-stage:has(> :is(.fields, .gotcha, .importer, .marvin, .upsee)) .demo-file {
+.demo-stage:has(> :is(.fields, .gotcha, .importer, .marvin, .upsee, .zwipe-demo)) .demo-file {
     color: var(--desk-muted);
 }
 
@@ -5801,5 +5801,312 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 @media (min-width: 1100px) {
     .home .splash-section .proof .chart-plot {
         min-width: 0;
+    }
+}
+
+/* ---- Zwipe's demo: a deck's targets over the cards up next. ---- */
+
+/* The numbers on each element say where the story is. The sizes are here, so one picture is laid
+   out for a wide page and for a phone. */
+.zwipe-view {
+    --zwipe-names: 4.5rem;
+    --zwipe-counts: 3.25rem;
+    --zwipe-values: 3.75rem;
+    --zwipe-top: 2rem;
+    --zwipe-pitch: 3.25rem;
+    --zwipe-line: 1.5rem;
+    --zwipe-bar: 1.25rem;
+    --zwipe-dot: 1rem;
+    --zwipe-next: 19.75rem;
+    --zwipe-cards: 21.375rem;
+    --zwipe-tall: 10.25rem;
+    --zwipe-gap: 0.75rem;
+    --zwipe-fits: 5;
+    --zwipe-hop: 0.875rem;
+    --zwipe-pad: 0.75rem 0.625rem;
+    --zwipe-round: 14px;
+    --zwipe-fill: color-mix(in srgb, var(--text-primary) 10%, var(--bg-primary));
+    --zwipe-aqua: var(--color-progress, var(--accent-primary));
+    container-type: inline-size;
+    position: relative;
+    height: calc(var(--zwipe-cards) + var(--zwipe-tall));
+    color: var(--desk-text);
+    font-size: 0.875rem;
+    line-height: 1.2;
+}
+
+/* A card that lifts keeps its shadow, and one on its way out of the row stays in the page. */
+.zwipe-view .demo-pictures {
+    overflow: clip;
+    overflow-clip-margin: 14px;
+}
+
+.zwipe-draw {
+    --zwipe-track: calc(100cqw - var(--zwipe-names) - var(--zwipe-counts) - var(--zwipe-values));
+    --zwipe-wide: calc((100cqw - var(--zwipe-gap) * (var(--zwipe-fits) - 1)) / var(--zwipe-fits));
+}
+
+.zwipe-draw > *,
+.zwipe-row > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+}
+
+.zwipe-small {
+    color: var(--desk-muted);
+    font-size: 0.75rem;
+}
+
+/* Over the line that says how full the deck is. */
+.zwipe-deck {
+    display: grid;
+    left: calc(var(--zwipe-names) + var(--zwipe-track) * var(--fullness));
+    opacity: calc(var(--pace) * var(--bars));
+    transform: translateX(-50%);
+}
+
+.zwipe-deck > span {
+    grid-area: 1 / 1;
+}
+
+.zwipe-keys {
+    display: flex;
+    gap: var(--space-4);
+    left: var(--zwipe-names);
+    opacity: calc(1 - var(--bars));
+}
+
+.zwipe-keys > span {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.zwipe-keys .zwipe-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    --chip-radius: calc(3px * var(--corner-scale));
+    border-radius: var(--chip-radius);
+}
+
+.zwipe-draw > .zwipe-column {
+    right: 0;
+    left: auto;
+}
+
+.zwipe-row {
+    width: 100%;
+    height: var(--zwipe-line);
+    line-height: var(--zwipe-line);
+    transform: translateY(calc(var(--zwipe-top) + var(--row) * var(--zwipe-pitch)));
+}
+
+.zwipe-row > .zwipe-track {
+    top: calc((var(--zwipe-line) - var(--zwipe-bar)) / 2);
+    left: var(--zwipe-names);
+    width: var(--zwipe-track);
+    height: var(--zwipe-bar);
+    --chip-radius: calc(var(--zwipe-bar) * 0.35 * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: var(--zwipe-fill);
+    opacity: var(--bars);
+    overflow: hidden;
+}
+
+.zwipe-track > i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+}
+
+.zwipe-fill {
+    border-radius: var(--chip-radius);
+    corner-shape: inherit;
+    background: var(--zwipe-aqua);
+    transition: background-color 400ms;
+}
+
+.zwipe-fill.zwipe-met {
+    background: var(--color-success);
+}
+
+.zwipe-fill.zwipe-over {
+    background: var(--color-warning);
+}
+
+/* What is missing for the deck to be filling evenly. */
+.zwipe-track > .zwipe-gap {
+    --under: 0px;
+    left: calc(var(--full) * 100% - var(--under));
+    width: calc(var(--short) * 100% + var(--under));
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--zwipe-aqua) 55%, transparent) 0 3px, transparent 3px 7px);
+}
+
+.zwipe-track > .zwipe-under {
+    --under: 6px;
+}
+
+.zwipe-row > .zwipe-pace {
+    top: -1px;
+    left: calc(var(--zwipe-names) + var(--zwipe-track) * var(--fullness) - 1px);
+    width: 2px;
+    height: calc(var(--zwipe-line) + 2px);
+    background: var(--desk-text);
+    opacity: calc(var(--pace) * var(--bars));
+    transform: scaleY(var(--pace));
+}
+
+.zwipe-dot {
+    width: var(--zwipe-dot);
+    height: var(--zwipe-dot);
+    --chip-radius: calc(var(--zwipe-dot) * 0.3 * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: var(--color-success);
+}
+
+.zwipe-dot.zwipe-skipped {
+    background: var(--color-error);
+}
+
+.zwipe-row > .zwipe-dot {
+    top: calc((var(--zwipe-line) - var(--zwipe-dot)) / 2);
+    left: calc(var(--zwipe-names) + var(--dot) * min(var(--zwipe-dot) + 6px, var(--zwipe-track) / 8));
+    opacity: calc(var(--in) * (1 - var(--bars)));
+    transform: scale(calc(0.4 + 0.6 * var(--in)));
+}
+
+.zwipe-row > :is(.zwipe-count, .zwipe-value) {
+    right: 0;
+    left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.zwipe-row > .zwipe-count {
+    right: var(--zwipe-values);
+    opacity: var(--bars);
+}
+
+.zwipe-count > span {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+.zwipe-count small {
+    color: var(--desk-muted);
+    font-size: inherit;
+}
+
+.zwipe-row > .zwipe-value {
+    font-weight: 700;
+}
+
+.zwipe-draw > .zwipe-next {
+    top: var(--zwipe-next);
+}
+
+/* In the row by its place, then swiped to the right, then into its kind's bar. */
+.zwipe-draw > .zwipe-card {
+    --across: calc(var(--at) * (var(--zwipe-wide) + var(--zwipe-gap)) + var(--swiped) * 0.7 * var(--zwipe-wide));
+    --down: calc(var(--zwipe-cards) - var(--raised) * var(--zwipe-hop));
+    --bar-across: calc(var(--zwipe-names) + var(--zwipe-track) * var(--full) - var(--zwipe-wide) / 2);
+    --bar-down: calc(var(--zwipe-top) + var(--row) * var(--zwipe-pitch) + (var(--zwipe-line) - var(--zwipe-tall)) / 2);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: var(--zwipe-wide);
+    height: var(--zwipe-tall);
+    padding: var(--zwipe-pad);
+    --chip-radius: calc(var(--zwipe-round) * var(--corner-scale));
+    border-radius: var(--chip-radius);
+    corner-shape: squircle;
+    background: var(--zwipe-fill);
+    box-shadow: var(--shadow-control, 0 1px 3px rgb(0 0 0 / 0.3));
+    white-space: normal;
+    opacity: calc((1 - clamp(0, (var(--at) - var(--zwipe-fits) + 1) / 0.3, 1)) * var(--left));
+    transform:
+        translate(
+            calc(var(--across) * (1 - var(--gone)) + var(--bar-across) * var(--gone)),
+            calc(var(--down) * (1 - var(--gone)) + var(--bar-down) * var(--gone))
+        )
+        rotate(calc(var(--swiped) * (1 - var(--gone)) * 9deg))
+        scale(calc(1 - 0.88 * var(--gone)));
+}
+
+.zwipe-card b {
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.zwipe-card span {
+    margin-top: auto;
+    color: var(--desk-muted);
+    font-size: 0.75rem;
+}
+
+.zwipe-card em {
+    height: 1.2em;
+    margin-top: 0.375rem;
+    font-style: normal;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.demo:has(.zwipe-demo) .demo-summary {
+    color: var(--desk-text);
+}
+
+.demo:has(.zwipe-demo) .demo-note {
+    color: var(--desk-muted);
+}
+
+@media (min-width: 56rem) {
+    .demo-stage:has(> .zwipe-demo) {
+        grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+        column-gap: var(--space-6);
+    }
+
+    /* The code's box is as tall as the picture beside it. */
+    .demo-stage:has(> .zwipe-demo) .demo-code {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .demo-stage:has(> .zwipe-demo) .code-block {
+        flex: 1;
+    }
+}
+
+@media (max-width: 55.99rem) {
+    .zwipe-view {
+        --zwipe-names: 3.625rem;
+        --zwipe-counts: 2.625rem;
+        --zwipe-values: 2.875rem;
+        --zwipe-top: 1.5rem;
+        --zwipe-pitch: 1.6875rem;
+        --zwipe-line: 1.25rem;
+        --zwipe-bar: 0.875rem;
+        --zwipe-dot: 0.625rem;
+        --zwipe-next: 10.3125rem;
+        --zwipe-cards: 11.6875rem;
+        --zwipe-tall: 7rem;
+        --zwipe-gap: 0.5rem;
+        --zwipe-fits: 4;
+        --zwipe-hop: 0.5rem;
+        --zwipe-pad: 0.5625rem 0.375rem;
+        --zwipe-round: 12px;
+        font-size: 0.75rem;
+    }
+}
+
+/* A narrow phone has room for three cards. */
+@container (max-width: 329px) {
+    .zwipe-draw {
+        --zwipe-fits: 3;
     }
 }

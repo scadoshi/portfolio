@@ -81,6 +81,9 @@ if let Some((lands, roles, leans)) = &lifts {
 }",
 };
 
+/// The lines of the longest excerpt, which the code's box is sized to.
+pub(crate) const LINES: usize = 17;
+
 /// A line of code and when it starts running, in milliseconds.
 #[derive(Debug)]
 struct Lit {
@@ -225,7 +228,7 @@ impl Script for Zwipe {
 }
 
 /// The example deck's size and targets, which are Zwipe's own defaults for Commander.
-static PROFILE: DeckProfile = DeckProfile {
+pub(crate) static PROFILE: DeckProfile = DeckProfile {
     size: 100,
     targets: [
         (TargetKind::Lands, 37),
@@ -425,17 +428,19 @@ impl Deck {
         Self::after(self.added.iter().copied().chain(first).collect())
     }
 
+    /// What a card's role adds to its score.
+    pub(crate) fn lift(&self, role: TargetRole, by: Ranking) -> f64 {
+        let need = self.needs.iter().find(|need| need.kind == role.into());
+        need.map_or(0.0, |need| match by {
+            Ranking::Fit => 0.0,
+            Ranking::Pull => zwipe_pick::lift(need.pull, 0.0),
+            Ranking::Lift => need.lift,
+        })
+    }
+
     /// The cards still in the row, highest score first.
     pub(crate) fn row(&self, by: Ranking) -> Vec<Ranked> {
-        let score = |card: &Card| {
-            let need = self.needs.iter().find(|need| need.kind == card.role.into());
-            let lift = need.map_or(0.0, |need| match by {
-                Ranking::Fit => 0.0,
-                Ranking::Pull => zwipe_pick::lift(need.pull, 0.0),
-                Ranking::Lift => need.lift,
-            });
-            card.fit + lift
-        };
+        let score = |card: &Card| card.fit + self.lift(card.role, by);
         let mut row: Vec<Ranked> = CARDS
             .iter()
             .filter(|card| !self.added.contains(card))
@@ -457,11 +462,18 @@ pub(crate) static DECKS: LazyLock<[Deck; 3]> = LazyLock::new(|| {
     [start, second, third]
 });
 
+/// Which add, counted from 0, puts `card` in the deck; `None` if none does.
+pub(crate) fn added(card: &Card) -> Option<usize> {
+    let [.., last] = &*DECKS;
+    last.added.iter().position(|added| *added == card)
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::components::code_block;
 
     /// Each excerpt with the copy in `tests/zwipe` of the lines it quotes. The last is in two
     /// excerpts of `card/mod.rs`, which is too long to keep whole.
@@ -712,5 +724,15 @@ mod tests {
         assert!(DECKS[0].needs.iter().any(over));
         let kept = |need: &Need| need.short > 0.0 && need.raw_lean < 0.0;
         assert!(DECKS[0].needs.iter().any(kept));
+    }
+
+    #[test]
+    fn every_excerpt_is_highlighted_line_for_line_and_fits() {
+        let counts = SOURCES.map(|(excerpt, _)| excerpt.code.lines().count());
+        assert_eq!(counts.into_iter().max(), Some(LINES));
+        for (excerpt, _) in SOURCES {
+            let html = code_block::highlighted(excerpt.code).unwrap();
+            assert_eq!(html.split('\n').count(), excerpt.code.lines().count());
+        }
     }
 }

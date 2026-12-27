@@ -23,15 +23,7 @@ mod route;
 mod stats;
 mod steller_demo;
 mod upsee_demo;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the Zwipe page is the next step, and uses it")
-)]
 mod zwipe_demo;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the Zwipe page is the next step, and uses it")
-)]
 mod zwipe_pick;
 
 use orangui::{

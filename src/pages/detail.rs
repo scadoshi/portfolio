@@ -21,6 +21,7 @@ use crate::components::marvin_demo::MarvinDemo;
 use crate::components::page_meta::PageMeta;
 use crate::components::steller_demo::StellerDemo;
 use crate::components::upsee_demo::UpseeDemo;
+use crate::components::zwipe_demo::ZwipeDemo;
 use crate::data::{self, Project};
 use crate::pages::moved::Moved;
 
@@ -58,6 +59,7 @@ fn demo(project: &Project) -> Element {
         "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },
         "steller" => rsx! { StellerDemo {} },
         "upsee" => rsx! { UpseeDemo {} },
+        "zwipe" => rsx! { ZwipeDemo {} },
         _ => rsx! {},
     }
 }
