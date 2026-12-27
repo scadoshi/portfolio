@@ -5614,11 +5614,12 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     margin: 0;
     font-size: 1rem;
     line-height: 1.55;
-    color: var(--text-primary);
+    color: var(--text-muted);
 }
 
 .splash-name {
     font-weight: 700;
+    color: var(--text-primary);
 }
 
 .splash-avatar {
