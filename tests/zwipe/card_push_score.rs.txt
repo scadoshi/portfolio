@@ -1,0 +1,51 @@
+                qb.push_bind(deck_oracle_tags.to_vec());
+                qb.push(")::int");
+            }
+            // MVP steering (deck-MVPs phase 3): a flat lift for cards sharing a
+            // role with the deck's mainboard MVPs. The MVPs themselves are
+            // already in the deck and thus excluded from the pool, so this
+            // steers by kind rather than resurfacing the starred cards. Dormant
+            // when the deck has no MVPs, so those decks keep byte-identical
+            // ordering.
+            if !mvp_card_roles.is_empty() {
+                qb.push(format!(" + {W_STEER} * (card_profiles.card_roles ?| "));
+                qb.push_bind(mvp_card_roles.to_vec());
+                qb.push(")::int");
+            }
+            // What the deck is short on, plus the average lean over the card's roles, one with no
+            // lean counting as 0. A card that fills a gap keeps its place however its other roles
+            // lean. Both come from one pass over the card's roles.
+            if let Some((lands, roles, leans)) = &lifts {
+                qb.push(format!(
+                    " + (SELECT {W_SHORT} * short \
+                       + {W_LEAN} * GREATEST(lean, CASE WHEN short > 0 THEN 0 ELSE -1 END) \
+                     FROM (SELECT GREATEST(CASE WHEN latest_cards.type_line ILIKE '%land%' THEN "
+                ));
+                qb.push_bind(*lands);
+                qb.push(" ELSE 0 END, COALESCE(MAX((");
+                qb.push_bind(roles.clone());
+                qb.push(" ->> role)::float8), 0)) AS short, COALESCE(AVG(COALESCE((");
+                qb.push_bind(leans.clone());
+                qb.push(
+                    " ->> role)::float8, 0)), 0) AS lean \
+                     FROM jsonb_array_elements_text(card_profiles.card_roles) role) lifts)",
+                );
+            }
+        };
+        // Banding/wildcard shuffle seed: synergy serves seed by deck+day,
+        // commander-select by the caller's `commander_seed` (user+day, no deck).
+        let band_seed: Option<String> = if popularity_ordering {
+            commander_seed.clone()
+        } else if synergy_ordering {
+            deck_id.map(|d| format!("{d}:{}", Utc::now().date_naive()))
+        } else {
+            None
+        };
+        let mut qb: QueryBuilder<Postgres> = if wildcard_serving
+            && synergy_ordering
+            && let (Some(scores), Some(seed)) = (synergy_scores, band_seed.clone())
+        {
+            // Synergy wildcard CTE: rank + shuffle + exposure computed once; the
+            // two slices at the end page it two ways. The predicate pushes below
+            // land inside the CTE, so filters, legality, and suppressions bound
+            // both slices.

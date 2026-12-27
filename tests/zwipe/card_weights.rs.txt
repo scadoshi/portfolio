@@ -1,0 +1,46 @@
+const BAND_SIZE: i64 = 25;
+
+/// Weight of the oracle-tag correlation term: a fixed lift for cards
+/// whose `card_profiles.oracle_tags` overlap the deck's selected otags. Units
+/// are synergy-score points (scores span roughly -0.6..1.0), sized to float a
+/// strategy-relevant card up a band or so without swamping commander synergy.
+/// The term only applies when the deck has selected otags; `0.0` disables it
+/// exactly (the revert lever), and an empty otag set is a no-op regardless.
+const W_ORACLE_TAG: f64 = 0.20;
+
+/// Weight of the MVP steering term (deck-MVPs phase 3): a flat lift for cards
+/// whose `card_profiles.card_roles` overlap the roles of the deck's mainboard
+/// MVPs. Units are synergy-score points (scores span roughly -0.6..1.0). Sized
+/// below `W_ORACLE_TAG` because a deck's three MVPs can share one role and
+/// would otherwise lift that whole role above commander synergy. Flat, not a
+/// per-role tally: matching two MVP roles is not twice the endorsement, and a
+/// tally spikes hard when all three MVPs are the same kind of card. The term
+/// is dormant when the deck has no MVPs, and `0.0` disables it exactly (the
+/// revert lever).
+const W_STEER: f64 = 0.12;
+
+/// Weight of what the deck is short on: a card takes the strongest pull (0..1) among its roles
+/// and, for a land, the land count, times this. A deck at 60 of 100 cards with no ramp is 6 cards
+/// and 0.6 short on it, a lift of 0.3, above `W_ORACLE_TAG`. With no wipes it is 0.6 short too, but
+/// by 2 cards, a lift of about 0.03.
+/// The strongest one rather than the sum, so a card filling two gaps doesn't jump the pile. The term
+/// is dormant when the deck is on pace, and `0.0` disables it exactly.
+const W_SHORT: f64 = 0.5;
+
+/// Weight of the user's own swipes in the deck today: a card takes the average lean across its
+/// roles, times this. Leans seldom pass 0.4 either way, so the term stays within about 0.08,
+/// under `W_STEER`. A card filling a gap in the deck is never lowered by it. The term is dormant
+/// with no swipes today, and `0.0` disables it exactly.
+const W_LEAN: f64 = 0.2;
+
+/// Base score for cards absent from the commander's synergy map, 0.5 below the
+/// floor its scoreless entries get (-10, see `SynergyPayload::into_scores`). At
+/// zero dials this exactly matches plain `NULLS LAST` ordering. The lifts can
+/// carry an unscored card past that floor, so one that fits the deck can rank
+/// above a scoreless entry with no lift. All of them together add less than 1.5,
+/// so it never reaches a card with a synergy score of its own.
+const UNSCORED_ANCHOR: f64 = -10.5;
+
+// Wildcard slot dials.
+
+/// Wildcard slots per page: positions reserved for cards drawn from beyond

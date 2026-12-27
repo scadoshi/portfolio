@@ -23,6 +23,16 @@ mod route;
 mod stats;
 mod steller_demo;
 mod upsee_demo;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the Zwipe page is the next step, and uses it")
+)]
+mod zwipe_demo;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the Zwipe page is the next step, and uses it")
+)]
+mod zwipe_pick;
 
 use orangui::{
     COMPONENTS_CSS, NAV_GLIDE_JS, REVEAL_JS, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig,
