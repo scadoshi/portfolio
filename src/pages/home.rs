@@ -133,7 +133,7 @@ pub fn Home() -> Element {
                                 p { class: "splash-headline", "Rust that runs." }
                                 p { class: "splash-role",
                                     span { class: "splash-name", "Scotty Fermo" }
-                                    ", {home_rows::ROLE}"
+                                    ", {home_rows::ROLE} {home_rows::ABOUT} {home_rows::LANGUAGES}"
                                 }
                             }
                         }
@@ -154,7 +154,6 @@ pub fn Home() -> Element {
                                 }
                             }
                         }
-                        p { class: "intro", "{home_rows::ABOUT}" }
                     }
                 }
             }

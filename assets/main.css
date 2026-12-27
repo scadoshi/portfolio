@@ -822,6 +822,7 @@ a.panel-action:visited {
 /* Wide, so the media take the extra: 80rem, 96rem on a big screen. */
 .index-page.flow.home {
     max-width: min(80rem, 100%);
+    padding-bottom: 0;
 }
 
 @media (min-width: 1800px) {
@@ -844,15 +845,6 @@ a.panel-action:visited {
 /* The intro starts under the header line, not under another rule. */
 .home .feed-section:first-child {
     padding-top: var(--space-5);
-}
-
-/* The role and the about text, one paragraph at one size and color, across
-   the page's full content width like the project intros. */
-.home .intro {
-    margin: 0;
-    font-size: 1rem;
-    line-height: 1.55;
-    color: var(--text-primary);
 }
 
 /* Text on the left at a 34rem measure, the proof taking the rest. */
@@ -5579,7 +5571,7 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     --headline: clamp(2.25rem, 6vw, 5rem);
 }
 
-/* The picture, then the headline and the role line. */
+/* The picture, then the headline and the intro. */
 .home .feed-section:first-child {
     padding-top: var(--space-6);
 }
@@ -5595,8 +5587,7 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 /* The rules run the page's whole width, past the column, from their block's
    own edge. The content is a size container, so 100cqw stops short of a
    classic scrollbar. */
-.splash-lead::after,
-.splash-sections::after {
+.splash-lead::after {
     content: "";
     position: absolute;
     bottom: 0;
@@ -5617,15 +5608,15 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 /* No margin under the last line, or the picture would center on the words and
    an empty gap below them. */
 .home .splash-lead p.splash-role {
-    max-width: none;
+    max-width: 50rem;
     margin: 0;
     font-size: 1rem;
     line-height: 1.55;
-    color: var(--text-muted);
+    color: var(--text-primary);
 }
 
 .splash-name {
-    color: var(--text-primary);
+    font-weight: 700;
 }
 
 .splash-avatar {
@@ -5743,8 +5734,7 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 /* No paragraph ends in a lone word. */
 .home .splash-lead p.splash-role,
 .home .splash-section p.splash-summary,
-.home .fix-caption,
-.home .intro {
+.home .fix-caption {
     text-wrap: pretty;
 }
 
@@ -5752,20 +5742,9 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     font-size: 0.75rem;
 }
 
-.splash-sections {
-    position: relative;
-    margin-bottom: var(--space-6);
-}
-
-/* The about text sits as far over the footer's rule as under the columns'. The
-   page's own bottom padding is part of that space. */
-.home .splash-after p.intro {
-    max-width: none;
-    margin: 0;
-}
-
+/* The columns and the rules between them end on the footer's rule. */
 .home .feed-section:last-child {
-    padding-bottom: calc(var(--space-6) - var(--space-4));
+    padding-bottom: 0;
 }
 
 @media (max-width: 1099px) {
@@ -5784,16 +5763,21 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     }
 }
 
-/* On a phone the words stay beside the picture, the headline on one line at
-   the size the width leaves it. */
+/* On a phone the headline stays beside the picture, on one line at the size
+   the width leaves it, and the intro runs under both. */
 @media (max-width: 760px) {
     .splash-lead {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
         gap: var(--space-4);
     }
 
     .splash-lead > div {
-        flex: 1;
-        min-width: 0;
+        display: contents;
+    }
+
+    .home .splash-lead p.splash-role {
+        grid-column: 1 / -1;
     }
 
     .splash-avatar {
@@ -5802,7 +5786,7 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     }
 
     .home .splash-lead p.splash-headline {
-        margin-bottom: 0.75rem;
+        margin-bottom: 0;
         font-size: min(6.3vw, 3rem);
         white-space: nowrap;
     }

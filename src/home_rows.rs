@@ -11,11 +11,13 @@ use crate::data::Link;
 const TEXT_BUDGET: usize = 180;
 
 /// The role, which reads on from the name before it in the intro.
-pub(crate) const ROLE: &str =
-    "software engineer at Halo Software. C# at work, Rust on my own time.";
+pub(crate) const ROLE: &str = "software engineer at Halo Software.";
 
 /// The about text, which follows the role in the same paragraph.
-pub(crate) const ABOUT: &str = "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command. Most of my Rust is storage and protocol code.";
+pub(crate) const ABOUT: &str = "I spent four years building request-management systems for cities, universities and big tech, and wrote the CLI tools that turned multi-week data migrations into one command.";
+
+/// The languages, which end the same paragraph.
+pub(crate) const LANGUAGES: &str = "C# at work, Rust on my own time.";
 
 /// What a line of an excerpt did to the code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
