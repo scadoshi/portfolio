@@ -850,7 +850,7 @@ a.panel-action:visited {
    the page's full content width like the project intros. */
 .home .intro {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1rem;
     line-height: 1.55;
     color: var(--text-primary);
 }
@@ -988,10 +988,6 @@ a.panel-action:visited {
 @media (max-width: 760px) {
     .home .feed-section {
         padding-block: var(--space-6);
-    }
-
-    .home .intro {
-        font-size: 1.125rem;
     }
 
     .home .prow .project-row h2 {
@@ -5621,10 +5617,10 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
 /* No margin under the last line, or the picture would center on the words and
    an empty gap below them. */
 .home .splash-lead p.splash-role {
-    max-width: 44rem;
+    max-width: none;
     margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.5;
+    font-size: 1rem;
+    line-height: 1.55;
     color: var(--text-muted);
 }
 
@@ -5742,6 +5738,18 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     margin: 0;
     font-size: 1rem;
     line-height: 1.55;
+}
+
+/* No paragraph ends in a lone word. */
+.home .splash-lead p.splash-role,
+.home .splash-section p.splash-summary,
+.home .fix-caption,
+.home .intro {
+    text-wrap: pretty;
+}
+
+.home .excerpt-source a.panel-action {
+    font-size: 0.75rem;
 }
 
 .splash-sections {

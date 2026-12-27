@@ -243,13 +243,7 @@ const TAGS: [&str; 40] = [
 /// Guard items decided as kept: (check, the item as the check reports it with its line number
 /// dropped, why, the decision it rests on). An entry matches only that item, and one that no
 /// longer matches anything fails, so the list only shrinks.
-const NAMED_ALLOWS: [(&str, &str, &str, &str); 15] = [
-    (
-        TYPE,
-        "main.css .home .intro { font-size: 1.25rem }",
-        "Home's one intro paragraph at 20px",
-        "portfolio/decisions.md composer calls (Scotty 2026-12-20): Home text sizes stay per the A5 mock",
-    ),
+const NAMED_ALLOWS: [(&str, &str, &str, &str); 14] = [
     (
         TYPE,
         "main.css .home .prow .project-row p { font-size: 1.0625rem }",
