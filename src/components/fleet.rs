@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 use orangui::{Chip, Replay};
 
+use crate::components::chart;
 use crate::stats;
 
 /// Which measurement the bars show.
@@ -51,14 +52,53 @@ const ROW_STAGGER_MS: usize = 45;
 const VALUE_AFTER_MS: usize = 350;
 
 /// One repository's row as drawn: its rank under the chosen metric sets `y`
-/// and the entrance delay.
+/// and the entrance delay. One the metric has no `value` for waits out of
+/// sight under the others.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Placed<'src> {
     name: &'src str,
-    value: u64,
+    value: Option<u64>,
     y: f64,
     width: f64,
     delay_ms: usize,
+}
+
+/// Each row's place and size, largest value first, listed in name order: the
+/// DOM order never changes with the metric, only the transforms and widths do.
+fn place(mut rows: Vec<(&str, Option<u64>)>) -> Vec<Placed<'_>> {
+    rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+    let largest = rows.iter().filter_map(|(_, value)| *value).max();
+    let max = px(largest.unwrap_or(1).max(1));
+    let span = CHART_WIDTH - LABEL_WIDTH - 60.0;
+    let mut placed: Vec<Placed<'_>> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(rank, (name, value))| Placed {
+            name,
+            value,
+            y: px(u64::try_from(rank).unwrap_or(u64::MAX)) * ROW_HEIGHT + 2.0,
+            width: value.map_or(0.0, |value| (px(value) / max * span).max(1.0)),
+            delay_ms: rank.saturating_mul(ROW_STAGGER_MS),
+        })
+        .collect();
+    placed.sort_by(|a, b| a.name.cmp(b.name));
+    placed
+}
+
+/// The chart's box, as tall as the rows that show. It eases to another height,
+/// and what is under the chart moves along.
+#[component]
+fn Plot(label: String, height: f64, children: Element) -> Element {
+    let height: f64 = chart::use_glide(&[height]).iter().sum();
+    rsx! {
+        svg {
+            class: "fleet-chart",
+            view_box: "0 0 {CHART_WIDTH} {height}",
+            role: "img",
+            "aria-label": label,
+            {children}
+        }
+    }
 }
 
 /// Every repository heron measures, as bars of one metric, drawn from the same
@@ -73,28 +113,21 @@ pub fn Fleet() -> Element {
         return rsx! {};
     };
     let chosen = metric();
-    // `(name, value)` for every measured repository, largest first.
-    let mut rows: Vec<(&str, u64)> = snapshot
+    let rows: Vec<(&str, Option<u64>)> = snapshot
         .repos
         .iter()
         .filter_map(|repo| {
-            let value = chosen.of(repo.counts.as_ref()?)?;
+            let value = chosen.of(repo.counts.as_ref()?);
             let name = repo.repo.rsplit('/').next().unwrap_or(&repo.repo);
             Some((name, value))
         })
         .collect();
-    rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
-    if rows.is_empty() {
+    let shown = rows.iter().filter(|(_, value)| value.is_some()).count();
+    if shown == 0 {
         return rsx! {};
     }
-    let max = px(rows
-        .iter()
-        .map(|(_, value)| *value)
-        .max()
-        .unwrap_or(1)
-        .max(1));
-    let span = CHART_WIDTH - LABEL_WIDTH - 60.0;
-    let height = px(u64::try_from(rows.len()).unwrap_or(u64::MAX)) * ROW_HEIGHT + 4.0;
+    let height = px(u64::try_from(shown).unwrap_or(u64::MAX)) * ROW_HEIGHT + 4.0;
+    let placed = place(rows);
     let measured_at = snapshot
         .repos
         .iter()
@@ -108,21 +141,6 @@ pub fn Fleet() -> Element {
         stats::Source::Live => format!("measured by Heron on {measured_on}"),
         stats::Source::AsOf(day) => format!("as Heron answered on {day}"),
     };
-
-    // Each row's place and size, in name order: the DOM order never changes
-    // with the metric, only the transforms and widths do.
-    let mut placed: Vec<Placed<'_>> = rows
-        .iter()
-        .enumerate()
-        .map(|(rank, (name, value))| Placed {
-            name,
-            value: *value,
-            y: px(u64::try_from(rank).unwrap_or(u64::MAX)) * ROW_HEIGHT + 2.0,
-            width: (px(*value) / max * span).max(1.0),
-            delay_ms: rank.saturating_mul(ROW_STAGGER_MS),
-        })
-        .collect();
-    placed.sort_by(|a, b| a.name.cmp(b.name));
 
     rsx! {
         div { class: "fleet",
@@ -145,12 +163,10 @@ pub fn Fleet() -> Element {
             // Keyed on the replay count: a theme pick makes a new key, a new
             // SVG, and every animation below starts over.
             for run in [run] {
-            svg {
+            Plot {
                 key: "run{run}",
-                class: "fleet-chart",
-                view_box: "0 0 {CHART_WIDTH} {height}",
-                role: "img",
-                "aria-label": "{chosen.label()} per repository",
+                label: "{chosen.label()} per repository",
+                height,
                 // Each row is a group placed by a transform and each bar's width
                 // is a style, so a change of metric glides: rows swap places and
                 // bars grow or shrink where they are, with the CSS transitions on
@@ -161,6 +177,7 @@ pub fn Fleet() -> Element {
                     g {
                         key: "{row.name}",
                         class: "fleet-row",
+                        class: if row.value.is_none() { "fleet-out" },
                         style: "transform: translate(0px, {row.y}px)",
                         text {
                             class: "fleet-name",
@@ -184,7 +201,9 @@ pub fn Fleet() -> Element {
                             x: "0",
                             y: "{BAR_HEIGHT - 3.0}",
                             style: "transform: translateX({LABEL_WIDTH + row.width + 6.0}px); animation-delay: {row.delay_ms + VALUE_AFTER_MS}ms",
-                            "{orangui::with_separators(row.value)}"
+                            if let Some(value) = row.value {
+                                "{orangui::with_separators(value)}"
+                            }
                         }
                     }
                 }
@@ -196,5 +215,27 @@ pub fn Fleet() -> Element {
                 span { class: "tag tag-fact", "{when}" }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_repository_without_a_value_keeps_its_row_under_the_others() {
+        let placed = place(vec![
+            ("cairn", None),
+            ("heron", Some(20)),
+            ("zwipe", Some(40)),
+        ]);
+        let names: Vec<&str> = placed.iter().map(|row| row.name).collect();
+        assert_eq!(names, ["cairn", "heron", "zwipe"]);
+        let [cairn, heron, zwipe] = placed[..] else {
+            panic!("{placed:?}");
+        };
+        assert!(zwipe.y < heron.y && heron.y < cairn.y);
+        assert!((zwipe.width - 2.0 * heron.width).abs() < 1e-9);
+        assert!(cairn.width.abs() < f64::EPSILON);
     }
 }
