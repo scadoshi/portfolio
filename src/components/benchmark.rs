@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use orangui::icons::ExternalArrow;
 use orangui::{ChartTip, Chip, Replay};
 
-use crate::components::chart::{self, Tip};
+use crate::components::chart;
 
 /// One row of steller's `BENCHMARKS.md`: `redis-benchmark` at a client count,
 /// requests per second for steller and for Redis 8.10, median of three runs on
@@ -115,6 +115,8 @@ const Y_MAX: f64 = 200_000.0;
 /// `DOTS_AFTER_MS` with `DOT_STAGGER_MS` between them.
 const DOTS_AFTER_MS: usize = 250;
 const DOT_STAGGER_MS: usize = 90;
+/// The width of the column that answers the pointer around each client count.
+const SLOT: f64 = (WIDTH - LEFT - RIGHT) / 8.0;
 
 /// Client counts are powers of two, so they sit evenly on a log axis: one slot
 /// per row.
@@ -129,6 +131,62 @@ fn y_at(requests: u32) -> f64 {
     HEIGHT - BOTTOM - span * f64::from(requests) / Y_MAX
 }
 
+/// What the hover chip says about a row, and where it sits: above the higher of the two points, in
+/// percentages of the chart's width and height so it follows the chart at any size.
+#[derive(Clone, Debug, PartialEq)]
+struct Readout {
+    text: String,
+    left: f64,
+    top: f64,
+}
+
+impl Readout {
+    fn new(command: Command, index: usize) -> Option<Self> {
+        let row = ROWS.get(index)?;
+        let (ours, theirs) = command.of(row);
+        Some(Self {
+            text: format!(
+                "{} clients: Steller {}, Redis {}",
+                row.clients,
+                orangui::with_separators(u64::from(ours)),
+                orangui::with_separators(u64::from(theirs))
+            ),
+            left: x_at(index) / WIDTH * 100.0,
+            top: y_at(ours.max(theirs)) / HEIGHT * 100.0,
+        })
+    }
+}
+
+/// The two series, with a dot on every measured point. Another command eases them to its numbers.
+#[component]
+fn Lines(command: Command) -> Element {
+    let ours = ROWS.iter().map(|row| y_at(command.of(row).0));
+    let theirs = ROWS.iter().map(|row| y_at(command.of(row).1));
+    let target: Vec<f64> = ours.chain(theirs).collect();
+    let heights = chart::use_glide(&target);
+    let across = (0..ROWS.len()).map(x_at).cycle();
+    let points: Vec<(f64, f64)> = across.zip(heights).collect();
+    let (steller, redis) = points.split_at_checked(ROWS.len()).unwrap_or_default();
+    rsx! {
+        // pathLength 1 so one dash animation draws either curve; the dots pop in behind the pen on
+        // their own delays.
+        path { class: "chart-line bench-steller", d: "{orangui::curve(steller)}", path_length: "1" }
+        path { class: "chart-line bench-redis", d: "{orangui::curve(redis)}", path_length: "1" }
+        for (name, series) in [("steller", steller), ("redis", redis)] {
+            for (i, (x, y)) in series.iter().enumerate() {
+                circle {
+                    key: "{name}{i}",
+                    class: "bench-dot bench-{name}",
+                    cx: "{x}",
+                    cy: "{y}",
+                    r: "3",
+                    style: "animation-delay: {DOTS_AFTER_MS + i * DOT_STAGGER_MS}ms",
+                }
+            }
+        }
+    }
+}
+
 /// steller against Redis 8 on `redis-benchmark`, throughput by client count,
 /// from the table in steller's `BENCHMARKS.md`. Inline so the lines take the
 /// theme's colors: steller in the primary accent, Redis in the secondary.
@@ -136,18 +194,10 @@ fn y_at(requests: u32) -> f64 {
 pub fn Benchmark() -> Element {
     let run = use_context::<Replay>().0();
     let mut command = use_signal(|| Command::Set);
-    let mut tip: Signal<Option<Tip>> = use_signal(|| None);
+    // The row under the pointer.
+    let mut pointed = use_signal(|| None::<usize>);
     let chosen = command();
-    let steller: Vec<(f64, f64)> = ROWS
-        .iter()
-        .enumerate()
-        .map(|(i, row)| (x_at(i), y_at(chosen.of(row).0)))
-        .collect();
-    let redis: Vec<(f64, f64)> = ROWS
-        .iter()
-        .enumerate()
-        .map(|(i, row)| (x_at(i), y_at(chosen.of(row).1)))
-        .collect();
+    let tip = pointed().and_then(|index| Readout::new(chosen, index));
     let ticks = [0u32, 50_000, 100_000, 150_000, 200_000];
 
     rsx! {
@@ -168,7 +218,7 @@ pub fn Benchmark() -> Element {
             div { class: "chart-scroll scroll-fade-x",
             // The chip is placed by percentages of the chart, so it lives in a
             // wrapper that holds only the chart.
-            div { class: "chart-plot", onmouseleave: move |_| tip.set(None),
+            div { class: "chart-plot", onmouseleave: move |_| pointed.set(None),
             // Keyed on the replay count: a theme pick makes a new key, a new
             // SVG, and every animation below starts over.
             for run in [run] {
@@ -216,66 +266,24 @@ pub fn Benchmark() -> Element {
                     x: "{-(TOP + (HEIGHT - TOP - BOTTOM) / 2.0)}", y: "12", text_anchor: "middle",
                     "Requests per second"
                 }
-                // The two series, with a dot on every measured point. pathLength
-                // 1 so one dash animation draws either curve; the dots pop in
-                // behind the pen on their own delays.
-                path { class: "chart-line bench-steller", d: "{orangui::curve(&steller)}", path_length: "1" }
-                path { class: "chart-line bench-redis", d: "{orangui::curve(&redis)}", path_length: "1" }
-                for (i, (x, y)) in steller.iter().enumerate() {
-                    circle {
-                        key: "s{i}",
-                        class: "bench-dot bench-steller",
-                        cx: "{x}",
-                        cy: "{y}",
-                        r: "3",
-                        style: "animation-delay: {DOTS_AFTER_MS + i * DOT_STAGGER_MS}ms",
-                    }
-                }
-                for (i, (x, y)) in redis.iter().enumerate() {
-                    circle {
-                        key: "r{i}",
-                        class: "bench-dot bench-redis",
-                        cx: "{x}",
-                        cy: "{y}",
-                        r: "3",
-                        style: "animation-delay: {DOTS_AFTER_MS + i * DOT_STAGGER_MS}ms",
-                    }
-                }
-                // A hit column per client count: the chip names both servers'
-                // numbers and sits above the higher of the two points.
+                Lines { command: chosen }
+                // A hit column per client count.
                 for (i, row) in ROWS.iter().enumerate() {
-                    {
-                        let (ours, theirs) = chosen.of(row);
-                        let text = format!(
-                            "{} clients: Steller {}, Redis {}",
-                            row.clients,
-                            orangui::with_separators(u64::from(ours)),
-                            orangui::with_separators(u64::from(theirs))
-                        );
-                        let enter = text.clone();
-                        let tap = text;
-                        let x = x_at(i);
-                        let y = y_at(ours.max(theirs));
-                        let (left, top) = (x / WIDTH * 100.0, y / HEIGHT * 100.0);
-                        let slot = (WIDTH - LEFT - RIGHT) / 8.0;
-                        rsx! {
-                            rect {
-                                key: "h{row.clients}",
-                                class: "bench-hit",
-                                x: "{x - slot / 2.0}",
-                                y: "{TOP}",
-                                width: "{slot}",
-                                height: "{HEIGHT - TOP - BOTTOM}",
-                                onmouseenter: move |_| chart::show(tip, enter.clone(), left, top),
-                                onclick: move |_| chart::show(tip, tap.clone(), left, top),
-                            }
-                        }
+                    rect {
+                        key: "h{row.clients}",
+                        class: "bench-hit",
+                        x: "{x_at(i) - SLOT / 2.0}",
+                        y: "{TOP}",
+                        width: "{SLOT}",
+                        height: "{HEIGHT - TOP - BOTTOM}",
+                        onmouseenter: move |_| pointed.set(Some(i)),
+                        onclick: move |_| pointed.set(Some(i)),
                     }
                 }
             }
             }
-            if let Some(tip) = tip() {
-                ChartTip { text: tip.text, left: tip.left, top: tip.top, class: "tag tag-p1" }
+            if let Some(Readout { text, left, top }) = tip {
+                ChartTip { text, left, top, class: "tag tag-p1" }
             }
             }
             }
@@ -293,5 +301,21 @@ pub fn Benchmark() -> Element {
                 " has the latencies and the caveats; these are its numbers from 2026-09-19."
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_chip_names_the_chosen_command_s_numbers_above_the_higher_point() {
+        let [set, get] = [Command::Set, Command::Get].map(|command| Readout::new(command, 5));
+        let (set, get) = (set.unwrap(), get.unwrap());
+        assert_eq!(set.text, "32 clients: Steller 147,929, Redis 132,626");
+        assert_eq!(get.text, "32 clients: Steller 136,612, Redis 140,845");
+        assert!((set.top - y_at(147_929) / HEIGHT * 100.0).abs() < 1e-9);
+        assert!((get.top - y_at(140_845) / HEIGHT * 100.0).abs() < 1e-9);
+        assert!((set.left - get.left).abs() < f64::EPSILON);
     }
 }

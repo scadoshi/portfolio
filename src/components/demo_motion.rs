@@ -23,7 +23,7 @@ const TICK: u32 = 30;
 /// How many frames the count runs for, about as long as the bytes pour.
 const TICKS: usize = 18;
 /// About how long a frame shows, in milliseconds.
-const FRAME: u32 = 16;
+pub(crate) const FRAME: u32 = 16;
 
 /// How fast a demo plays.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -629,7 +629,7 @@ impl Course {
 
 /// `part` of the way from 0 to 1 on the player's own curve, the `--demo-ease` of main.css:
 /// `cubic-bezier(0.2, 0.8, 0.3, 1)`.
-fn ease(part: f64) -> f64 {
+pub(crate) fn ease(part: f64) -> f64 {
     /// How often to halve the search for the point `part` along the curve, enough for four digits.
     const HALVINGS: u32 = 16;
     let bezier = |first: f64, second: f64, at: f64| {
