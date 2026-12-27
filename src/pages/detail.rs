@@ -14,6 +14,7 @@ use crate::components::field_builder_demo::FieldBuilderDemo;
 use crate::components::fleet::Fleet;
 use crate::components::gotcha_demo::GotchaDemo;
 use crate::components::hand::Hand;
+use crate::components::hand_viewer::{HandViewer, Raised};
 use crate::components::heron_demo::HeronDemo;
 use crate::components::linked_text::LinkedText;
 use crate::components::marvin_demo::MarvinDemo;
@@ -27,10 +28,19 @@ use crate::pages::moved::Moved;
 /// against Redis, Heron's live counts. The rest have none.
 fn visual(project: &Project) -> Option<Element> {
     match project.slug {
-        "zwipe" => Some(rsx! { Hand {} }),
+        "zwipe" => Some(rsx! { ZwipeHand {} }),
         "steller" => Some(rsx! { Benchmark {} }),
         "heron" => Some(rsx! { Fleet {} }),
         _ => None,
+    }
+}
+
+/// Zwipe's hand of cards, which opens them in the page's viewer, as on Home.
+#[component]
+fn ZwipeHand() -> Element {
+    let raised = use_context::<Signal<Raised>>();
+    rsx! {
+        Hand { raised }
     }
 }
 
@@ -159,6 +169,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
 /// the redirect to its new one.
 #[component]
 pub fn ProjectDetail(slug: String) -> Element {
+    let raised = use_context_provider(|| Signal::new(Raised::default()));
     if let Some(to) = data::moved_to(&format!("/projects/{slug}")) {
         return rsx! { Moved { to } };
     }
@@ -173,7 +184,11 @@ pub fn ProjectDetail(slug: String) -> Element {
             }
         };
     };
-    detail_view(project, format!("/projects/{}/", project.slug))
+    rsx! {
+        {detail_view(project, format!("/projects/{}/", project.slug))}
+        // Outside the page's boxes, which stack on their own and would hold it under the header.
+        HandViewer { raised }
+    }
 }
 
 #[cfg(test)]

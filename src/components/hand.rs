@@ -30,6 +30,9 @@ pub(super) struct Card {
     drop: f64,
 }
 
+/// The other side of every card in the hand.
+pub(super) const BACK: Asset = asset!("/assets/cards/back.jpg");
+
 /// Left to right, each over the one before it.
 pub(super) const CARDS: [Card; 4] = [
     Card {
@@ -462,25 +465,19 @@ fn inside((x, y): (f64, f64), (width, height): (f64, f64)) -> bool {
 /// The fan of cards. Each slot keeps its card's resting shape under the pointer,
 /// so a card that rises stays lit while the pointer is where it was.
 ///
-/// With `raised` a press opens a card in the viewer the host mounts beside it,
-/// and its place stays open until the card is home. Without it the cards only
-/// lift and drag.
+/// A press opens a card through `raised`, in the [`hand_viewer::HandViewer`] the
+/// page mounts, and its place stays open until the card is home.
 #[component]
-pub(crate) fn Hand(#[props(default)] raised: Option<Signal<Raised>>) -> Element {
+pub(crate) fn Hand(mut raised: Signal<Raised>) -> Element {
     let mut lit: Signal<Option<Aim>> = use_signal(|| None);
     let mut pull: Signal<Option<Pull>> = use_signal(|| None);
     let mut focused: Signal<Option<usize>> = use_signal(|| None);
-    let up = raised.and_then(|raised| raised().card());
+    let up = raised().card();
     // The card that comes out: the one in the viewer, else the one under the
     // pointer, else the one with the keyboard's focus.
     let (over, focus) = (lit().map(|aimed| aimed.card), focused());
     let out = up.or(over).or(focus);
-    let opens = raised.is_some();
-    let press = move |card| {
-        if let Some(mut raised) = raised {
-            raised.write().press(card, hand_viewer::going_home());
-        }
-    };
+    let mut press = move |card| raised.write().press(card, hand_viewer::going_home());
     use_effect(|| {
         document::eval(MOTION_JS);
     });
@@ -507,9 +504,9 @@ pub(crate) fn Hand(#[props(default)] raised: Option<Signal<Raised>>) -> Element 
                             key: "{card.alt}",
                             class: "hand-slot{state}",
                             "data-card": "{i}",
-                            role: opens.then_some("button"),
-                            tabindex: opens.then_some("0"),
-                            aria_label: opens.then_some(card.name),
+                            role: "button",
+                            tabindex: "0",
+                            aria_label: card.name,
                             style: "--place: {card.place}; --turn: {card.turn}deg; --drop: {card.drop};",
                             onpointerenter: move |event| {
                                 if lights(pull(), event.pointer_type() == "touch") {
@@ -553,7 +550,7 @@ pub(crate) fn Hand(#[props(default)] raised: Option<Signal<Raised>>) -> Element 
                                 }
                             },
                             onfocus: move |event| {
-                                if opens && by_keyboard(&event) {
+                                if by_keyboard(&event) {
                                     focused.set(Some(i));
                                 }
                             },
@@ -564,7 +561,7 @@ pub(crate) fn Hand(#[props(default)] raised: Option<Signal<Raised>>) -> Element 
                             },
                             onkeydown: move |event| {
                                 let key = event.key();
-                                if opens && (key == Key::Enter || key == Key::Character(" ".to_owned())) {
+                                if key == Key::Enter || key == Key::Character(" ".to_owned()) {
                                     event.prevent_default();
                                     if !event.is_auto_repeating() {
                                         press(i);

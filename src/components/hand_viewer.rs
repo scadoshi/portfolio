@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use orangui::{CARD_VIEWER_CSS, CardSource, CardViewer};
 
-use crate::components::hand::CARDS;
+use crate::components::hand::{BACK, CARDS};
 
 /// The card of the hand that is up in the viewer, and the one to follow it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -111,6 +111,7 @@ fn HandCard(card: usize, on_close: EventHandler<()>) -> Element {
             source: source(card),
             front: front.to_string(),
             name: shown.name,
+            back: BACK.to_string(),
             foil: shown.foil,
             on_close,
         }
