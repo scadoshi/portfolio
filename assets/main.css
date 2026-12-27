@@ -670,8 +670,19 @@ a.panel-action:visited {
     height: 100%;
     pointer-events: none;
     /* On the face, not the image: the image's clip-path would cut it off. */
-    border-radius: var(--chip-radius);
+    border-radius: calc(5% + 1px) / calc(3.6% + 1px);
     box-shadow: var(--shadow-md);
+}
+/* The image is cut a pixel inside its face, and the face's shadow starts
+   outside it. The same shadow from the image's own edge fills that pixel,
+   which would show the page as a thin line around the card. */
+.hand-face::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: 5% / 3.6%;
+    box-shadow: var(--shadow-md);
+    clip-path: inset(-1px);
 }
 /* The keyboard's focus rings the card where it is, not the place it left. */
 .hand-slot:focus-visible { outline: none; }
