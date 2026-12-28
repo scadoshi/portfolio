@@ -203,27 +203,8 @@ const ZWIPE: Project = Project {
         "One Rust codebase builds the server, the iOS and Android apps, and the website.",
         "Search runs over 120,000+ card printings in Postgres.",
     ],
-    snippets: &[Snippet {
-        title: "Synergy ordering",
-        lang: "rust",
-        code: r"pub fn into_scores(self) -> HashMap<String, f64> {
-    const SCORELESS_FLOOR: f64 = -10.0;
-    let mut scores: HashMap<String, f64> = HashMap::new();
-    for card in self.lists.into_iter().flat_map(|l| l.cards) {
-        let score = card.synergy.unwrap_or(SCORELESS_FLOOR);
-        scores
-            .entry(card.name.to_lowercase())
-            .and_modify(|s| *s = s.max(score))
-            .or_insert(score);
-    }
-    scores
-}",
-        description: "Synergy scores arrive in several lists. I keep each card's best score, and a card with no score gets a floor that still ranks it above cards with no signal at all.",
-        source: Some(Link {
-            label: "synergy.rs, lines 78 to 89",
-            url: "https://github.com/scadoshi/zwipe/blob/19b47ef6f8922461068884c4178e2d179709ef5d/zwipe-core/src/domain/card/models/synergy.rs#L78-L89",
-        }),
-    }],
+    // The demo on the page shows the code.
+    snippets: &[],
 };
 
 const HALO_ACTION_IMPORTER: Project = Project {
