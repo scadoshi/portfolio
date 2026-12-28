@@ -3283,12 +3283,14 @@ html:not(.js) .demo-controls {
     from { opacity: 0; transform: translateX(0.75rem); }
 }
 
+/* The offset shows nothing. It keeps WebKit from handing the bar to its compositor, where the page
+   reads an old width for it and the next step would start too high. */
 @keyframes gotcha-drain {
-    from { transform: scaleX(var(--from)); }
+    from { transform: scaleX(var(--from)); outline-offset: 1px; }
 }
 
 @keyframes gotcha-fill {
-    from { transform: scaleX(var(--from)); animation-timing-function: ease-out; }
+    from { transform: scaleX(var(--from)); outline-offset: 1px; animation-timing-function: ease-out; }
     25% { transform: scaleX(1); }
 }
 
