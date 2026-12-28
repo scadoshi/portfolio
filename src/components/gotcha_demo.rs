@@ -217,23 +217,50 @@ fn LastKeys(desk: Desk) -> Element {
     }
 }
 
+/// The part of the `meter` its bar fills on the page right now, from 0 to 1.
+#[cfg(target_arch = "wasm32")]
+fn filled(meter: &MountedData) -> Option<f64> {
+    let meter = meter.downcast::<web_sys::Element>()?;
+    let bar = meter.query_selector(".gotcha-left").ok()??;
+    let whole = meter.get_bounding_client_rect().width();
+    (whole > 0.0).then(|| bar.get_bounding_client_rect().width() / whole)
+}
+
+/// Without a browser no bar is drawn.
+#[cfg(not(target_arch = "wasm32"))]
+fn filled(_meter: &MountedData) -> Option<f64> {
+    None
+}
+
 /// How long until the next photo: a bar that drains from the first of `left` to the second in
-/// `lasts` milliseconds. Another `id` starts it over.
+/// `lasts` milliseconds, and fills up first when `is_fresh`, for a new photo. Another `id` starts it
+/// over, from where the bar stands.
 #[component]
-fn NextPhoto(id: String, is_locked: bool, left: (f64, f64), lasts: u32) -> Element {
+fn NextPhoto(id: String, is_locked: bool, is_fresh: bool, left: (f64, f64), lasts: u32) -> Element {
     let (from, to) = left;
     let is_ready = to <= 0.0;
+    let bar = if is_locked { to } else { 0.0 };
+    let mut meter = use_signal(|| None::<Rc<MountedData>>);
+    // The page still has the last step's bar while this one renders.
+    let stood = use_memo(use_reactive!(|id| {
+        let _ = id;
+        meter.peek().as_ref().and_then(|meter| filled(meter))
+    }));
+    let stood = stood().unwrap_or(bar);
     rsx! {
-        div { class: "gotcha-meter",
+        div { class: "gotcha-meter", onmounted: move |event| meter.set(Some(event.data())),
             for id in iter::once(id) {
                 div {
                     key: "{id}",
                     class: "gotcha-wait",
-                    style: "--from: {from:.3}; --to: {to:.3}; --lasts: {lasts}ms",
+                    style: "--from: {stood:.3}; --to: {bar:.3}; --lasts: {lasts}ms",
+                    div {
+                        class: "gotcha-left",
+                        class: if is_fresh { "gotcha-fills" } else if from > bar && is_locked { "gotcha-drains" },
+                    }
                     if !is_locked {
                         span { "off" }
                     } else {
-                        div { class: "gotcha-left" }
                         if !is_ready || from > 0.0 {
                             span {
                                 class: if is_ready { "gotcha-soon" },
@@ -323,6 +350,7 @@ fn Stage(place: Place<Gotcha>, visit: u32) -> Element {
         format!("{visit}-{}-{}", place.scene, place.step)
     };
     let is_locked = desk.is_locked();
+    let is_fresh = if is_yours { taken > 0 } else { shot };
     let is_live = (motion.live)() && !(motion.rewound)();
     let spot = desk.moves().checked_rem(SPOTS.len()).unwrap_or_default();
     let (x, y) = SPOTS.get(spot).copied().unwrap_or_default();
@@ -408,7 +436,7 @@ fn Stage(place: Place<Gotcha>, visit: u32) -> Element {
                 }
                 div {
                     p { class: "gotcha-label", "Next photo" }
-                    NextPhoto { id: bar, is_locked, left, lasts }
+                    NextPhoto { id: bar, is_locked, is_fresh, left, lasts }
                 }
             }
             p { class: "gotcha-label", "gotchas/" }

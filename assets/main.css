@@ -3270,7 +3270,10 @@ html:not(.js) .demo-controls {
 }
 
 .gotcha-live .gotcha-in { animation: gotcha-in 240ms var(--demo-ease); }
-.gotcha-live .gotcha-left { animation: gotcha-drain var(--lasts) linear; }
+/* It moves back too, so it goes by the demo and not the step. */
+.demo-live .gotcha-left { animation: gotcha-drain 240ms ease-out; }
+.gotcha-live .gotcha-drains { animation: gotcha-drain var(--lasts) linear; }
+.gotcha-live .gotcha-fills { animation: gotcha-fill var(--lasts) linear; }
 .gotcha-live .gotcha-soon { animation: gotcha-soon var(--lasts) step-end; }
 .gotcha-live .gotcha-ready { animation: gotcha-ready var(--lasts) step-end; }
 .gotcha-live .gotcha-flash svg { animation: gotcha-develop 260ms var(--demo-ease); }
@@ -3282,6 +3285,15 @@ html:not(.js) .demo-controls {
 
 @keyframes gotcha-drain {
     from { transform: scaleX(var(--from)); }
+}
+
+@keyframes gotcha-fill {
+    from { transform: scaleX(var(--from)); animation-timing-function: ease-out; }
+    25% { transform: scaleX(1); }
+}
+
+@keyframes gotcha-full {
+    from { transform: scaleX(1); }
 }
 
 @keyframes gotcha-soon {
@@ -4740,8 +4752,8 @@ html:not(.js) .demo-controls {
 
 /* The wait for the next photo is told, not moved: the bar is full until it is over. */
 @media (prefers-reduced-motion: reduce) {
-    .demo .gotcha-yours .gotcha-left {
-        animation: gotcha-drain var(--lasts) step-end !important;
+    .demo .gotcha-yours .gotcha-fills {
+        animation: gotcha-full var(--lasts) step-end !important;
     }
 
     .demo .gotcha-yours .gotcha-soon {
