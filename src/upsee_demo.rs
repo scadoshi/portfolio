@@ -589,7 +589,7 @@ static SCENES: [Scene; 3] = [
     },
     Scene {
         heading: Heading {
-            name: "A bad read",
+            name: "A bad frame",
             summary: "A frame the model isn't sure of can't change the count.",
         },
         steps: &[

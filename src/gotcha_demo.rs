@@ -381,7 +381,7 @@ static SCENES: [Scene; 4] = [
     },
     Scene {
         heading: Heading {
-            name: "A burst",
+            name: "Mashing keys",
             summary: "Mashing keys still gets one photo a second.",
         },
         steps: &[

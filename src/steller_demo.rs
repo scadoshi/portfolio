@@ -222,7 +222,7 @@ const INCOMPLETE: &str = "return Err(FrameError::Incomplete);";
 /// The scenes in the order they play.
 pub(crate) static SCENES: [Scene; 3] = [
     Scene {
-        name: "One read",
+        name: "A small write",
         summary: "`SET soundwave superior` arrives in one read and is saved.",
         version: Version::After,
         entry: || ("soundwave", "superior".to_string()),

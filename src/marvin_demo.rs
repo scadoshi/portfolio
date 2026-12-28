@@ -577,7 +577,7 @@ static SCENES: [Scene; 3] = [
     },
     Scene {
         heading: Heading {
-            name: "Compact",
+            name: "A long chat",
             summary: "A long chat folds into one short message.",
         },
         steps: &[

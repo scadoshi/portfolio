@@ -182,7 +182,7 @@ const VERDICT: (&str, &str) = ("Some(SolverVerdict", "if (outcome.SolverVerdict"
 static SCENES: [Scene; 3] = [
     Scene {
         heading: Heading {
-            name: "One day",
+            name: "One puzzle",
             summary: "Rustmas and Sharpmas read the same input and land on the same answers. Here part one adds the numbers, and part two adds the two largest.",
         },
         steps: &[
