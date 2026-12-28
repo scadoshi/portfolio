@@ -5761,6 +5761,14 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     text-wrap: pretty;
 }
 
+/* With room, the note runs as wide as Home's columns, in lines of even length. */
+@media (min-width: 900px) {
+    .site-footer .site-footer-note {
+        max-width: 93rem;
+        text-wrap: balance;
+    }
+}
+
 .home .excerpt-source a.panel-action {
     font-size: 0.75rem;
 }
