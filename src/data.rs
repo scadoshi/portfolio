@@ -232,32 +232,6 @@ Row that will not parse → count it failed, write it to unparsed.csv",
             source: None,
         },
         Snippet {
-            title: "Retry Strategy Evolution",
-            lang: "rust",
-            code: r"// v1: Binary search to find bad ticket in failed batch
-//     O(log(batch_size) * failures): too many API calls
-//
-// v2: Ticket-grouped retry (current)
-//     Group actions by ticket_id, retry each group
-//     O(unique_tickets): maximizes successful imports
-//     Missing tickets marked permanently failed
-fn retry_by_ticket_group(batch: Vec<Action>) -> Result<Stats> {
-    let groups = batch.group_by(|a| a.ticket_id);
-    for (ticket_id, actions) in groups {
-        match import_group(&actions).await {
-            Ok(_) => stats.success += actions.len(),
-            Err(e) if e.is_missing_ticket() => {
-                cache.mark_missing(ticket_id);
-                stats.skipped += actions.len();
-            }
-            Err(e) => return Err(e),
-        }
-    }
-}",
-            description: "The commit history shows this progression. Binary search was clever but wrong. Ticket-grouped retry is simpler and more efficient.",
-            source: None,
-        },
-        Snippet {
             title: "Cache Evolution",
             lang: "rust",
             code: r"// v1: Single report endpoint
@@ -605,11 +579,10 @@ const UPSEE: Project = Project {
         "Scores are averaged across four keypoints and frames below 0.4 are skipped, so the counter never acts on a bad read",
         "A hysteresis state machine separates up from down by a dead zone, which is what stops jitter from false-counting",
     ],
-    snippets: &[
-        Snippet {
-            title: "Inference Pipeline",
-            lang: "rust",
-            code: r"// Load and optimize the MoveNet ONNX model
+    snippets: &[Snippet {
+        title: "Inference Pipeline",
+        lang: "rust",
+        code: r"// Load and optimize the MoveNet ONNX model
 let model = tract_onnx::onnx()
     .model_for_path(MODEL_PATH)?
     .into_optimized()?
@@ -632,36 +605,9 @@ let tensor: Tensor = pixels
 
 // Output: [1, 1, 17, 3], 17 keypoints of (y, x, confidence)
 let output = model.run(tvec!(tensor.into()))?;",
-            description: "Three calls load the model. Each frame is cropped square, resized, and its raw pixels reshaped into the channels-first tensor MoveNet expects, with no casts or indexing.",
-            source: None,
-        },
-        Snippet {
-            title: "Hysteresis State Machine",
-            lang: "rust",
-            code: r"/// Feeds one frame's pose. Returns the new total when this frame
-/// completes a rep. A frame under the confidence floor changes nothing.
-pub(crate) fn observe(&mut self, pose: &Pose) -> Option<u32> {
-    if pose.confidence() < self.thresholds.min_confidence {
-        return None;
-    }
-    let hang = pose.hang();
-    match self.phase {
-        Phase::Down if hang < self.thresholds.up => {
-            self.phase = Phase::Up;
-            self.reps = self.reps.saturating_add(1);
-            Some(self.reps)
-        }
-        Phase::Up if hang > self.thresholds.down => {
-            self.phase = Phase::Down;
-            None
-        }
-        _ => None,
-    }
-}",
-            description: "Two thresholds with a gap between them (0.05 and 0.15 by default), so a wobble at either end never counts twice. The test for that feeds five hangs inside the gap and asserts nothing flips.",
-            source: None,
-        },
-    ],
+        description: "Three calls load the model. Each frame is cropped square, resized, and its raw pixels reshaped into the channels-first tensor MoveNet expects, with no casts or indexing.",
+        source: None,
+    }],
     site: None,
     store_url: None,
     play_url: None,
@@ -719,24 +665,6 @@ impl Identify for Device {
             description: "Linux doesn't label devices as 'keyboard' or 'mouse', so you detect them by what they can do. A trait on the third-party type keeps that heuristic in one place.",
             source: None,
         },
-        Snippet {
-            title: "The secret, matched blind",
-            lang: "rust",
-            code: r"/// Feeds one key press. True when the last presses spell the secret.
-pub fn press(&mut self, key: K) -> bool {
-    if self.recent.len() == self.secret.len() {
-        self.recent.pop_front();
-    }
-    self.recent.push_back(key);
-    let unlocked = self.recent.iter().eq(self.secret.iter());
-    if unlocked {
-        self.recent.clear();
-    }
-    unlocked
-}",
-            description: "A rolling window of the last N presses compared to the secret, so A A A B still unlocks A A B. Generic over the key type: each platform passes its own, and nothing maps into a shared enum.",
-            source: None,
-        },
     ],
     site: None,
     store_url: None,
@@ -767,15 +695,6 @@ fn solver_for(year: i32, day: i32) -> Option<Solver> {
         (2016, 1) => solve::run_day::<year_2016::day_01::Puzzle>,
         _ => return None,
     })
-}
-
-// The trait each day implements. Sized on purpose: new returns Self,
-// so it could never go through a vtable, and the match above already
-// knows every concrete type.
-pub trait Solution: Sized {
-    fn new(input: impl AsRef<str>) -> anyhow::Result<Self>;
-    fn part_one(&self) -> anyhow::Result<Answer>;
-    fn part_two(&self) -> anyhow::Result<Answer>;
 }",
             description: "Handing back a function pointer means the registry can answer \"is this day written\" without an input in hand, so a run over every year downloads nothing for days nobody has solved.",
             source: None,
@@ -818,62 +737,8 @@ const SHARPMAS: Project = Project {
         "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend",
         "AnswerResult stands in for Result. A failure is held rather than thrown out of the run, so one broken part does not hide the other's answer",
     ],
-    snippets: &[
-        Snippet {
-            title: "The Same Contract in C#",
-            lang: "csharp",
-            code: r"// Rust: an associated function returning Self.
-//   fn new(input: impl AsRef<str>) -> anyhow::Result<Self>;
-//
-// C#: a static abstract interface member, reachable only through a
-// type parameter, since a static member has no receiver.
-public interface ISolution<TSelf>
-    where TSelf : ISolution<TSelf>
-{
-    public static abstract TSelf Parse(string input);
-    public Answer PartOne();
-    public Answer PartTwo();
-}
-
-// Which is why the runner is generic rather than taking an interface.
-public static async Task<Solved> Solve<T>(
-    SolverClient client, bool validate, string input, Day day
-) where T : ISolution<T>
-{
-    var solution = T.Parse(input);   // only reachable via T
-    ...
-}",
-            description: "The closest C# gets to Rust's trait. The consequence is structural: nothing can hold an ISolution and call Parse on it, so every caller down to the registry has to know the concrete type, exactly as the Rust side does through monomorphized generics.",
-            source: None,
-        },
-        Snippet {
-            title: "Closing the Set of Cases",
-            lang: "csharp",
-            code: r#"public abstract record Answer
-{
-    // Private, so the set of cases is closed: only nested types
-    // can reach it.
-    private Answer() { }
-
-    public sealed record Value(string Data) : Answer;   // submittable
-    public sealed record Visual(string Art) : Answer;   // art, not an answer
-    public sealed record None : Answer;                 // day 25 part two
-    public sealed record Unwritten : Answer;            // nobody wrote it yet
-
-    public sealed override string ToString() => this switch
-    {
-        Value(string data) => $"{data}",
-        Visual(string art) => $"\n{art}\n",
-        None => "(none)",
-        Unwritten => "(unwritten)",
-        // Rust's compiler proves this unreachable. C#'s does not.
-        _ => throw new UnreachableException($"unhandled: {GetType().Name}"),
-    };
-}"#,
-            description: "The private constructor closes the hierarchy so no case can be added outside this file. The last arm is the honest part: C# cannot prove the switch exhaustive, so the impossible case still gets written down.",
-            source: None,
-        },
-    ],
+    // The demo on the page shows the code.
+    snippets: &[],
     site: None,
     store_url: None,
     play_url: None,
