@@ -105,6 +105,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     version: "1.6.0",
     date: None,
     entries: &[
+        "On Android, pressing Back on Home leaves the app instead of crashing it, and it opens again where you were",
         "The menu has a Home button, first in its row of icons, in place of the word Home at the top of the counters",
         "Shorter headings, labels and hints across the app, and the minus dialog says in its title that it takes from today",
         "A picked theme slides the marker to its row, then the new colors fade in, in place of a sweep across the screen",
