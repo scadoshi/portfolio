@@ -5761,12 +5761,12 @@ html:not(.js) :is(.cairn-steps, .cairn-shape) {
     text-wrap: pretty;
 }
 
-/* With room, the note runs as wide as Home's columns, in lines of even length. */
+/* The note's lines are of even length, so its last is never a lone word. */
+.site-footer .site-footer-note { text-wrap: balance; }
+
+/* With room, it runs as wide as Home's columns. */
 @media (min-width: 900px) {
-    .site-footer .site-footer-note {
-        max-width: 93rem;
-        text-wrap: balance;
-    }
+    .site-footer .site-footer-note { max-width: 93rem; }
 }
 
 .home .excerpt-source a.panel-action {

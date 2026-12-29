@@ -40,7 +40,8 @@ pub fn Footer() -> Element {
                     "Heron"
                     ExternalArrow {}
                 }
-                ", counted from each repository after every push, with Heron's last answer built in as a fallback."
+                // The last three words hold together, so no line is a lone word.
+                ", counted from each repository after every push, with Heron's last answer built in as\u{a0}a\u{a0}fallback."
             }
         }
     }
