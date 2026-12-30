@@ -378,8 +378,8 @@ impl Tool for Search {
 }"#,
             description: "schemars derives each tool's JSON Schema from its Rust type, so the definition can't drift from the code. All four web tools share one Arc<TavilyClient> and one request method that checks the status before it parses the body.",
             source: Some(Link {
-                label: "search/mod.rs, lines 35 to 57",
-                url: "https://github.com/scadoshi/marvin/blob/8bc7cab86d788dcd1331f441a31cfb47dc48b0e2/src/agent_tools/web/search/mod.rs#L35-L57",
+                label: "agent_tools/web/search",
+                url: "https://github.com/scadoshi/marvin/tree/8bc7cab86d788dcd1331f441a31cfb47dc48b0e2/src/agent_tools/web/search",
             }),
         },
         Snippet {
