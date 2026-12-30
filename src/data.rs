@@ -254,7 +254,10 @@ fn read_cached_ids() -> CacheData {
     // Both locked with fs2 for concurrent access
 }",
             description: "The biggest obstacle was remembering work already done. Each stage worked until the dataset outgrew it. I was the only one importing so a local cache was safe as the source of truth.",
-            source: None,
+            source: Some(Link {
+                label: "setup.rs",
+                url: "https://github.com/scadoshi/halo_action_importer/blob/40bf18743c012e2a3c7b9b717acf1a911814c53e/src/lib/domain/importer/setup.rs",
+            }),
         },
     ],
     site: None,
@@ -323,7 +326,10 @@ impl From<&CustomField> for HttpCustomField {
     }
 }",
             description: "Invalid data is rejected at parse time with specific error messages (row number + field name). By the time a CustomField reaches the API client, it is guaranteed valid.",
-            source: None,
+            source: Some(Link {
+                label: "field_type.rs",
+                url: "https://github.com/scadoshi/halo_custom_field_builder/blob/61645cc1700ba2fd514b150124b0095d3f127464/src/lib/domain/models/custom_field/field_type.rs",
+            }),
         },
     ],
     site: None,
@@ -377,7 +383,10 @@ impl Tool for Search {
     }
 }"#,
             description: "schemars derives each tool's JSON Schema from its Rust type, so the definition can't drift from the code. All four web tools share one Arc<TavilyClient> and one request method that checks the status before it parses the body.",
-            source: None,
+            source: Some(Link {
+                label: "search/mod.rs, lines 35 to 57",
+                url: "https://github.com/scadoshi/marvin/blob/8bc7cab86d788dcd1331f441a31cfb47dc48b0e2/src/agent_tools/web/search/mod.rs#L35-L57",
+            }),
         },
         Snippet {
             title: "Command dispatch",
@@ -400,7 +409,10 @@ match chat.input() {
     // ...one arm per slash command
 }",
             description: "Adding a command is a variant, a line in the parser, and a method on Chat in its own file under user_commands/. /model reads from any BufRead, so its tests feed it lines instead of a terminal.",
-            source: None,
+            source: Some(Link {
+                label: "runner.rs, lines 27 to 56",
+                url: "https://github.com/scadoshi/marvin/blob/8bc7cab86d788dcd1331f441a31cfb47dc48b0e2/src/runner.rs#L27-L56",
+            }),
         },
         Snippet {
             title: "Dynamic model discovery",
@@ -422,7 +434,10 @@ match chat.input() {
     Ok(models_response.data)
 }"#,
             description: "Rig's hardcoded constants drift the moment Anthropic ships a model; that's the bug behind issue #1370. Marvin asks Anthropic what exists at startup and numbers the list, and /model picks from the same list mid-chat.",
-            source: None,
+            source: Some(Link {
+                label: "anthropic/mod.rs, lines 34 to 49",
+                url: "https://github.com/scadoshi/marvin/blob/8bc7cab86d788dcd1331f441a31cfb47dc48b0e2/src/anthropic/mod.rs#L34-L49",
+            }),
         },
     ],
     site: None,
@@ -465,7 +480,10 @@ const CHICKADEE: Project = Project {
     Ok(None)
 }"#,
         description: "A crash mid-write can leave half an entry in the WAL. Startup doesn't fail on it: the reader tries every byte from there until one parses with its magic bytes and checksum intact, and carries on after that entry.",
-        source: None,
+        source: Some(Link {
+            label: "reader.rs, lines 27 to 52",
+            url: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/header/reader.rs#L27-L52",
+        }),
     }],
     site: None,
     store_url: None,
@@ -606,7 +624,10 @@ let tensor: Tensor = pixels
 // Output: [1, 1, 17, 3], 17 keypoints of (y, x, confidence)
 let output = model.run(tvec!(tensor.into()))?;",
         description: "Three calls load the model. Each frame is cropped square, resized, and its raw pixels reshaped into the channels-first tensor MoveNet expects, with no casts or indexing.",
-        source: None,
+        source: Some(Link {
+            label: "movenet.rs",
+            url: "https://github.com/scadoshi/upsee/blob/7c2aa4b83301982994d0c298ab0a2b09ca8b084d/src/movenet.rs",
+        }),
     }],
     site: None,
     store_url: None,
@@ -663,7 +684,10 @@ impl Identify for Device {
     }
 }",
             description: "Linux doesn't label devices as 'keyboard' or 'mouse', so you detect them by what they can do. A trait on the third-party type keeps that heuristic in one place.",
-            source: None,
+            source: Some(Link {
+                label: "linux.rs, lines 25 to 40",
+                url: "https://github.com/scadoshi/gotcha/blob/77b7259e7cc325079fc8e11e35f0684c8f074f8b/src/run/linux.rs#L25-L40",
+            }),
         },
     ],
     site: None,
@@ -697,7 +721,10 @@ fn solver_for(year: i32, day: i32) -> Option<Solver> {
     })
 }",
             description: "Handing back a function pointer means the registry can answer \"is this day written\" without an input in hand, so a run over every year downloads nothing for days nobody has solved.",
-            source: None,
+            source: Some(Link {
+                label: "solve/mod.rs, lines 30 to 38",
+                url: "https://github.com/scadoshi/rustmas/blob/f7ca8ba55c6dd65a17960ca6ea1d825ec1a0dfa1/src/lib/inbound/solve/mod.rs#L30-L38",
+            }),
         },
         Snippet {
             title: "Merging the two verdicts",
@@ -716,7 +743,10 @@ let notes: String = match (&self.solver_verdict, &self.aoc_verdict) {
 //   part one: 138 (correct) [7.125us]
 //   part two: 1771 (new star) [2.291us]"#,
             description: "AlreadySolved reads like a rejection but it is the site confirming the star exists, which is why it renders as starred rather than as a complaint.",
-            source: None,
+            source: Some(Link {
+                label: "outcome.rs, lines 97 to 105",
+                url: "https://github.com/scadoshi/rustmas/blob/f7ca8ba55c6dd65a17960ca6ea1d825ec1a0dfa1/src/lib/domain/solution/outcome.rs#L97-L105",
+            }),
         },
     ],
     site: None,
