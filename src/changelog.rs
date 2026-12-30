@@ -122,6 +122,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "Themes open from the palette in the menu, and Settings no longer has a Theme row",
         "Neovim is with the black and gray themes",
         "Drawers sit on the page color, with their title and x at the same edges as the menu's",
+        "Create counter and Edit counter slide away when you close them, as Themes does",
         "Every button has the same gray and changes while held, and the menu's icons line up with its title",
         "A yellow tag on Home says how far behind pace the year is",
         "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
