@@ -254,10 +254,7 @@ fn read_cached_ids() -> CacheData {
     // Both locked with fs2 for concurrent access
 }",
             description: "The biggest obstacle was remembering work already done. Each stage worked until the dataset outgrew it. I was the only one importing so a local cache was safe as the source of truth.",
-            source: Some(Link {
-                label: "setup.rs",
-                url: "https://github.com/scadoshi/halo_action_importer/blob/40bf18743c012e2a3c7b9b717acf1a911814c53e/src/lib/domain/importer/setup.rs",
-            }),
+            source: None,
         },
     ],
     site: None,
@@ -326,10 +323,7 @@ impl From<&CustomField> for HttpCustomField {
     }
 }",
             description: "Invalid data is rejected at parse time with specific error messages (row number + field name). By the time a CustomField reaches the API client, it is guaranteed valid.",
-            source: Some(Link {
-                label: "field_type.rs",
-                url: "https://github.com/scadoshi/halo_custom_field_builder/blob/61645cc1700ba2fd514b150124b0095d3f127464/src/lib/domain/models/custom_field/field_type.rs",
-            }),
+            source: None,
         },
     ],
     site: None,
@@ -624,10 +618,7 @@ let tensor: Tensor = pixels
 // Output: [1, 1, 17, 3], 17 keypoints of (y, x, confidence)
 let output = model.run(tvec!(tensor.into()))?;",
         description: "Three calls load the model. Each frame is cropped square, resized, and its raw pixels reshaped into the channels-first tensor MoveNet expects, with no casts or indexing.",
-        source: Some(Link {
-            label: "movenet.rs",
-            url: "https://github.com/scadoshi/upsee/blob/7c2aa4b83301982994d0c298ab0a2b09ca8b084d/src/movenet.rs",
-        }),
+        source: None,
     }],
     site: None,
     store_url: None,
@@ -674,7 +665,9 @@ impl Identify for Device {
     fn is_probably_keyboard(&self) -> bool {
         self.supported_events().contains(EventType::REPEAT)
             && self.supported_keys().is_some_and(|keys| {
-                keys.contains(KEY_A) && keys.contains(KEY_ENTER)
+                keys.contains(KEY_A)
+                    && keys.contains(KEY_ENTER)
+                    && keys.contains(KEY_SPACE)
             })
     }
     fn is_probably_mouse(&self) -> bool {
@@ -721,10 +714,7 @@ fn solver_for(year: i32, day: i32) -> Option<Solver> {
     })
 }",
             description: "Handing back a function pointer means the registry can answer \"is this day written\" without an input in hand, so a run over every year downloads nothing for days nobody has solved.",
-            source: Some(Link {
-                label: "solve/mod.rs, lines 30 to 38",
-                url: "https://github.com/scadoshi/rustmas/blob/f7ca8ba55c6dd65a17960ca6ea1d825ec1a0dfa1/src/lib/inbound/solve/mod.rs#L30-L38",
-            }),
+            source: None,
         },
         Snippet {
             title: "Merging the two verdicts",
