@@ -54,8 +54,9 @@ fn demo(project: &Project) -> Element {
         "halo-custom-field-builder" => rsx! { FieldBuilderDemo {} },
         "heron" => rsx! { HeronDemo {} },
         "marvin" => rsx! { MarvinDemo {} },
-        "rustmas" => rsx! { AdventDemo { lead: Lead::Rust } },
-        "sharpmas" => rsx! { AdventDemo { lead: Lead::CSharp } },
+        // One component draws both, so a key starts it over when one page becomes the other.
+        "rustmas" => rsx! { AdventDemo { key: "{project.slug}", lead: Lead::Rust } },
+        "sharpmas" => rsx! { AdventDemo { key: "{project.slug}", lead: Lead::CSharp } },
         "steller" => rsx! { StellerDemo {} },
         "upsee" => rsx! { UpseeDemo {} },
         "zwipe" => rsx! { ZwipeDemo {} },
@@ -208,6 +209,16 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    #[test]
+    fn two_projects_that_share_a_demo_key_it_by_project() {
+        let key = |slug: &str| {
+            let project = data::find_project(slug).expect("a project");
+            demo(project).expect("a demo").key.clone()
+        };
+        assert_eq!(key("rustmas").as_deref(), Some("rustmas"));
+        assert_eq!(key("sharpmas").as_deref(), Some("sharpmas"));
     }
 
     #[test]
