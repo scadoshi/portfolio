@@ -1,7 +1,8 @@
 use std::ops::Range;
 
 use dioxus::prelude::*;
-use orangui::icons::{ARROW_DOWN, ARROW_RIGHT, DockIcon, ExternalArrow};
+use orangui::LinkButton;
+use orangui::icons::{ARROW_DOWN, ARROW_RIGHT, DockIcon};
 
 use crate::components::demo_motion::{
     Arrow, Change, Characters, Entrance, Flight, byte_count, use_count, use_moves,
@@ -685,24 +686,9 @@ pub(crate) fn StellerDemo() -> Element {
                 "Steller's real parser, before and after the fix, running in your browser. The bytes come from memory instead of a socket."
             }
             div { class: "link-row",
-                a {
-                    class: "panel-action",
-                    href: "https://github.com/scadoshi/steller/commit/8dfbcf1",
-                    "The fix"
-                    ExternalArrow {}
-                }
-                a {
-                    class: "panel-action",
-                    href: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/resp/frame.rs",
-                    "frame.rs"
-                    ExternalArrow {}
-                }
-                a {
-                    class: "panel-action",
-                    href: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/inbound/session.rs",
-                    "session.rs"
-                    ExternalArrow {}
-                }
+                LinkButton { href: "https://github.com/scadoshi/steller/commit/8dfbcf1", "The fix" }
+                LinkButton { href: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/resp/frame.rs", "frame.rs" }
+                LinkButton { href: "https://github.com/scadoshi/steller/blob/e3798455f51f9316f456ba8e5e2c41ba39898798/src/lib/inbound/session.rs", "session.rs" }
             }
         }
     }

@@ -2,7 +2,8 @@ use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP, ExternalArrow};
+use orangui::LinkButton;
+use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP};
 
 use crate::chickadee_crash;
 use crate::chickadee_demo::{self, Act, Command, SCENES, Step, Stored, Tile};
@@ -528,18 +529,8 @@ pub(crate) fn ChickadeeDemo() -> Element {
                 "Chickadee's real code, running in your browser. It flushes at 4 MB and compacts every tenth flush; the demo does both early, with its files in memory."
             }
             div { class: "link-row",
-                a {
-                    class: "panel-action",
-                    href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/sstable/compact.rs",
-                    "compact.rs"
-                    ExternalArrow {}
-                }
-                a {
-                    class: "panel-action",
-                    href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/mod.rs",
-                    "log/mod.rs"
-                    ExternalArrow {}
-                }
+                LinkButton { href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/sstable/compact.rs", "compact.rs" }
+                LinkButton { href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/mod.rs", "log/mod.rs" }
             }
         }
     }

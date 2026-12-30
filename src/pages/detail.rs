@@ -1,6 +1,5 @@
 use dioxus::prelude::*;
-use orangui::icons::{self, ExternalArrow};
-use orangui::{LinkButton, NavCtaIcon};
+use orangui::{LinkButton, NavCtaIcon, icons};
 
 use crate::advent_demo::Lead;
 use crate::components::action_importer_demo::ActionImporterDemo;
@@ -155,7 +154,7 @@ fn detail_view(project: &'static Project, path: String) -> Element {
                                 CodeBlock { code: snippet.code.to_string(), lang: snippet.lang.to_string() }
                                 if let Some(source) = &snippet.source {
                                     div { class: "excerpt-source",
-                                        a { class: "panel-action", href: source.url, "{source.label}" ExternalArrow {} }
+                                        LinkButton { href: source.url, "{source.label}" }
                                     }
                                 }
                             }
