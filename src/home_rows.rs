@@ -127,7 +127,7 @@ if rest.len() < 2 {
                     Mark::Added,
                 ],
                 source: Link {
-                    label: "steller 8dfbcf1, 2026-09-30",
+                    label: "steller 8dfbcf1, Sep 30, 2026",
                     url: "https://github.com/scadoshi/steller/commit/8dfbcf1",
                 },
             },

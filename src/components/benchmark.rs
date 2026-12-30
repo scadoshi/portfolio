@@ -298,7 +298,7 @@ pub fn Benchmark() -> Element {
                     "BENCHMARKS.md"
                     ExternalArrow {}
                 }
-                " has the latencies and the caveats; these are its numbers from 2026-09-19."
+                " has the latencies and the caveats; these are its numbers from Sep 19, 2026."
             }
         }
     }

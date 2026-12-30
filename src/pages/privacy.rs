@@ -34,7 +34,7 @@ pub fn CairnPrivacy() -> Element {
                     p {
                         "Questions go to "
                         a { href: "mailto:scottyfermo@hotmail.com", "scottyfermo@hotmail.com" }
-                        ". Effective 18 October 2026. If any of this changes, the change will be here and in the app's release notes."
+                        ". Effective Oct 18, 2026. If any of this changes, the change will be here and in the app's release notes."
                     }
                 }
             }
