@@ -48,8 +48,8 @@ const CAIRN: Project = Project {
     repo_url: "https://github.com/scadoshi/cairn",
     summary: "A counter for things you do every day, with goals and pace. It lives on the phone: local SQLite, no server, no account.",
     facts: &[
-        "Every tap is kept and the daily totals are worked out from them, so changing when a day starts loses nothing",
-        "The counting code never touches the UI, the database or the clock, so its tests need none of them",
+        "Every tap is kept and the daily totals are worked out from them, so changing when a day starts loses nothing.",
+        "The counting code never touches the UI, the database or the clock, so its tests need none of them.",
     ],
     snippets: &[],
     site: None,
@@ -214,13 +214,13 @@ const HALO_ACTION_IMPORTER: Project = Project {
     repo_url: "https://github.com/scadoshi/halo_action_importer",
     summary: "Bulk-imports actions into Halo from CSV and Excel. Cut client migrations from weeks to days.",
     facts: &[
-        "Recovery is per failure mode rather than blanket retry. A 401 refreshes the token once. A report that times out is tried again a minute later, up to three times. A post is never resent, since Halo may have stored it anyway, so its batch goes to retry.csv. A missing ticket is skipped for the rest of the run, and a bad row is set aside without taking the batch with it",
-        "When a batch fails, actions are regrouped by ticket and retried per group. That salvages the most imports and names exactly which tickets do not exist",
-        "Deduplication moved from a Halo report, to a split across resources, to a local cache of roughly 8M existing action IDs pulled straight from the database. Each stage was the previous one falling over",
+        "Recovery is per failure mode rather than blanket retry. A 401 refreshes the token once. A report that times out is tried again a minute later, up to three times. A post is never resent, since Halo may have stored it anyway, so its batch goes to retry.csv. A missing ticket is skipped for the rest of the run, and a bad row is set aside without taking the batch with it.",
+        "When a batch fails, actions are regrouped by ticket and retried per group. That salvages the most imports and names exactly which tickets do not exist.",
+        "Deduplication moved from a Halo report, to a split across resources, to a local cache of roughly 8M existing action IDs pulled straight from the database. Each stage was the previous one falling over.",
     ],
     snippets: &[
         Snippet {
-            title: "Resilience Pattern",
+            title: "Resilience pattern",
             lang: "rust",
             code: r"// Every failure mode has a specific recovery strategy
 401 Unauthorized       → refresh the token once, try again
@@ -232,7 +232,7 @@ Row that will not parse → count it failed, write it to unparsed.csv",
             source: None,
         },
         Snippet {
-            title: "Cache Evolution",
+            title: "Cache evolution",
             lang: "rust",
             code: r"// v1: Single report endpoint
 //     Fetch all existing IDs from Halo before each run
@@ -271,13 +271,13 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
     repo_url: "https://github.com/scadoshi/halo_custom_field_builder",
     summary: "Bulk-creates custom fields from CSV. Cut configuration from hours to minutes.",
     facts: &[
-        "Name, Label and FieldType validate at construction, so a malformed field is rejected before anything reaches the API",
-        "The OAuth token is cached and checked before every request, with a 30-second expiry buffer, so a long run or a pause in debug mode renews it rather than failing with a 401",
-        "Import mode runs straight through; debug mode walks field by field with process, skip or quit, which is what made it usable against real client data",
+        "Name, Label and FieldType validate at construction, so a malformed field is rejected before anything reaches the API.",
+        "The OAuth token is cached and checked before every request, with a 30-second expiry buffer, so a long run or a pause in debug mode renews it rather than failing with a 401.",
+        "Import mode runs straight through; debug mode walks field by field with process, skip or quit, which is what made it usable against real client data.",
     ],
     snippets: &[
         Snippet {
-            title: "Layered Architecture",
+            title: "Layered architecture",
             lang: "rust",
             code: r"// bin/main.rs: orchestration only
 // lib/: all logic lives here
@@ -300,7 +300,7 @@ const HALO_CUSTOM_FIELD_BUILDER: Project = Project {
             source: None,
         },
         Snippet {
-            title: "Domain Validation",
+            title: "Domain validation",
             lang: "rust",
             code: r"// Newtypes with validation at construction
 struct Name(String);  // max 64, alphanumeric + underscore only
@@ -340,13 +340,13 @@ const MARVIN: Project = Project {
     repo_url: "https://github.com/scadoshi/marvin",
     summary: "A Claude chatbot in Rust on Rig. I found a bug in Rig and reported it with a fix.",
     facts: &[
-        "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model constants had gone stale and were 404ing the API. Filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR, and argued in the thread that constants pinned to someone else's source of truth are the wrong primitive. Marvin fetches the model list at runtime instead",
-        "Each slash command is a method on Chat in its own file, routed through one ChatInput enum. It started as one file and grew module boundaries as it earned them",
-        "schemars derives the JSON schema for each tool from the Rust types, so the definitions cannot drift from the code",
+        "Found a live bug in [Rig](https://github.com/0xPlaygrounds/rig): hardcoded model constants had gone stale and were 404ing the API. Filed [issue #1370](https://github.com/0xPlaygrounds/rig/issues/1370) with a stopgap PR, and argued in the thread that constants pinned to someone else's source of truth are the wrong primitive. Marvin fetches the model list at runtime instead.",
+        "Each slash command is a method on Chat in its own file, routed through one ChatInput enum. It started as one file and grew module boundaries as it earned them.",
+        "schemars derives the JSON schema for each tool from the Rust types, so the definitions cannot drift from the code.",
     ],
     snippets: &[
         Snippet {
-            title: "Tool Architecture",
+            title: "Tool architecture",
             lang: "rust",
             code: r#"#[derive(Debug, Serialize, Deserialize, JsonSchema)]
 pub(crate) struct SearchArgs {
@@ -380,7 +380,7 @@ impl Tool for Search {
             source: None,
         },
         Snippet {
-            title: "Command Dispatch",
+            title: "Command dispatch",
             lang: "rust",
             code: r"// Every line parses into a ChatInput. Commands match case-insensitively;
 // a message goes to the model as typed.
@@ -403,7 +403,7 @@ match chat.input() {
             source: None,
         },
         Snippet {
-            title: "Dynamic Model Discovery",
+            title: "Dynamic model discovery",
             lang: "rust",
             code: r#"pub(crate) async fn fetch_models(base_url: &str, api_key: &str) -> anyhow::Result<Vec<ModelInfo>> {
     let response = Client::new()
@@ -444,7 +444,7 @@ const CHICKADEE: Project = Project {
         "Each file ends in a bloom filter, which keeps about 99% of the reads for a missing key from searching it.",
     ],
     snippets: &[Snippet {
-        title: "Corruption Recovery",
+        title: "Corruption recovery",
         lang: "rust",
         code: r#"fn header_read_next(&mut self) -> anyhow::Result<Option<T>> {
     let pos = self.stream_position()?;
@@ -574,13 +574,13 @@ const UPSEE: Project = Project {
     repo_url: "https://github.com/scadoshi/upsee",
     summary: "Counts pull-ups from a webcam with pose estimation, on-device, in Rust.",
     facts: &[
-        "tract is the Rust-native inference path. Three calls take an ONNX file to runnable: model_for_path, into_optimized, into_runnable. No Python, no cloud",
-        "square_bounds picks the centered square and the frame is cropped to it before the resize. Skipping the distortion measurably improved keypoint confidence",
-        "Scores are averaged across four keypoints and frames below 0.4 are skipped, so the counter never acts on a bad read",
-        "A hysteresis state machine separates up from down by a dead zone, which is what stops jitter from false-counting",
+        "tract is the Rust-native inference path. Three calls take an ONNX file to runnable: model_for_path, into_optimized, into_runnable. No Python, no cloud.",
+        "square_bounds picks the centered square and the frame is cropped to it before the resize. Skipping the distortion measurably improved keypoint confidence.",
+        "Scores are averaged across four keypoints and frames below 0.4 are skipped, so the counter never acts on a bad read.",
+        "A hysteresis state machine separates up from down by a dead zone, which is what stops jitter from false-counting.",
     ],
     snippets: &[Snippet {
-        title: "Inference Pipeline",
+        title: "Inference pipeline",
         lang: "rust",
         code: r"// Load and optimize the MoveNet ONNX model
 let model = tract_onnx::onnx()
@@ -622,13 +622,13 @@ const GOTCHA: Project = Project {
     repo_url: "https://github.com/scadoshi/gotcha",
     summary: "Locks the keyboard and mouse and photographs whoever touches them.",
     facts: &[
-        "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates",
-        "Linux enumerates /dev/input/event*, filters by capability, grabs each device and polls with nix::poll. macOS installs a Core Graphics event tap on its own thread and run loop and answers Drop for every keyboard and mouse event, while the camera shoots on the main thread",
-        "The decisions live in domain.rs: Unlock matches key presses against a secret sequence, Shutter allows one shot per second, file_name stamps the photo. Each takes the key or the time as an argument, so the tests never touch a device or a camera",
+        "cfg(target_os) switches between platform modules, with the platform-only dependencies scoped in Cargo.toml so neither target pulls the other's crates.",
+        "Linux enumerates /dev/input/event*, filters by capability, grabs each device and polls with nix::poll. macOS installs a Core Graphics event tap on its own thread and run loop and answers Drop for every keyboard and mouse event, while the camera shoots on the main thread.",
+        "The decisions live in domain.rs: Unlock matches key presses against a secret sequence, Shutter allows one shot per second, file_name stamps the photo. Each takes the key or the time as an argument, so the tests never touch a device or a camera.",
     ],
     snippets: &[
         Snippet {
-            title: "Platform Divergence",
+            title: "Platform divergence",
             lang: "rust",
             code: r"// Same goal, completely different implementations:
 //
@@ -646,7 +646,7 @@ const GOTCHA: Project = Project {
             source: None,
         },
         Snippet {
-            title: "Trait Extensions on Third-Party Types",
+            title: "Trait extensions on third-party types",
             lang: "rust",
             code: r"// Identify trait on evdev::Device: capability-based heuristics
 impl Identify for Device {
@@ -680,13 +680,13 @@ const RUSTMAS: Project = Project {
     repo_url: "https://github.com/scadoshi/rustmas",
     summary: "Advent of Code tooling in Rust: downloads inputs, runs solutions, checks and submits answers.",
     facts: &[
-        "The two clients are named for who they talk to, not which one is official. AocClient carries the session cookie and grades each part exactly once. SolverClient needs no account and answers the same question every time, which is what makes it a regression check rather than a one-shot",
-        "Dispatch hands back a function pointer instead of calling it. The registry can be asked whether a day exists without holding its input, so a run over every year skips unwritten days before downloading anything for them",
-        "Year and Day are newtypes with private fields, and Day::new takes a built Year rather than a raw number, so a day cannot exist without a validated year behind it",
+        "The two clients are named for who they talk to, not which one is official. AocClient carries the session cookie and grades each part exactly once. SolverClient needs no account and answers the same question every time, which is what makes it a regression check rather than a one-shot.",
+        "Dispatch hands back a function pointer instead of calling it. The registry can be asked whether a day exists without holding its input, so a run over every year skips unwritten days before downloading anything for them.",
+        "Year and Day are newtypes with private fields, and Day::new takes a built Year rather than a raw number, so a day cannot exist without a validated year behind it.",
     ],
     snippets: &[
         Snippet {
-            title: "The Day Registry",
+            title: "The day registry",
             lang: "rust",
             code: r"// One arm per day. Returns the solver rather than calling it.
 fn solver_for(year: i32, day: i32) -> Option<Solver> {
@@ -700,7 +700,7 @@ fn solver_for(year: i32, day: i32) -> Option<Solver> {
             source: None,
         },
         Snippet {
-            title: "Merging the Two Verdicts",
+            title: "Merging the two verdicts",
             lang: "rust",
             code: r#"// AOC's word supersedes the solver's.
 let notes: String = match (&self.solver_verdict, &self.aoc_verdict) {
@@ -733,9 +733,9 @@ const SHARPMAS: Project = Project {
     repo_url: "https://github.com/scadoshi/sharpmas",
     summary: "The same tooling rebuilt in C#.",
     facts: &[
-        "ISolution<TSelf> with a static abstract Parse. Rust's trait has an associated function returning Self, and C#'s static abstract interface members are the nearest thing. A static member has nothing to dispatch on, so the runner is generic for that reason alone",
-        "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend",
-        "AnswerResult stands in for Result. A failure is held rather than thrown out of the run, so one broken part does not hide the other's answer",
+        "ISolution<TSelf> with a static abstract Parse. Rust's trait has an associated function returning Self, and C#'s static abstract interface members are the nearest thing. A static member has nothing to dispatch on, so the runner is generic for that reason alone.",
+        "Where Rust has an enum, C# gets an abstract record with sealed nested leaves and a private base constructor, since only a nested type can reach a private constructor. That is as near as C# gets to a sum type nothing outside can extend.",
+        "AnswerResult stands in for Result. A failure is held rather than thrown out of the run, so one broken part does not hide the other's answer.",
     ],
     // The demo on the page shows the code.
     snippets: &[],
