@@ -117,7 +117,7 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "Every counter exports to its own CSV file, even when names are alike",
         "A tap or an update cut off part way no longer loses a count or stops Cairn opening",
         "An error message goes away as soon as the next read works",
-        "A second quick tap that closes a dialog or drawer never presses what was behind it",
+        "A quick second tap on Cancel, Close or Save no longer presses what was behind it",
         "Each field in the Create and Edit counter drawer has its own ?",
         "A play button beside Goal animation plays the pick",
         "Progress bars take square, squircle or round ends from the Ring shape setting",
