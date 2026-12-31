@@ -339,7 +339,7 @@ mod tests {
             Entry::set(key, value).append_to(&mut alone).unwrap();
             assert_eq!(&record.bytes, alone.get_ref());
             assert_eq!(record.size, record.bytes.len());
-            assert_eq!(record.magic, "CS");
+            assert_eq!(record.magic, "ZZ");
             let (header, entry) = record.bytes.split_at(10);
             assert_eq!(u32::try_from(entry.len()).unwrap(), record.length);
             let checksum = u32::from_str_radix(&record.checksum, 16).unwrap();
@@ -363,7 +363,7 @@ mod tests {
             // The header made it, so what gives the record away is its length.
             let entry = record.bytes.len() - 10;
             assert!(entry < usize::try_from(record.length).unwrap());
-            assert_eq!(record.magic, "CS");
+            assert_eq!(record.magic, "ZZ");
         }
     }
 

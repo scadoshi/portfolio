@@ -22,7 +22,7 @@ orangui = { git = "https://github.com/scadoshi/orangui" }
 steller = { git = "https://github.com/scadoshi/steller", rev = "3923d8a" }
 steller-before = { package = "steller", git = "https://github.com/scadoshi/steller", rev = "9d36fcd" }
 # The real table, files and merge behind the Cassette page's demo.
-cassette = { git = "https://github.com/scadoshi/cassette", rev = "cd89650e9707037502418e8213b934295388048b" }
+cassette = { git = "https://github.com/scadoshi/cassette", rev = "2df26aa3001b7bcd8e00cb15b05f38d3aebde678" }
 
 # build.rs highlights the code snippets in src/data.rs with tree-sitter, and
 # tests/highlight.rs checks that output, so both take the same two crates.

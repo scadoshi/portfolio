@@ -15,7 +15,7 @@ A key-value database built phase by phase. It started from the [Bitcask paper](h
 ## What It Proves
 
 - Reading a systems paper and building it, then outgrowing it: Bitcask's append-only log plus an index is the first phase; the LSM tree is where the design ended up once sorted, flushable storage mattered.
-- Custom binary format: `[magic: 2B (0x5343 "CS")][crc32: 4B][entry_len: 4B][wincode-serialized Entry]`
+- Custom binary format: `[magic: 2B (0x5a5a "ZZ")][crc32: 4B][entry_len: 4B][wincode-serialized Entry]`
 - Corruption recovery: byte-by-byte scanning to the next valid header after a bad entry
 - Durability: every write goes to the WAL with `sync_all()` before it is acknowledged
 - The full LSM read and write paths, tombstones that survive flushes, and compaction that drops them
@@ -28,8 +28,8 @@ Each write appends to the WAL and updates the memtable. Past 4MB the memtable fl
 
 ### On-Disk Format
 ```
-[magic: 0x5343] [crc32: 4 bytes] [entry_len: 4 bytes] [wincode Entry]
-     "CS"        integrity check    length prefix        serialized data
+[magic: 0x5a5a] [crc32: 4 bytes] [entry_len: 4 bytes] [wincode Entry]
+     "ZZ"        integrity check    length prefix        serialized data
 ```
 
 ### Read Path

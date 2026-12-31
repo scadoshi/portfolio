@@ -263,7 +263,7 @@ dependencies = [
 [[package]]
 name = "cassette"
 version = "0.1.0"
-source = "git+https://github.com/scadoshi/cassette?rev=cd89650e9707037502418e8213b934295388048b#cd89650e9707037502418e8213b934295388048b"
+source = "git+https://github.com/scadoshi/cassette?rev=2df26aa3001b7bcd8e00cb15b05f38d3aebde678#2df26aa3001b7bcd8e00cb15b05f38d3aebde678"
 dependencies = [
  "anyhow",
  "crc32fast",
