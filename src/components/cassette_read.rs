@@ -1,12 +1,12 @@
-//! The Chickadee demo's read: the key it wants, over the bloom filter of each file it asks.
+//! The Cassette demo's read: the key it wants, over the bloom filter of each file it asks.
 
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 use orangui::icons::{ARROW_DOWN, ARROW_UP};
 
-use crate::chickadee_demo::{Act, Bit, Step, Stored, Tile};
-use crate::components::chickadee_demo::{From, Look, Seat, Seats};
+use crate::cassette_demo::{Act, Bit, Step, Stored, Tile};
+use crate::components::cassette_demo::{From, Look, Seat, Seats};
 use crate::components::demo_motion::{Arrow, use_moves};
 use crate::components::layers::Coded;
 
@@ -206,7 +206,7 @@ pub(super) fn Read(step: &'static Step, last: Option<&'static Step>) -> Element 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chickadee_demo::SCENES;
+    use crate::cassette_demo::SCENES;
 
     const ON: Bit = Bit {
         is_on: true,

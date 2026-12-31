@@ -261,6 +261,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cassette"
+version = "0.1.0"
+source = "git+https://github.com/scadoshi/cassette?rev=cd89650e9707037502418e8213b934295388048b#cd89650e9707037502418e8213b934295388048b"
+dependencies = [
+ "anyhow",
+ "crc32fast",
+ "dotenvy",
+ "thiserror 2.0.18",
+ "wincode 0.4.9",
+ "xxh3",
+]
+
+[[package]]
 name = "cc"
 version = "1.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -318,19 +331,6 @@ checksum = "f1f927b07c74ba84c7e5fe4db2baeb3e996ab2688992e39ac68ce3220a677c7e"
 dependencies = [
  "base64",
  "encoding_rs",
-]
-
-[[package]]
-name = "chickadee"
-version = "0.1.0"
-source = "git+https://github.com/scadoshi/chickadee?rev=2cf6928a011e81ec666e427d5981bfaf967056db#2cf6928a011e81ec666e427d5981bfaf967056db"
-dependencies = [
- "anyhow",
- "crc32fast",
- "dotenvy",
- "thiserror 2.0.18",
- "wincode 0.4.9",
- "xxh3",
 ]
 
 [[package]]
@@ -2721,7 +2721,7 @@ name = "portfolio"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "chickadee",
+ "cassette",
  "dioxus",
  "gloo-net 0.7.0",
  "gloo-timers 0.4.0",

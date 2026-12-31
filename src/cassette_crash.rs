@@ -1,16 +1,16 @@
-//! The Chickadee page's crash: three writes, the power going out partway through the last, and
+//! The Cassette page's crash: three writes, the power going out partway through the last, and
 //! the log read back.
 //!
-//! Chickadee's own code writes the log, holds the table and reads the log back, over a log held
+//! Cassette's own code writes the log, holds the table and reads the log back, over a log held
 //! in memory. Every record on show is read out of that log's bytes. The demo itself does what
 //! `Log::write` and the replay do around those calls, and quotes the first.
 
 use std::io::Cursor;
 use std::sync::LazyLock;
 
-use chickadee::log::{Entry, MemTable};
+use cassette::log::{Entry, MemTable};
 
-use crate::chickadee_demo::{self, Tile};
+use crate::cassette_demo::{self, Tile};
 use crate::demo::Excerpt;
 
 static WRITE: Excerpt = Excerpt {
@@ -165,7 +165,7 @@ pub(crate) struct Step {
     pub on: Option<usize>,
 }
 
-/// The steps in the order they play. Empty if Chickadee fails, which the tests rule out.
+/// The steps in the order they play. Empty if Cassette fails, which the tests rule out.
 pub(crate) static STEPS: LazyLock<Vec<Step>> = LazyLock::new(|| run().unwrap_or_default());
 
 /// What the demo holds between steps.
@@ -186,7 +186,7 @@ impl Stage {
             line: code.line(line, 0),
             says: says.into(),
             log: self.records.clone(),
-            table: chickadee_demo::held(&self.table)?,
+            table: cassette_demo::held(&self.table)?,
             on,
         })
     }
@@ -330,7 +330,7 @@ mod tests {
         }
     }
 
-    /// The header on show is the one Chickadee wrote.
+    /// The header on show is the one Cassette wrote.
     #[test]
     fn a_whole_record_shows_its_own_bytes() {
         let last = STEPS.last().unwrap();
@@ -339,7 +339,7 @@ mod tests {
             Entry::set(key, value).append_to(&mut alone).unwrap();
             assert_eq!(&record.bytes, alone.get_ref());
             assert_eq!(record.size, record.bytes.len());
-            assert_eq!(record.magic, "CD");
+            assert_eq!(record.magic, "CS");
             let (header, entry) = record.bytes.split_at(10);
             assert_eq!(u32::try_from(entry.len()).unwrap(), record.length);
             let checksum = u32::from_str_radix(&record.checksum, 16).unwrap();
@@ -363,11 +363,11 @@ mod tests {
             // The header made it, so what gives the record away is its length.
             let entry = record.bytes.len() - 10;
             assert!(entry < usize::try_from(record.length).unwrap());
-            assert_eq!(record.magic, "CD");
+            assert_eq!(record.magic, "CS");
         }
     }
 
-    /// Where cargo put the source of the Chickadee that Cargo.toml pins.
+    /// Where cargo put the source of the Cassette that Cargo.toml pins.
     fn checkout() -> PathBuf {
         let output = Command::new(env!("CARGO"))
             .args(["metadata", "--format-version", "1", "--offline"])
@@ -376,10 +376,10 @@ mod tests {
             .unwrap();
         let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         let packages = metadata["packages"].as_array().unwrap();
-        let chickadee = packages
+        let cassette = packages
             .iter()
-            .find(|package| package["name"] == "chickadee");
-        let manifest = chickadee.unwrap()["manifest_path"].as_str().unwrap();
+            .find(|package| package["name"] == "cassette");
+        let manifest = cassette.unwrap()["manifest_path"].as_str().unwrap();
         Path::new(manifest).parent().unwrap().to_path_buf()
     }
 

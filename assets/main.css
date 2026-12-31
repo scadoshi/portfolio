@@ -2075,7 +2075,7 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* === Chickadee: the demo that merges files === */
+/* === Cassette: the demo that merges files === */
 
 /* Four places across in every row, so an entry is as wide wherever it goes. */
 .demo-store {
@@ -2449,7 +2449,7 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* === Chickadee: the log a crash leaves behind === */
+/* === Cassette: the log a crash leaves behind === */
 
 /* As tall as the scenes with files in them, so the code under it never moves. */
 :is(.demo-crash, .demo-lookup) {
@@ -2550,7 +2550,7 @@ html:not(.js) .demo-controls {
     }
 }
 
-/* === Chickadee: the filters a read asks === */
+/* === Cassette: the filters a read asks === */
 
 /* The key has two places for its label, and the answer the two after. */
 .demo-lookup .demo-pair dt {

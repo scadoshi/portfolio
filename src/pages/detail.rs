@@ -6,7 +6,7 @@ use crate::components::action_importer_demo::ActionImporterDemo;
 use crate::components::advent_demo::AdventDemo;
 use crate::components::benchmark::Benchmark;
 use crate::components::cairn_counter::CairnCounter;
-use crate::components::chickadee_demo::ChickadeeDemo;
+use crate::components::cassette_demo::CassetteDemo;
 use crate::components::code_block::CodeBlock;
 use crate::components::cta::{APP_STORE, GOOGLE_PLAY};
 use crate::components::field_builder_demo::FieldBuilderDemo;
@@ -48,7 +48,7 @@ fn ZwipeHand() -> Element {
 fn demo(project: &Project) -> Element {
     match project.slug {
         "cairn" => rsx! { CairnCounter {} },
-        "chickadee" => rsx! { ChickadeeDemo {} },
+        "cassette" => rsx! { CassetteDemo {} },
         "gotcha" => rsx! { GotchaDemo {} },
         "halo-action-importer" => rsx! { ActionImporterDemo {} },
         "halo-custom-field-builder" => rsx! { FieldBuilderDemo {} },

@@ -1,11 +1,11 @@
-//! The Chickadee demo's crash: the log on disk, a row for each record, over the table in memory.
+//! The Cassette demo's crash: the log on disk, a row for each record, over the table in memory.
 
 use dioxus::prelude::*;
 use orangui::icons::ARROW_DOWN;
 
-use crate::chickadee_crash::{Act, Record, Step, Verdict};
-use crate::chickadee_demo::Tile;
-use crate::components::chickadee_demo::{Entry, From, Look, Seat, Seats};
+use crate::cassette_crash::{Act, Record, Step, Verdict};
+use crate::cassette_demo::Tile;
+use crate::components::cassette_demo::{Entry, From, Look, Seat, Seats};
 use crate::components::demo_motion::{Arrow, use_moves};
 
 /// How many bytes of a record are its header.
@@ -146,7 +146,7 @@ pub(super) fn Crash(step: &'static Step, last: Option<&'static Step>) -> Element
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chickadee_crash::STEPS;
+    use crate::cassette_crash::STEPS;
 
     #[test]
     fn a_cut_record_shows_its_command_because_no_letter_was_written() {

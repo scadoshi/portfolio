@@ -1,6 +1,6 @@
 //! Highlights the code snippets in `src/data.rs` and the Home page's excerpt
-//! in `src/home_rows.rs` and the demos' in `src/action_importer_demo.rs`, `src/advent_demo.rs`, `src/chickadee_crash.rs`,
-//! `src/chickadee_demo.rs`, `src/field_builder_demo.rs`, `src/gotcha_demo.rs`,
+//! in `src/home_rows.rs` and the demos' in `src/action_importer_demo.rs`, `src/advent_demo.rs`, `src/cassette_crash.rs`,
+//! `src/cassette_demo.rs`, `src/field_builder_demo.rs`, `src/gotcha_demo.rs`,
 //! `src/heron_demo.rs`, `src/marvin_demo.rs`, `src/steller_demo.rs`, `src/upsee_demo.rs` and
 //! `src/zwipe_demo.rs`, and writes them to `$OUT_DIR/highlighted.rs`, which `CodeBlock` includes.
 
@@ -14,8 +14,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo::rerun-if-changed=src/home_rows.rs");
     println!("cargo::rerun-if-changed=src/action_importer_demo.rs");
     println!("cargo::rerun-if-changed=src/advent_demo.rs");
-    println!("cargo::rerun-if-changed=src/chickadee_crash.rs");
-    println!("cargo::rerun-if-changed=src/chickadee_demo.rs");
+    println!("cargo::rerun-if-changed=src/cassette_crash.rs");
+    println!("cargo::rerun-if-changed=src/cassette_demo.rs");
     println!("cargo::rerun-if-changed=src/field_builder_demo.rs");
     println!("cargo::rerun-if-changed=src/gotcha_demo.rs");
     println!("cargo::rerun-if-changed=src/heron_demo.rs");
@@ -31,8 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "src/home_rows.rs",
         "src/action_importer_demo.rs",
         "src/advent_demo.rs",
-        "src/chickadee_crash.rs",
-        "src/chickadee_demo.rs",
+        "src/cassette_crash.rs",
+        "src/cassette_demo.rs",
         "src/field_builder_demo.rs",
         "src/gotcha_demo.rs",
         "src/heron_demo.rs",

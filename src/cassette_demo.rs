@@ -1,16 +1,16 @@
-//! The Chickadee page's demo: six writes, the merge that cleans up after them, and one read
+//! The Cassette page's demo: six writes, the merge that cleans up after them, and one read
 //! before and after it.
 //!
-//! Chickadee's own table, files and merge run here, over files held in memory. Every step is
+//! Cassette's own table, files and merge run here, over files held in memory. Every step is
 //! worked out by comparing what they hold before and after a call, so none of them is scripted.
-//! What Chickadee keeps next to its disk code, `Log::get`'s loop over the files and the deletes
+//! What Cassette keeps next to its disk code, `Log::get`'s loop over the files and the deletes
 //! that end a compaction, the demo does itself and quotes.
 
 use std::cmp::Reverse;
 use std::io::Cursor;
 use std::sync::LazyLock;
 
-use chickadee::log::{Entry, MemTable, Merge, SSTable};
+use cassette::log::{Entry, MemTable, Merge, SSTable};
 
 use crate::demo::Excerpt;
 
@@ -317,13 +317,13 @@ pub(crate) struct Scene {
     pub steps: Vec<Step>,
 }
 
-/// The scenes in the order they play. None if Chickadee fails, which the tests rule out.
+/// The scenes in the order they play. None if Cassette fails, which the tests rule out.
 pub(crate) static SCENES: LazyLock<Vec<Scene>> = LazyLock::new(|| run().unwrap_or_default());
 
 /// A file held in memory.
 type File<'bytes> = Cursor<&'bytes [u8]>;
 
-/// Opens `bytes` the way Chickadee opens a file. `None` when it can't be read or holds no entry.
+/// Opens `bytes` the way Cassette opens a file. `None` when it can't be read or holds no entry.
 fn open(bytes: &[u8]) -> Option<SSTable<File<'_>>> {
     SSTable::from_file(Cursor::new(bytes)).ok().flatten()
 }
@@ -646,13 +646,13 @@ mod tests {
         );
     }
 
-    /// Chickadee on a real disk, given the same writes, leaves the same files, and answers the
+    /// Cassette on a real disk, given the same writes, leaves the same files, and answers the
     /// same reads.
     #[test]
     fn a_native_run_leaves_the_same_files() {
-        use chickadee::log::Log;
+        use cassette::log::Log;
 
-        let root = std::env::temp_dir().join(format!("chickadee-demo-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cassette-demo-{}", std::process::id()));
         let tables = root.join("sstables");
         let stored = || {
             let mut paths: Vec<PathBuf> = std::fs::read_dir(&tables)
@@ -743,7 +743,7 @@ mod tests {
         );
     }
 
-    /// The bits on show rule a file out exactly when Chickadee does.
+    /// The bits on show rule a file out exactly when Cassette does.
     #[test]
     fn a_file_is_ruled_out_when_a_bit_the_key_picks_is_off() {
         let asked: Vec<(usize, bool)> = SCENES[2]
@@ -788,7 +788,7 @@ mod tests {
         }
     }
 
-    /// Where cargo put the source of the Chickadee that Cargo.toml pins.
+    /// Where cargo put the source of the Cassette that Cargo.toml pins.
     fn checkout() -> PathBuf {
         let output = Command::new(env!("CARGO"))
             .args(["metadata", "--format-version", "1", "--offline"])
@@ -797,10 +797,10 @@ mod tests {
             .unwrap();
         let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         let packages = metadata["packages"].as_array().unwrap();
-        let chickadee = packages
+        let cassette = packages
             .iter()
-            .find(|package| package["name"] == "chickadee");
-        let manifest = chickadee.unwrap()["manifest_path"].as_str().unwrap();
+            .find(|package| package["name"] == "cassette");
+        let manifest = cassette.unwrap()["manifest_path"].as_str().unwrap();
         Path::new(manifest).parent().unwrap().to_path_buf()
     }
 

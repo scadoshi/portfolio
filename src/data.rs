@@ -106,7 +106,7 @@ impl Section {
     pub(crate) fn projects(self) -> &'static [Project] {
         match self {
             Self::Products => &[ZWIPE, CAIRN],
-            Self::Systems => &[STELLER, CHICKADEE, HERON],
+            Self::Systems => &[STELLER, CASSETTE, HERON],
             Self::Tooling => &[
                 HALO_ACTION_IMPORTER,
                 HALO_CUSTOM_FIELD_BUILDER,
@@ -146,7 +146,8 @@ const fn moved(from: &'static str, to: &'static str) -> Moved {
 pub(crate) const MOVED: &[Moved] = &[
     // Renames.
     moved("/side-quests/diprotodon/", "/projects/steller/"),
-    moved("/side-quests/nighthawk/", "/projects/chickadee/"),
+    moved("/side-quests/nighthawk/", "/projects/cassette/"),
+    moved("/projects/chickadee/", "/projects/cassette/"),
     // The lists of projects, now the nav's section menus.
     moved("/projects/", "/"),
     moved("/projects/products/", "/"),
@@ -155,7 +156,7 @@ pub(crate) const MOVED: &[Moved] = &[
     moved("/projects/experiments/", "/"),
     moved("/side-quests/", "/"),
     moved("/side-quests/cairn/", "/projects/cairn/"),
-    moved("/side-quests/chickadee/", "/projects/chickadee/"),
+    moved("/side-quests/chickadee/", "/projects/cassette/"),
     moved("/side-quests/gotcha/", "/projects/gotcha/"),
     moved(
         "/side-quests/halo-action-importer/",
@@ -441,11 +442,11 @@ match chat.input() {
     changelog_path: None,
 };
 
-const CHICKADEE: Project = Project {
-    name: "Chickadee",
-    slug: "chickadee",
+const CASSETTE: Project = Project {
+    name: "Cassette",
+    slug: "cassette",
     headline_template: "A learning LSM-tree key-value store, built from the Bitcask paper up. WAL, SSTables, bloom filters, compaction, and a TCP server on top.",
-    repo_url: "https://github.com/scadoshi/chickadee",
+    repo_url: "https://github.com/scadoshi/cassette",
     summary: "A key-value store grown from the Bitcask paper into a small LSM tree, in six phases.",
     facts: &[
         "Started from the Bitcask paper and grew into an LSM tree in six phases.",
@@ -476,7 +477,7 @@ const CHICKADEE: Project = Project {
         description: "A crash mid-write can leave half an entry in the WAL. Startup doesn't fail on it: the reader tries every byte from there until one parses with its magic bytes and checksum intact, and carries on after that entry.",
         source: Some(Link {
             label: "reader.rs, lines 27 to 52",
-            url: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/header/reader.rs#L27-L52",
+            url: "https://github.com/scadoshi/cassette/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/header/reader.rs#L27-L52",
         }),
     }],
     site: None,

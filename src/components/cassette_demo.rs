@@ -5,10 +5,10 @@ use dioxus::prelude::*;
 use orangui::LinkButton;
 use orangui::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_UP};
 
-use crate::chickadee_crash;
-use crate::chickadee_demo::{self, Act, Command, SCENES, Step, Stored, Tile};
-use crate::components::chickadee_crash::{self as crash, Crash};
-use crate::components::chickadee_read::Read;
+use crate::cassette_crash;
+use crate::cassette_demo::{self, Act, Command, SCENES, Step, Stored, Tile};
+use crate::components::cassette_crash::{self as crash, Crash};
+use crate::components::cassette_read::Read;
 use crate::components::demo_motion::{
     Arrow, Change, Characters, Entrance, aim, byte_count, hand_over, use_count, use_moves,
 };
@@ -29,16 +29,16 @@ const CRASH: usize = 1;
 #[derive(Clone, Copy, Debug)]
 enum Scene {
     /// Entries on their way from the table into files.
-    Files(&'static chickadee_demo::Scene),
+    Files(&'static cassette_demo::Scene),
     /// The log bringing back what a crash took.
-    Crash(&'static [chickadee_crash::Step]),
+    Crash(&'static [cassette_crash::Step]),
 }
 
 impl Scene {
     fn at(index: usize) -> Option<Self> {
         let files = match index.cmp(&CRASH) {
             Ordering::Less => index,
-            Ordering::Equal => return Some(Self::Crash(&chickadee_crash::STEPS)),
+            Ordering::Equal => return Some(Self::Crash(&cassette_crash::STEPS)),
             Ordering::Greater => index.checked_sub(1)?,
         };
         SCENES.get(files).map(Self::Files)
@@ -68,8 +68,8 @@ enum Shown {
         last: Option<&'static Step>,
     },
     Crash {
-        step: &'static chickadee_crash::Step,
-        last: Option<&'static chickadee_crash::Step>,
+        step: &'static cassette_crash::Step,
+        last: Option<&'static cassette_crash::Step>,
     },
 }
 
@@ -82,11 +82,11 @@ impl Shown {
     }
 }
 
-/// The Chickadee page's demo, as the player asks for it.
+/// The Cassette page's demo, as the player asks for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Chickadee {}
+enum Cassette {}
 
-impl Script for Chickadee {
+impl Script for Cassette {
     fn scene(index: usize) -> Option<Heading> {
         Some(match Scene::at(index)? {
             Scene::Files(scene) => Heading {
@@ -415,7 +415,7 @@ fn State(view: View) -> Element {
     // Every sentence takes its room in every scene, so the rows under it hold still.
     let files = SCENES.iter().flat_map(|scene| &scene.steps);
     let files = files.map(|step| step.says.clone());
-    let crash = chickadee_crash::STEPS.iter().map(|step| step.says.clone());
+    let crash = cassette_crash::STEPS.iter().map(|step| step.says.clone());
     let says: BTreeSet<_> = files.chain(crash).collect();
     let says: Vec<_> = says.into_iter().collect();
     rsx! {
@@ -511,11 +511,11 @@ fn Entries(visit: u32, index: usize, step: &'static Step, last: Option<&'static 
     }
 }
 
-/// Chickadee taking six writes, getting over a crash, merging the files the writes end up in and
+/// Cassette taking six writes, getting over a crash, merging the files the writes end up in and
 /// looking up a key, a line of its source at a time.
 #[component]
-pub(crate) fn ChickadeeDemo() -> Element {
-    let state = use_callback(move |(now, visit): (Place<Chickadee>, u32)| {
+pub(crate) fn CassetteDemo() -> Element {
+    let state = use_callback(move |(now, visit): (Place<Cassette>, u32)| {
         let Some(shown) = Scene::at(now.scene).and_then(|scene| scene.shown(now.step)) else {
             return rsx! {};
         };
@@ -524,13 +524,13 @@ pub(crate) fn ChickadeeDemo() -> Element {
         }
     });
     rsx! {
-        Player::<Chickadee> { title: "Three files become one", state,
+        Player::<Cassette> { title: "Three files become one", state,
             p { class: "demo-note",
-                "Chickadee's real code, running in your browser. It flushes at 4 MB and compacts every tenth flush; the demo does both early, with its files in memory."
+                "Cassette's real code, running in your browser. It flushes at 4 MB and compacts every tenth flush; the demo does both early, with its files in memory."
             }
             div { class: "link-row",
-                LinkButton { href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/sstable/compact.rs", "compact.rs" }
-                LinkButton { href: "https://github.com/scadoshi/chickadee/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/mod.rs", "log/mod.rs" }
+                LinkButton { href: "https://github.com/scadoshi/cassette/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/sstable/compact.rs", "compact.rs" }
+                LinkButton { href: "https://github.com/scadoshi/cassette/blob/432cb26173032690478aa6b548365158cfe2a9de/src/lib/log/mod.rs", "log/mod.rs" }
             }
         }
     }
@@ -543,13 +543,13 @@ mod tests {
 
     #[test]
     fn stepping_back_goes_through_the_same_steps() {
-        demo_player::tests::assert_back_undoes_forward::<Chickadee>();
+        demo_player::tests::assert_back_undoes_forward::<Cassette>();
     }
 
     #[test]
     fn the_crash_stands_between_the_writes_and_the_merge() {
         let names: Vec<_> = (0..)
-            .map_while(Chickadee::scene)
+            .map_while(Cassette::scene)
             .map(|scene| scene.name)
             .collect();
         assert_eq!(names, ["Writes", "A crash", "The merge", "A read"]);
