@@ -4,9 +4,9 @@
 use std::sync::LazyLock;
 
 use dioxus::prelude::*;
-use orangui::icons::{ARROW_DOWN, CHECK, DockIcon};
+use orangui::icons::{ARROW_DOWN, CHECK, CHEVRON_DOWN, DockIcon};
 
-use crate::components::demo_motion;
+use crate::components::demo_motion::{self, CROSS};
 use crate::components::demo_player::{Panel, Place, Player};
 use crate::components::layers::{Fading, Laid, use_layers};
 use crate::field_builder::custom_field::field_type::FieldType;
@@ -32,20 +32,16 @@ const PHONE_ROWS: usize = 5;
 /// The most details debug mode lists for a field.
 const DETAILS: usize = 5;
 
-/// A cross, drawn as the kit's icons are. The kit has none.
-const CROSS: &str = "M6 6l12 12M18 6L6 18";
-/// A chevron pointing down, in a 16 by 16 box as the rest of these.
-const DROP: &str = "M4 6l4 4 4-4";
 /// The handle at the corner of a box for longer notes.
-const HANDLE: &str = "M13 6l-7 7M13 10l-3 3";
+const HANDLE: &str = "M20.35 9.85L9.85 20.35Q9 21.2 8.15 20.35Q7.3 19.5 8.15 18.65L18.65 8.15Q19.5 7.3 20.35 8.15Q21.2 9 20.35 9.85ZM20.35 15.85L15.85 20.35Q15 21.2 14.15 20.35Q13.3 19.5 14.15 18.65L18.65 14.15Q19.5 13.3 20.35 14.15Q21.2 15 20.35 15.85Z";
 /// A bulleted list.
-const LIST: &str = "M6 4h8M6 8h8M6 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01";
+const LIST: &str = "M9 4.8H21Q22.2 4.8 22.2 6Q22.2 7.2 21 7.2H9Q7.8 7.2 7.8 6Q7.8 4.8 9 4.8ZM5.2 6Q5.2 7.5 3.7 7.5Q2.2 7.5 2.2 6Q2.2 4.5 3.7 4.5Q5.2 4.5 5.2 6ZM9 10.8H21Q22.2 10.8 22.2 12Q22.2 13.2 21 13.2H9Q7.8 13.2 7.8 12Q7.8 10.8 9 10.8ZM5.2 12Q5.2 13.5 3.7 13.5Q2.2 13.5 2.2 12Q2.2 10.5 3.7 10.5Q5.2 10.5 5.2 12ZM9 16.8H21Q22.2 16.8 22.2 18Q22.2 19.2 21 19.2H9Q7.8 19.2 7.8 18Q7.8 16.8 9 16.8ZM5.2 18Q5.2 19.5 3.7 19.5Q2.2 19.5 2.2 18Q2.2 16.5 3.7 16.5Q5.2 16.5 5.2 18Z";
 /// A calendar.
-const CALENDAR: &str = "M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3";
+const CALENDAR: &str = "M7 4.9V3Q7 1.8 8.2 1.8Q9.4 1.8 9.4 3V4.9H14.6V3Q14.6 1.8 15.8 1.8Q17 1.8 17 3V4.9H19.6Q21.4 4.9 21.4 6.7V19.6Q21.4 21.4 19.6 21.4H4.4Q2.6 21.4 2.6 19.6V6.7Q2.6 4.9 4.4 4.9ZM5 9.2V11.2H19V9.2Z";
 /// A clock.
-const CLOCK: &str = "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2M8 5v3.2l2 1.3";
+const CLOCK: &str = "M1.9 12A10.1 10.1 0 1 1 22.1 12A10.1 10.1 0 1 1 1.9 12ZM13.1 7Q13.1 5.9 12 5.9Q10.9 5.9 10.9 7V12.99L14.6 15.42Q15.52 16.02 16.12 15.1Q16.72 14.18 15.8 13.58L13.1 11.81Z";
 /// A radio button's ring.
-const RING: &str = "M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1";
+const RING: &str = "M0 12A12 12 0 1 1 24 12A12 12 0 1 1 0 12ZM3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12Z";
 
 /// Everything the terminal shows in the demo, each once.
 static OUTPUTS: LazyLock<Vec<Vec<Printed>>> = LazyLock::new(|| {
@@ -281,11 +277,11 @@ fn Terminal(now: Vec<Printed>) -> Element {
     }
 }
 
-/// A small drawing in a field.
+/// A small drawing in a field, a filled outline on the 24-unit grid as the kit's icons are.
 #[component]
 fn Glyph(path: &'static str) -> Element {
     rsx! {
-        svg { class: "fields-glyph", view_box: "0 0 16 16", "aria-hidden": "true",
+        svg { class: "fields-glyph", view_box: "0 0 24 24", "aria-hidden": "true",
             path { d: path }
         }
     }
@@ -345,7 +341,7 @@ fn control(field_type: &FieldType) -> Element {
         } => rsx! {
             div { class: "fields-box",
                 span { "{selection_options.first().cloned().unwrap_or_default()}" }
-                Glyph { path: DROP }
+                Glyph { path: CHEVRON_DOWN }
             }
         },
         FieldType::MultiSelect { selection_options } => {

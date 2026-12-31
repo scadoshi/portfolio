@@ -18,10 +18,10 @@ use crate::demo::Excerpt;
 pub(crate) const WINDOW: usize = 9;
 /// How long a step takes to ease in, in milliseconds. `--demo-in` in main.css says the same.
 pub(crate) const EASE: u32 = 240;
-/// The pause icon, two bars drawn as the kit's icons are.
-const PAUSE: &str = "M8 5v14M16 5v14";
+/// The pause icon, two bars as tall as the kit's `PLAY`.
+const PAUSE: &str = "M6.8 4.2H8.6Q10 4.2 10 5.6V18.4Q10 19.8 8.6 19.8H6.8Q5.4 19.8 5.4 18.4V5.6Q5.4 4.2 6.8 4.2ZM15.4 4.2H17.2Q18.6 4.2 18.6 5.6V18.4Q18.6 19.8 17.2 19.8H15.4Q14 19.8 14 18.4V5.6Q14 4.2 15.4 4.2Z";
 /// A chevron pointing right, the kit's `CHEVRON_LEFT` turned around.
-const CHEVRON_RIGHT: &str = "M9 5l7 7-7 7";
+const CHEVRON_RIGHT: &str = "M8.01 5.99 14.02 12 8.01 18.01Q7.02 19 8.01 19.99Q8.51 20.48 9 20.48Q9.49 20.48 9.99 19.99L16.99 12.99Q17.48 12.49 17.48 12Q17.48 11.51 16.99 11.01L9.99 4.01Q9.49 3.52 9 3.52Q8.51 3.52 8.01 4.01Q7.02 5 8.01 5.99Z";
 
 /// What the controls say about a scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

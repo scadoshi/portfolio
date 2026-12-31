@@ -8,7 +8,7 @@ use crate::action_importer::action_object::ActionId;
 use crate::action_importer_demo::{
     ActionImporter, Group, ROWS, Shelf, Stage as Held, State, Step, Tile, Zone,
 };
-use crate::components::demo_motion::Motion;
+use crate::components::demo_motion::{CROSS, Motion};
 use crate::components::demo_player::{Place, Player};
 use crate::components::layers::{Fading, Laid, use_layers};
 
@@ -16,8 +16,6 @@ use crate::components::layers::{Fading, Laid, use_layers};
 const COLUMNS: usize = 3;
 /// How long after one tile leaves the next one does, in milliseconds.
 const STAGGER: usize = 45;
-/// A cross, drawn as the kit's icons are. The kit has none.
-const CROSS: &str = "M6 6l12 12M18 6L6 18";
 
 /// A box's place on the board, counted from 0 at the top.
 fn depth(zone: Zone) -> usize {

@@ -1515,11 +1515,7 @@ html:not(.js) .demo-controls {
     display: block;
     width: 0.875rem;
     height: 0.875rem;
-    fill: none;
-    stroke: var(--ink-text-muted, var(--text-muted));
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: var(--ink-text-muted, var(--text-muted));
 }
 
 .demo-into {
@@ -3497,11 +3493,6 @@ html:not(.js) .demo-controls {
 .fields :is(.fields-into, .fields-line, .fields-marks) svg {
     width: 0.875rem;
     height: 0.875rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.25;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 .fields-panel {
@@ -3827,18 +3818,13 @@ html:not(.js) .demo-controls {
     flex: none;
     width: 0.8125rem;
     height: 0.8125rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: currentColor;
 }
 
 .fields-radio .fields-glyph {
     width: 0.75rem;
     height: 0.75rem;
-    stroke: color-mix(in srgb, var(--text-primary) 60%, var(--bg-primary));
-    stroke-width: 2;
+    fill: color-mix(in srgb, var(--text-primary) 60%, var(--bg-primary));
 }
 
 /* A created field's label, over its place in the form. It starts out over its source, `--demo-x`
@@ -4002,11 +3988,6 @@ html:not(.js) .demo-controls {
 .importer :is(.importer-label, .importer-marks) svg {
     width: 0.875rem;
     height: 0.875rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.25;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 .importer-reply {
@@ -4361,11 +4342,7 @@ html:not(.js) .demo-controls {
 .marvin-arrow svg {
     width: 1.25rem;
     height: 1.25rem;
-    fill: none;
-    stroke: var(--desk-text);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: var(--desk-text);
 }
 
 .marvin-head {

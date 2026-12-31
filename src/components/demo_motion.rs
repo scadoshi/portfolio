@@ -24,6 +24,8 @@ const TICK: u32 = 30;
 const TICKS: usize = 18;
 /// About how long a frame shows, in milliseconds.
 pub(crate) const FRAME: u32 = 16;
+/// A cross as heavy as the kit's `PLUS`, a filled outline for `DockIcon`. The kit has none.
+pub(crate) const CROSS: &str = "M17.01 5.01Q18 4.02 18.99 5.01Q19.98 6 18.99 6.99L13.98 12L18.99 17.01Q19.98 18 18.99 18.99Q18 19.98 17.01 18.99L12 13.98L6.99 18.99Q6 19.98 5.01 18.99Q4.02 18 5.01 17.01L10.02 12L5.01 6.99Q4.02 6 5.01 5.01Q6 4.02 6.99 5.01L12 10.02Z";
 
 /// How fast a demo plays.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
