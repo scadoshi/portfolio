@@ -105,33 +105,33 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     version: "1.6.0",
     date: None,
     entries: &[
-        "On Android, pressing Back on Home leaves the app instead of crashing it, and it opens again where you were",
-        "By year keeps a counter's first year at its real daily average after New Year, counted from the day the counter was made",
+        "On Android, Back on Home leaves the app instead of crashing it",
+        "By year keeps a counter's first year at its real daily average after New Year",
         "Typing fast in a counter's name or goal no longer loses letters while the phone is busy",
         "In Edit counter, tapping the word Name or Goal puts the cursor in its box, as in Create",
-        "The menu has a Home button, first in its row of icons, in place of the word Home at the top of the counters",
-        "Shorter headings, labels and hints across the app, and the minus dialog says in its title that it takes from today",
-        "A picked theme slides the marker to its row, then the new colors fade in, in place of a sweep across the screen",
+        "The menu has a Home button, first in its row of icons",
+        "Shorter headings, labels and hints across the app",
+        "A picked theme's colors fade in, in place of a sweep across the screen",
         "Home opens at once when all seven days are set as rest days",
         "A goal's tenth is celebrated only once you reach it",
         "Every counter exports to its own CSV file, even when names are alike",
         "A tap or an update cut off part way no longer loses a count or stops Cairn opening",
         "An error message goes away as soon as the next read works",
-        "A second quick tap on Cancel, Close, Save or a counter's dots menu no longer presses what was behind the dialog, drawer or menu",
-        "Each field in the Create and Edit counter drawer has its own ?, in place of one in the drawer's header",
-        "A play button beside Goal animation in that drawer plays the pick, and play in Settings is now the size of the ? beside it",
-        "Progress bars, and the fill inside the goal rings, take square, squircle or round ends from the Ring shape setting, however short the bar",
+        "A second quick tap that closes a dialog or drawer never presses what was behind it",
+        "Each field in the Create and Edit counter drawer has its own ?",
+        "A play button beside Goal animation plays the pick",
+        "Progress bars take square, squircle or round ends from the Ring shape setting",
         "On Vantablack, drawers, dialogs and menus have a faint edge",
-        "A counter's Total, Per day, Active days and All days buttons sit under the trend chart, smaller than the chart picks",
-        "The Trends hint says Weeks and Months cover this year and what Active days and All days count, and the Ring shape hint names the counter's screen",
+        "A counter's Total, Per day, Active days and All days buttons sit under the trend chart",
+        "The Trends hint says what Active days and All days count",
         "Themes open from the palette in the menu, and Settings no longer has a Theme row",
         "Neovim is with the black and gray themes",
         "Drawers sit on the page color, with their title and x at the same edges as the menu's",
-        "Create counter and Edit counter slide away when you close them, as Themes does; with your phone's Reduce Motion on, every drawer opens and closes at once",
-        "Every button has the same gray and changes while held, and the menu's icons line up with its title",
+        "Create counter and Edit counter slide away when you close them",
+        "Every button has the same gray and changes while held",
         "A yellow tag on Home says how far behind pace the year is",
-        "A new look built on the same kit as zwipe, with each counter on Home a full-width section of the screen and new buttons, chips, drawers and menu",
-        "Goals, dates and pace have their own colors in every theme, and the Every day grid uses the theme's accent",
+        "A new look, with each counter on Home a full-width section of the screen",
+        "Goals, dates and pace have their own colors in every theme",
         "A counter opens from the arrow button beside its name",
         "On Home, a counter's edit button sits beside its open button",
         "Delete sits in the dots menu beside a counter's name",
@@ -140,12 +140,12 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "A new counter's pace counts from the day it was made, not January 1",
         "Today's share of a goal is due today, so pace shows it as behind until you log it",
         "A counter made partway through the year celebrates goal marks against its own target",
-        "The note from the developer and About open in the middle of the screen over the menu, which stays open behind them",
+        "The note from the developer and About open over the menu, which stays open",
         "A tap between two chips picks the nearer one",
         "Seven new quotes from ultra runner Mark Dowdle",
         "The This week chart shows Monday's count",
-        "Goal rings and their color marks are squircles, with a Ring shape setting for circles or squares and a preview that morphs between them",
-        "Home counters with a goal show rings that fill for today, this month and this year, beside their figures, and move with every tap",
+        "Goal rings are squircles, with a Ring shape setting for circles or squares",
+        "Home counters with a goal show rings that fill for today, this month and this year",
         "Home's totals sit in one row, with goals met as a count over its total",
         "A new counter's rings show from the start, and the first tap no longer pushes Home down",
         "With no counters yet, Home centers a Create new counter button below the quote",
@@ -154,13 +154,13 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
         "The Pulse celebration's rings follow the rounded corners of the phone's screen",
         "Today, this month and this year read as a count over the ring's target",
         "Home's top totals shorten big numbers from a thousand up, to two decimals at most",
-        "A goal counter on Home sets its figures in two rows of two beside the rings, with full numbers, and month and lifetime line up from one counter to the next",
-        "The best week says Week of its date, and the Hour chart writes its hours as Settings does, 8am and 8pm",
+        "A goal counter on Home sets its figures in two rows of two beside the rings",
+        "The best week says Week of its date",
         "Settings' second export row is named Spreadsheet, with an Export CSV button",
         "Settings labels are a little larger",
         "A counter's screen shows exact counts instead of rounding from ten thousand up",
         "A counter's screen draws its figures as rings and bars in place of rows of numbers",
-        "A counter whose year goal is reached reads goal met, with nothing left to go today, and counts in Home's goals met",
+        "A counter whose year goal is reached reads goal met, with nothing left to go today",
         "A +1 then a -1 leaves a toast saying the counter is back where it was, in place of +0",
         "With a hint open, one tap on another ? opens that one, and Escape closes the hint alone",
     ],
@@ -394,6 +394,18 @@ mod tests {
             })
             .collect();
         assert!(offenders.is_empty(), "{offenders:#?}");
+    }
+
+    /// An upcoming entry fits on one line of the page, whose column holds about 105 characters.
+    #[test]
+    fn every_upcoming_entry_fits_on_one_line() {
+        const LONGEST: usize = 90;
+        let long: Vec<_> = UPCOMING
+            .iter()
+            .flat_map(|release| release.entries)
+            .filter(|entry| entry.chars().count() > LONGEST)
+            .collect();
+        assert!(long.is_empty(), "over {LONGEST} characters: {long:#?}");
     }
 
     #[test]
