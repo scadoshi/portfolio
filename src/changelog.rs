@@ -105,6 +105,8 @@ pub(crate) const UPCOMING: &[Release] = &[Release {
     version: "1.6.0",
     date: None,
     entries: &[
+        "Every icon is a filled shape, easier to see at a glance",
+        "A newly picked font fades in",
         "The week over New Year counts all its days in Trends, in both years",
         "An entry dated tomorrow counts its day in the rings, the year's figures and the streak",
         "Deleting a counter goes back to the screen you were on before it",
